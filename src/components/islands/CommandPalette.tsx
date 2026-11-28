@@ -245,7 +245,10 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
               ref={inputRef}
               id="palette-input"
               className="palette__input"
-              type="search"
+              // A plain field with its own clear button: no browser cancel cross, no Escape-to-clear,
+              // and phone keyboards still show a search key.
+              type="text"
+              enterKeyHint="search"
               role="combobox"
               aria-expanded={results.length > 0}
               aria-controls={listId}

@@ -114,15 +114,18 @@ test.describe('home universe (desktop)', () => {
       await expect(card.locator('.ucard__count')).toHaveText(String(lines));
     }
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
-    // The link at the foot of the card stays when the pointer leaves the bubble for it.
+    // The link at the foot of the card stays when the pointer leaves the bubble for it. The click goes
+    // where the pointer rests: a scroll would move the plate away under it and close the card, as it should.
     const open = card.locator('.ucard__open');
     await expect(open).toHaveAttribute('href', `/p/${slug}/`);
     await expect(open).toHaveText(/^Open /);
+    await card.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     const box = (await open.boundingBox())!;
-    await page.mouse.move(box.x + 8, box.y + box.height / 2);
+    const at = { x: box.x + 12, y: box.y + box.height / 2 };
+    await page.mouse.move(at.x, at.y);
     await expect(open).toBeVisible();
     await expect(open).toHaveAttribute('href', `/p/${slug}/`);
-    await open.click();
+    await page.mouse.click(at.x, at.y);
     await page.waitForURL(`**/p/${slug}/`);
   });
 
