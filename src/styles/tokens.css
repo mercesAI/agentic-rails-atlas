@@ -433,5 +433,7 @@ a:hover { color: var(--link-hover); }
   :root { color-scheme: light; --bg: #fff; --fg: #000; --fg-muted: #333; --border: #999; }
   nav, .no-print, .notes-panel, .command-palette { display: none !important; }
   .mode-block[data-modes~='practitioner'] { display: block !important; }
-  a[href^='http']::after { content: ' (' attr(href) ')'; font-size: 0.8em; color: #333; }
+  /* The printed address may wrap anywhere: it is generated text, which can hold no break opportunities at its
+     slashes, and a long one would otherwise run past the edge of the paper. */
+  a[href^='http']::after { content: ' (' attr(href) ')'; font-size: 0.8em; color: #333; overflow-wrap: anywhere; }
 }

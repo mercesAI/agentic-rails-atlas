@@ -587,7 +587,11 @@
 
 /* ---------------------------------------------------------------- print */
 @media print {
-  .fp__toolbar, .fp__steps, .sm__panel { display: none !important; }
+  /* On paper the player gives the list of all its steps instead of the stage of one step, whose lanes can be wider
+     than the page; the list prints at its full height. */
+  .fp__toolbar, .fp__stage, .fp__progress, .sm__panel { display: none !important; }
+  .fp__steps { max-height: none; overflow: visible; }
+  .fp__step-btn[aria-current] { background: none; box-shadow: none; }
   .diagram-figure__alt { display: block; }
   .fp, .sm { break-inside: avoid; }
 }
