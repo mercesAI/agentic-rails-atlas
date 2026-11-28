@@ -104,7 +104,7 @@
 .cc-search__icon { position: absolute; left: 0.8rem; top: 50%; translate: 0 -50%; color: var(--fg-subtle); pointer-events: none; }
 .cc-search__input { width: 100%; padding-left: 2.35rem; font-size: var(--text-base); }
 .cc-search__input::-webkit-search-cancel-button { cursor: pointer; }
-.cc-reset:disabled { background: transparent; }
+.cc-reset:is(:disabled, [aria-disabled='true']) { background: transparent; }
 .cc-toolbar__chips { display: grid; gap: var(--space-2); }
 /* The Filters button exists for phones, where the chip rows fold away until it is pressed. */
 .cc-filters-btn { display: none; }
@@ -202,6 +202,11 @@
 /* A matrix that fits its frame scrolls with the page: no inner scroll, the header sticks under the site header. */
 .cc-mx[data-fits] .cc-mx__frame { overflow: clip; max-height: none; }
 .cc-mx[data-fits] .cc-mx__table thead th { top: calc(var(--header-h) + 1px); }
+/* A link or marker that takes focus in the body stops clear of the sticky header row and right of the sticky
+   dimension column, so Shift+Tab never leaves the focus ring under them: the frame's scroll-padding when it scrolls
+   itself, a scroll-margin when the page scrolls it. */
+.cc-mx__frame { scroll-padding: 3.5rem 0 0 calc(var(--cc-dim) + 0.5rem); }
+.cc-mx[data-fits] .cc-mx__table tbody :where(a[href], button, [tabindex]) { scroll-margin-top: 3.75rem; }
 
 /* ================================================================ pick two */
 .cc-toolbar--pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
@@ -221,6 +226,7 @@
 .cc-diff-table thead th { position: sticky; top: calc(var(--header-h) + 1px); z-index: 2; padding-block: 0.85rem 0.75rem; }
 .cc-diff-table thead th:first-child { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); vertical-align: middle; border-top-left-radius: var(--radius-lg); }
 .cc-diff-table thead th:last-child { border-top-right-radius: var(--radius-lg); }
+.cc-diff-table tbody :where(a[href], button, [tabindex]) { scroll-margin-top: 3.75rem; }
 .cc-diff__proto { box-shadow: inset 0 3px 0 var(--family-fill, var(--border-strong)); }
 .cc-diff-table td { padding-block: 0.9rem; }
 .cc-diff-table .cc-cell__value { font-size: var(--text-base); }
@@ -235,7 +241,9 @@
 .cc-diff-row[data-status='same'] > :is(th, td) { background: color-mix(in srgb, var(--bg-sunken) 55%, var(--bg-elevated)); }
 
 /* ================================================================ radar */
-.cc-radar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--space-4); }
+/* Two cards to a row from about 1000 px (one below): three would leave the polygon, which carries the comparison, at
+   about 140 px between its axis labels. */
+.cc-radar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 29rem), 1fr)); gap: var(--space-4); }
 .cc-radar-card {
   display: grid; grid-template-rows: auto auto 1fr; gap: var(--space-3);
   padding: var(--space-5); background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: var(--elev-1);
@@ -267,9 +275,10 @@
 .cc-radar__score { font-family: var(--font-mono); font-size: var(--text-base); font-weight: 700; line-height: 1.1; color: var(--family-ink, var(--fg)); }
 /* Wide cards: the chart in the middle, the six axis labels around it at their corners. */
 @container (min-width: 25rem) {
+  /* The label columns take the card's spare width, so the labels sit beside the chart's corners, not at the edges. */
   .cc-radar {
     column-gap: var(--space-2); row-gap: 0.15rem;
-    grid-template-columns: minmax(0, 7.75rem) minmax(8rem, 1fr) minmax(0, 7.75rem);
+    grid-template-columns: minmax(7.75rem, 1fr) minmax(8rem, 15rem) minmax(7.75rem, 1fr);
     grid-template-areas: 'top top top' 'ul chart ur' 'll chart lr' 'bottom bottom bottom';
   }
   .cc-radar__svg { grid-area: 2 / 2 / 4 / 3; width: 100%; max-width: 15rem; margin: 0; }
@@ -315,6 +324,8 @@
 .cc-ctrl__head a { color: var(--fg); text-decoration: none; transition: color var(--dur-fast) var(--ease-out); }
 .cc-ctrl__head a:hover { color: var(--family-ink, var(--link-hover)); text-decoration: underline; text-underline-offset: 0.2em; }
 .cc-ctrl tbody td { padding: 0.2rem; }
+/* A cell that takes focus while the grid is scrolled sideways stops right of the sticky control column. */
+.cc-ctrl-frame { scroll-padding-left: calc(var(--cc-dim) + 0.25rem); }
 .cc-ctrl tbody th[scope='row'] { padding-block: 0.4rem; }
 /* The tint says the level at a glance; the mark and the word say it without color. */
 .cc-ctrl__cell[data-support='native'] { background: color-mix(in srgb, var(--support-native) 16%, var(--bg-elevated)); }
@@ -373,6 +384,7 @@
 .cc-points__table thead th { vertical-align: bottom; }
 .cc-points__table thead th:first-child, .cc-points__table tbody th[scope='row'] { position: sticky; left: 0; z-index: 2; }
 .cc-points__table tbody th[scope='row'] { background: var(--surface); }
+.cc-points__frame { scroll-padding-left: 10.5rem; }
 /* Stage headers read as one flow: a numbered step and an arrow rule that runs into the next stage. */
 .cc-points__stage { position: relative; }
 .cc-points__step { display: block; margin-bottom: 0.2rem; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; color: var(--fg-subtle); }
@@ -412,16 +424,19 @@
 .cc-letters a[aria-disabled='true'] { color: var(--fg-subtle); background: none; cursor: default; text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .cc-letters__stubs { margin-left: auto; }
 .cc-letters__stubs a { font-family: var(--font-body); padding: 0 0.6rem; }
+/* The root's scroll-padding already clears the site header; jump targets and anything that takes focus under the bar
+   also clear the bar (--gl-bar: its height, set by lib/glossary-filter.ts, as it grows when the letters wrap). */
+.cc-letters-bar ~ * :where(a[href], button, input, select, summary, [tabindex]) { scroll-margin-top: var(--gl-bar, 3rem); }
 .cc-gl-letter {
   display: flex; align-items: baseline; gap: var(--space-3); margin-top: var(--space-8); padding-bottom: var(--space-2);
-  font-size: var(--text-2xl); border-bottom: 1px solid var(--border-strong); scroll-margin-top: calc(var(--header-h) + 4.5rem);
+  font-size: var(--text-2xl); border-bottom: 1px solid var(--border-strong); scroll-margin-top: var(--gl-bar, 3rem);
 }
 .gl-group:first-of-type .cc-gl-letter { margin-top: var(--space-4); }
 .cc-gl-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .cc-gl-results[hidden] { display: none; }
 .cc-gl-term {
   display: grid; gap: var(--space-2) var(--space-8); padding: var(--space-5) var(--space-3); margin-inline: calc(-1 * var(--space-3));
-  border-bottom: 1px solid var(--border); border-radius: var(--radius-md); scroll-margin-top: calc(var(--header-h) + 4.5rem);
+  border-bottom: 1px solid var(--border); border-radius: var(--radius-md); scroll-margin-top: var(--gl-bar, 3rem);
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 .cc-gl-term:hover { background: color-mix(in srgb, var(--surface-hover) 55%, transparent); }
@@ -577,9 +592,16 @@ a.cc-pchip:active { translate: 0 0; scale: 0.96; }
 .cc-md table { font-size: var(--text-sm); }
 .cc-md table :is(td, th) { min-width: 9rem; }
 .cc-md table :is(td, th):first-child { min-width: 4rem; white-space: nowrap; }
+/* On a phone the table scrolls sideways in its region; its text columns keep a readable line, not a 9rem sliver. */
+@media (max-width: 640px) {
+  .cc-md table :is(td, th):not(:first-child) { min-width: 15rem; }
+}
 .cc-errata-intro { color: var(--fg-muted); }
-/* A long word with no place to break scrolls sideways inside its line instead of widening the page. */
-.cc-scrollword { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: bottom; white-space: nowrap; scrollbar-width: thin; }
+/* A long word with no place to break scrolls sideways inside its line instead of widening the page (a tab stop
+   while it overflows, lib/scroll-words.ts); inside a link it is cut with an ellipsis, and the link text keeps it whole. */
+.cc-scrollword, .cc-cutword { display: inline-block; max-width: 100%; vertical-align: bottom; white-space: nowrap; }
+.cc-scrollword { overflow-x: auto; scrollbar-width: thin; border-radius: var(--radius-sm); }
+.cc-cutword { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 900px) {
   .cc-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cc-figure--lead { grid-row: auto; grid-column: 1 / -1; }
@@ -751,13 +773,48 @@ a.cc-stack-block:active { translate: 0 0; scale: 0.98; transition-duration: 60ms
   .cc-lib-side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
   .cc-pick { flex: 1 1 100%; }
 }
+/* The narrowest phones: a slimmer protocol column and cell padding leave the stage column room for a last word and
+   the citation joined to it, so no cell runs past its edge. */
+@media (max-width: 359.98px) {
+  .cc-points__corner, .cc-points__table tbody th[scope='row'] { width: 6.5rem; }
+  .cc-points__table :is(th, td) { padding-inline: 0.6rem; }
+}
 
 /* ================================================================ print */
+/* Paper does not scroll: every frame opens. The compare matrix prints as one record per dimension, its cells two to a
+   row and each labeled with its protocol; the other wide tables (radar scores, controls map, control points) take the
+   page width with every column, in smaller type, their cells wrapping (prose words hyphenate, identifiers keep their
+   own break points, citation markers may wrap between their numbers). Sticky cells print in place. */
 @media print {
   .cc-skip, .cc-jump, .cc-toolbar, .cc-mx__status, .cc-diff__controls { display: none !important; }
   .cc-mx::after { display: none; }
-  .cc-mx__frame { overflow: visible; max-height: none; }
-  .cc-mx__table { width: 100%; }
+  .cc-frame, .cc-radar-table { overflow: visible !important; max-height: none !important; box-shadow: none; }
+  .cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table {
+    width: 100% !important; min-width: 0 !important; table-layout: fixed; font-size: 8pt; line-height: 1.35;
+  }
+  :is(.cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table) :is(th, td) {
+    position: static !important; padding: 0.3rem 0.35rem; box-shadow: none !important; overflow-wrap: normal; hyphens: auto;
+  }
+  :is(.cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table) :is(code, .cc-mono, .cc-support, time) { hyphens: manual; }
+  :is(.cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table)
+    :is(.cc-cell__value, .cc-points__what, .cc-points__how, .cc-ctrl__head, .cc-plabel, .cc-support, th) { font-size: inherit; }
+  :is(.cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table) .cite { white-space: normal; }
+  .cc-ctrl__corner, .cc-points__corner, .cc-points__table tbody th[scope='row'] { width: 6rem; }
+  .cc-radar-table tbody th[scope='row'] { width: 6rem; }
+  .cc-group__label { position: static; }
+  .cc-mono { min-width: 0; height: auto; padding: 0.1rem 0.25rem; }
+  /* The matrix: a record per dimension, its name, then the protocols' cells two to a row (data-name labels each). */
+  .cc-mx__table, .cc-mx__table > tbody { display: block; font-size: 9pt; }
+  .cc-mx__table > thead { display: none; }
+  .cc-mx__table tr.cc-group, .cc-mx__table tr.cc-group > th { display: block; }
+  .cc-mx__table tr[data-dim] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); break-inside: avoid; }
+  .cc-mx__table tr[data-dim] > th { grid-column: 1 / -1; padding-top: 0.6rem; font-size: 10pt; border-bottom-color: #999; }
+  .cc-mx__table tr[data-dim] > td { display: block; border-left: 0; }
+  .cc-mx__table tr[data-dim] > td:nth-of-type(even) { border-left: 1px solid var(--border); }
+  .cc-mx__table td[data-name]::before { content: attr(data-name); display: block; margin-bottom: 0.15rem; font-weight: 650; color: #000; }
+  /* Controls map: the mark over the word, so "External" fits an eighth of the page. */
+  .cc-ctrl .cc-support { flex-wrap: wrap; gap: 0.2rem; white-space: normal; }
+  .cc-ctrl-btn { min-height: 0; padding: 0.1rem 0; }
   .cc-radar__panel { visibility: visible; grid-area: auto; }
   .cc-ctrl-panel, .cc-ctrl-levels, .cc-points__stages, .cc-lib-tools, .cc-lib-status, .cc-busy, .cc-expand { display: none !important; }
   .cc-diff-table .cc-cell__detail { display: block !important; }

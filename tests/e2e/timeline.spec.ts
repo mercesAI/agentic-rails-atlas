@@ -99,6 +99,12 @@ test.describe('/timeline/', () => {
     await page.locator('.tl-reset').click();
     await expect(page.locator('.tl-row')).toHaveCount(all);
     await expect(page.locator('.tl-reset')).toBeDisabled();
+    // From the keyboard, Reset keeps focus once it has nothing left to reset (it is aria-disabled, not disabled).
+    await chip.click();
+    await page.locator('.tl-reset').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.tl-row')).toHaveCount(all);
+    await expect(page.locator('.tl-reset')).toBeFocused();
   });
 
   test('a lane link selects that lane over all years', async ({ page }) => {

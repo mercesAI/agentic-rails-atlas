@@ -81,19 +81,45 @@ export function tablesOf(md: string): string {
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** A word at least this long with no place to break (a hex address) scrolls sideways on its own. */
-const SCROLL_MIN = 28;
+/** A word at least this long needs a place to break, or a box of its own, to fit a 320 px column. */
+const LONG_MIN = 28;
+
+/** True when the browser can wrap `word` into pieces shorter than LONG_MIN after its hyphens ("standards-for-trusted"). */
+export function wrapsAtHyphens(word: string): boolean {
+  return word.split(/(?<=-)(?=\S)/u).every((piece) => piece.length < LONG_MIN);
+}
+
+/** Every YYYY-MM-DD date in a stretch of text as a <time>, which never breaks at its hyphens (global.css). */
+export function keepDates(text: string): string {
+  return text.replace(/(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)/g, '<time datetime="$1">$1</time>');
+}
 
 /**
- * Rendered log HTML for a phone column: long URLs, paths and dotted names may wrap after their separators
- * (lib/break-points.ts), and a long word with none (a 42-character hex address) sits in a sideways-scrolling span,
- * so neither widens the page nor splits inside a part.
+ * Rendered log HTML for a phone column. Long URLs, paths and dotted names may wrap after their separators
+ * (lib/break-points.ts) and hyphenated slugs after their hyphens, so neither widens the page nor splits inside a
+ * word; dates stay whole. A long word with no place to break at all (a 42-character hex address) sits in a
+ * sideways-scrolling span that is a tab stop (scroll-words.ts keeps it one only while it overflows). Inside a link,
+ * where a scroller would be a second, unnamed target, such a word is cut with an ellipsis instead; the link text
+ * keeps the whole word.
  */
 export function phoneSafeHtml(html: string): string {
-  return breakHtml(html)
+  let inLink = 0;
+  const boxed = breakHtml(html)
     .split(/(<[^>]*>)/)
-    .map((chunk) =>
-      chunk.startsWith('<') ? chunk : chunk.replace(new RegExp(`[^\\s]{${SCROLL_MIN},}`, 'g'), (w) => `<span class="cc-scrollword">${w}</span>`),
-    )
+    .map((chunk) => {
+      if (chunk.startsWith('<')) {
+        if (/^<a[\s>]/i.test(chunk)) inLink += 1;
+        else if (/^<\/a\s*>/i.test(chunk)) inLink = Math.max(0, inLink - 1);
+        return chunk;
+      }
+      return chunk.replace(new RegExp(`[^\\s]{${LONG_MIN},}`, 'gu'), (w) => {
+        if (wrapsAtHyphens(w)) return w;
+        return inLink > 0 ? `<span class="cc-cutword">${w}</span>` : `<span class="cc-scrollword" tabindex="0">${w}</span>`;
+      });
+    })
+    .join('');
+  return boxed
+    .split(/(<[^>]*>)/)
+    .map((chunk) => (chunk.startsWith('<') ? chunk : keepDates(chunk)))
     .join('');
 }

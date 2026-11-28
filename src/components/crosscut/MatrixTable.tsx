@@ -83,6 +83,7 @@ export default function MatrixTable({ protocols, dimensions, cells, numbers, cap
                     key={p.slug}
                     className={c ? 'cc-cell' : 'cc-cell cc-cell--empty'}
                     data-slug={p.slug}
+                    data-name={p.short}
                     data-value={c ? undefined : 'none'}
                     id={matrixCellId(p.slug, d.id)}
                   >

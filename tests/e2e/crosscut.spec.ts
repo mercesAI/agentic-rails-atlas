@@ -149,6 +149,35 @@ test('controls: selecting a cell shows its note in the panel, and Escape closes 
   await expect(btn).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('compare and library: Reset keeps focus after it clears the filters, and the empty state hands focus to search', async ({ page }) => {
+  await page.goto('/compare/');
+  await settle(page);
+  const matrix = page.locator('.cc-mx__controls');
+  await expect(page.locator('astro-island:has(.cc-mx__controls)')).not.toHaveAttribute('ssr', /.*/);
+  const search = matrix.getByLabel('Search cells');
+  await search.fill('refund');
+  const reset = matrix.locator('.cc-reset');
+  await reset.focus();
+  await page.keyboard.press('Enter');
+  await expect(search).toHaveValue('');
+  await expect(reset).toBeFocused();
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  await search.fill('no cell says this');
+  await page.locator('.cc-empty button').focus();
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+
+  await page.goto('/library/');
+  await settle(page);
+  await expect(page.locator('astro-island:has(.cc-lib)')).not.toHaveAttribute('ssr', /.*/);
+  await page.getByLabel('Search', { exact: true }).fill('x402');
+  const libReset = page.locator('.cc-lib .cc-reset');
+  await libReset.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cc-lib-active')).toHaveCount(0);
+  await expect(libReset).toBeFocused();
+});
+
 test('glossary: anchors exist and the filter narrows the list', async ({ page }) => {
   await page.goto('/glossary/');
   await settle(page);
@@ -196,6 +225,22 @@ test('methodology: the logs start closed and say their size; a link to a log ope
   await page.goto('/methodology/#conflicts');
   await expect(page.locator('#conflicts-log')).toHaveAttribute('open', '');
 });
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`methodology: no serious or critical axe violations with every log open (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('atlas:theme', t), theme);
+    await page.goto('/methodology/');
+    await settle(page);
+    await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>('main details').forEach((d) => (d.open = true)));
+    // The opened logs lay out, and their scroll words settle whether they are tab stops, before axe measures.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // Long URLs wrap at their slashes and hyphens: no link holds a scrolling span.
+    await expect(page.locator('main a .cc-scrollword')).toHaveCount(0);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(bad.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  });
+}
 
 test('stack: the map is one table whose blocks open the protocol page', async ({ page }) => {
   await page.goto('/stack/');

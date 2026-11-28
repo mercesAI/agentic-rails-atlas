@@ -20,6 +20,7 @@ import Mode from '../../components/ui/Mode.astro';
 import FieldTable from '../../components/ui/FieldTable.astro';
 import Chip from '../../components/ui/Chip.astro';
 import DatedText from '../../components/ui/DatedText.astro';
+import Breakable from '../../components/ui/Breakable.astro';
 import FlowPlayer from '../../components/islands/FlowPlayer';
 import { flowPlayerProps } from '../../lib/flows/player-props';
 import MermaidDiagram from '../../components/islands/MermaidDiagram.astro';
@@ -174,11 +175,11 @@ const next = all[at + 1];
               <tbody>
                 {steps.map((s) => (
                   <tr data-boundary={s.crossesTrustBoundary ? 'true' : undefined}>
-                    <th scope="row"><span class="scn__n">{s.n}.</span> {s.label}{s.crossesTrustBoundary && <span class="scn__tb" title="Crosses a trust boundary"> (crosses a trust boundary)</span>}</th>
+                    <th scope="row"><span class="scn__n">{s.n}.</span> <Breakable text={s.label} />{s.crossesTrustBoundary && <span class="scn__tb" title="Crosses a trust boundary"> (crosses a trust boundary)</span>}</th>
                     <td>{actorLabel.get(s.from) ?? s.from} to {actorLabel.get(s.to) ?? s.to}</td>
                     <td>{s.protocol ? <Chip href={`/p/${s.protocol}/`} family={protocolBySlug.get(s.protocol)?.family}>{name(s.protocol)}</Chip> : <span class="scn__none">Not protocol-specific</span>}</td>
-                    <td>{s.controlPoint ? <><span class="scn__mark scn__mark--control" aria-hidden="true">C</span> {s.controlPoint}</> : <span class="scn__none">None</span>}</td>
-                    <td>{s.observable ? <><span class="scn__mark scn__mark--obs" aria-hidden="true">O</span> {s.observable}</> : <span class="scn__none">Private</span>}</td>
+                    <td>{s.controlPoint ? <><span class="scn__mark scn__mark--control" aria-hidden="true">C</span> <Breakable text={s.controlPoint} /></> : <span class="scn__none">None</span>}</td>
+                    <td>{s.observable ? <><span class="scn__mark scn__mark--obs" aria-hidden="true">O</span> <Breakable text={s.observable} /></> : <span class="scn__none">Private</span>}</td>
                   </tr>
                 ))}
               </tbody>

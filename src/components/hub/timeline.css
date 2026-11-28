@@ -69,7 +69,7 @@
 }
 .tl-filters-btn[aria-expanded='true']::after { rotate: -135deg; translate: 0 0.1rem; }
 .tl-filters-btn__n { font-weight: 500; color: var(--fg-muted); }
-.tl-reset:disabled { background: transparent; border-color: transparent; }
+.tl-reset:is(:disabled, [aria-disabled='true']) { background: transparent; border-color: transparent; }
 .tl-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .tl-filters__hint { font-size: var(--text-sm); color: var(--fg-subtle); }
 /* From 900 px the lane chips always show and More filters adds the kind and confidence rows; below 900 px Filters
@@ -385,6 +385,11 @@ a.tl-row__name:hover { text-decoration-color: currentColor; }
 .wn-day__events { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .wn-day__events > li[hidden] { display: none; }
 .wn-day .tl-event { max-width: calc(80ch + 2 * var(--space-4)); }
+@media (max-width: 899.98px) {
+  /* The root's scroll-padding clears the site header; a link or marker that takes focus also clears the day's sticky
+     date bar under it (about 2.7rem tall), so Shift+Tab never leaves the focus ring behind the bar. */
+  .wn-day__events :where(a[href], button, summary, [tabindex]) { scroll-margin-top: 2.75rem; }
+}
 @media (min-width: 900px) {
   /* The rail is a ruled spine: a hairline down the date column, and a dot on it that rides with each day's date. */
   .wn-days { position: relative; }

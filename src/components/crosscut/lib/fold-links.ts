@@ -4,7 +4,13 @@
  * every log open, then closes again the ones the reader had closed.
  */
 function openFor(hash: string): void {
-  const id = decodeURIComponent(hash.replace(/^#/, ''));
+  let id: string;
+  try {
+    id = decodeURIComponent(hash.replace(/^#/, ''));
+  } catch {
+    // A malformed fragment (#50%) names no element; the page keeps working.
+    return;
+  }
   if (!id) return;
   const target = document.getElementById(id);
   if (!target) return;

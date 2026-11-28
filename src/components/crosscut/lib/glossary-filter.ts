@@ -22,6 +22,7 @@ function bind(): void {
   const count = document.getElementById('gl-count');
   const empty = document.getElementById('gl-empty');
   const results = document.getElementById('gl-results');
+  const resultsHead = document.getElementById('gl-results-h');
   const reset = document.getElementById('gl-reset');
   if (!q || !p || !count || !results || q.dataset.bound) return;
   q.dataset.bound = '1';
@@ -61,7 +62,9 @@ function bind(): void {
       hitsInOrder = [];
       ranked = false;
     }
+    // The ranked list has its own (visually hidden) h2, so the term h3s keep a level-2 heading above them.
     results.hidden = !query;
+    if (resultsHead) resultsHead.hidden = !query;
     for (const g of groups) g.hidden = Boolean(query) || !g.querySelector('.cc-gl-term:not([hidden])');
     const visibleLetters = new Set(hits.map((h) => h.e.letter));
     const filtering = Boolean(query || proto);
@@ -100,13 +103,23 @@ function bind(): void {
     });
   }
 
-  // The letter in view: the last letter group whose top has passed under the sticky bar.
+  // The letter in view: the last letter group whose top has reached the line where a jump to a letter lands (the
+  // root's scroll-padding plus the heading's scroll-margin), so the letter just chosen is the one marked.
   const bar = document.querySelector<HTMLElement>('.cc-letters-bar');
   if (bar) {
     let raf = 0;
+    let landing = 0;
+    // Jump targets and focused controls clear the bar by its height (crosscut.css --gl-bar), which grows when the
+    // letters wrap to a second row.
+    const measure = () => {
+      bar.parentElement?.style.setProperty('--gl-bar', `${bar.offsetHeight}px`);
+      const head = groups[0]?.querySelector<HTMLElement>('.cc-gl-letter');
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      landing = pad + (head ? parseFloat(getComputedStyle(head).scrollMarginTop) || 0 : 0);
+    };
     const mark = () => {
       raf = 0;
-      const line = bar.getBoundingClientRect().bottom + 24;
+      const line = Math.max(bar.getBoundingClientRect().bottom, landing) + 8;
       const passed = ranked ? [] : groups.filter((g) => !g.hidden && g.getBoundingClientRect().top < line);
       const letter = passed.at(-1)?.dataset.letter ?? null;
       for (const a of letters) {
@@ -117,8 +130,21 @@ function bind(): void {
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(mark);
     };
+    measure();
+    const resized = new ResizeObserver(() => {
+      measure();
+      schedule();
+    });
+    resized.observe(bar);
     window.addEventListener('scroll', schedule, { passive: true });
-    document.addEventListener('astro:before-swap', () => window.removeEventListener('scroll', schedule), { once: true });
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        window.removeEventListener('scroll', schedule);
+        resized.disconnect();
+      },
+      { once: true },
+    );
     q.addEventListener('input', schedule);
     p.addEventListener('change', schedule);
     schedule();
