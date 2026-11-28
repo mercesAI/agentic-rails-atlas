@@ -7,7 +7,7 @@
  * worker precaches) loads on the first filter, search, "Show more" or export; from then on the island renders the
  * matching entries itself. If the list cannot load, the first page stays and the count line says so.
  */
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { downloadText } from '../../lib/client/download';
 import {
   BADGE_LABELS,
@@ -90,6 +90,30 @@ export default function LibraryBrowser({ total, kinds, facets, dataUrl, protocol
     setF(EMPTY_FILTER);
     setLimit(PAGE);
   };
+  const focusSearch = () => document.getElementById(`${uid}-q`)?.focus();
+  // "Clear all" and the empty state's button go away with the filters, so a keyboard press on them moves focus to the
+  // search field (a pointer press leaves focus alone: no keyboard pops up on a phone).
+  const resetAndRefocus = (e: MouseEvent<HTMLButtonElement>) => {
+    reset();
+    if (e.detail === 0) focusSearch();
+  };
+  /** Removes one active filter; a keyboard press moves focus to the next chip, or to the search field after the last. */
+  const removeFilter = (k: keyof LibraryFilter, e: MouseEvent<HTMLButtonElement>) => {
+    const chip = e.currentTarget;
+    const row = chip.parentElement;
+    const chips = row ? [...row.querySelectorAll<HTMLButtonElement>('.cc-active-chip')] : [];
+    const i = chips.indexOf(chip);
+    const nextIndex = i + 1 < chips.length ? i : i - 1;
+    set(k)('');
+    if (e.detail !== 0) return;
+    // After the render the chips shift left: the one that took this chip's place, else the one before, else search.
+    requestAnimationFrame(() => {
+      const left = row?.isConnected ? [...row.querySelectorAll<HTMLButtonElement>('.cc-active-chip')] : [];
+      const target = nextIndex >= 0 ? left[nextIndex] : undefined;
+      if (target) target.focus();
+      else focusSearch();
+    });
+  };
 
   const exportAs = async (kind: 'bib' | 'ris' | 'csv') => {
     const list = await loadAll();
@@ -128,7 +152,8 @@ export default function LibraryBrowser({ total, kinds, facets, dataUrl, protocol
             <button type="button" className="btn btn--sm cc-filters-btn" aria-expanded={open} aria-controls={`${uid}-facets`} onClick={() => setOpen(!open)}>
               Filters{facetCount > 0 ? ` (${facetCount})` : ''}
             </button>
-            <button type="button" className="btn btn--ghost btn--sm cc-reset" onClick={reset} disabled={!filtered}>
+            {/* aria-disabled, not disabled: the button keeps focus after it resets everything (a disabled button drops it). */}
+            <button type="button" className="btn btn--ghost btn--sm cc-reset" onClick={() => filtered && reset()} aria-disabled={!filtered}>
               Reset
             </button>
           </div>
@@ -178,12 +203,12 @@ export default function LibraryBrowser({ total, kinds, facets, dataUrl, protocol
             {active.length} {active.length === 1 ? 'filter' : 'filters'}
           </span>
           {active.map((a) => (
-            <button key={a.k} type="button" className="cc-active-chip" onClick={() => set(a.k)('')} aria-label={`Remove the filter ${a.text}`}>
+            <button key={a.k} type="button" className="cc-active-chip" onClick={(e) => removeFilter(a.k, e)} aria-label={`Remove the filter ${a.text}`}>
               {a.text}
               <span aria-hidden="true" className="cc-active-chip__x" />
             </button>
           ))}
-          <button type="button" className="link-btn cc-lib-clear" onClick={reset}>
+          <button type="button" className="link-btn cc-lib-clear" onClick={resetAndRefocus}>
             Clear all
           </button>
         </div>
@@ -213,7 +238,7 @@ export default function LibraryBrowser({ total, kinds, facets, dataUrl, protocol
         <div className="card cc-empty">
           <p>No entries match these filters. Clear the search text or reset the filters to see all {total} entries.</p>
           <p>
-            <button type="button" className="btn btn--sm" onClick={reset}>
+            <button type="button" className="btn btn--sm" onClick={resetAndRefocus}>
               Reset the filters
             </button>
           </p>

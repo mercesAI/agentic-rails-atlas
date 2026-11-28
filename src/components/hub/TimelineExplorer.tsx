@@ -374,10 +374,19 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
   const perYear = useMemo(() => countBy(listEvents, (e) => e.date.slice(0, 4)), [listEvents]);
   const more = Math.max(0, listEvents.length - listLimit);
 
+  // The empty state goes away with the filters, so a keyboard press on its button moves focus to the search field
+  // (a pointer press leaves focus alone: no keyboard pops up on a phone).
   const empty = (
     <div className="tl-empty">
       <p>No events match these filters.</p>
-      <button type="button" className="btn btn--sm" onClick={reset}>
+      <button
+        type="button"
+        className="btn btn--sm"
+        onClick={(e) => {
+          reset();
+          if (e.detail === 0) rootRef.current?.querySelector<HTMLInputElement>('.tl-search__input')?.focus();
+        }}
+      >
         Reset the filters
       </button>
     </div>
@@ -426,7 +435,14 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
               <span className="tl-filters-btn__all">Filters</span>{' '}
               {active > 0 && <span className="tl-filters-btn__n">({active} active)</span>}
             </button>
-            <button type="button" className="btn btn--ghost btn--sm tl-reset" disabled={!ready || isDefault} onClick={reset}>
+            {/* aria-disabled once the data is here: the button keeps focus after it resets everything (disabled drops it). */}
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm tl-reset"
+              disabled={!ready}
+              aria-disabled={ready && isDefault ? true : undefined}
+              onClick={() => !isDefault && reset()}
+            >
               Reset
             </button>
           </div>

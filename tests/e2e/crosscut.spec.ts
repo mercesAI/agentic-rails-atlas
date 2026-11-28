@@ -149,6 +149,35 @@ test('controls: selecting a cell shows its note in the panel, and Escape closes 
   await expect(btn).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('compare and library: Reset keeps focus after it clears the filters, and the empty state hands focus to search', async ({ page }) => {
+  await page.goto('/compare/');
+  await settle(page);
+  const matrix = page.locator('.cc-mx__controls');
+  await expect(page.locator('astro-island:has(.cc-mx__controls)')).not.toHaveAttribute('ssr', /.*/);
+  const search = matrix.getByLabel('Search cells');
+  await search.fill('refund');
+  const reset = matrix.locator('.cc-reset');
+  await reset.focus();
+  await page.keyboard.press('Enter');
+  await expect(search).toHaveValue('');
+  await expect(reset).toBeFocused();
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  await search.fill('no cell says this');
+  await page.locator('.cc-empty button').focus();
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+
+  await page.goto('/library/');
+  await settle(page);
+  await expect(page.locator('astro-island:has(.cc-lib)')).not.toHaveAttribute('ssr', /.*/);
+  await page.getByLabel('Search', { exact: true }).fill('x402');
+  const libReset = page.locator('.cc-lib .cc-reset');
+  await libReset.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cc-lib-active')).toHaveCount(0);
+  await expect(libReset).toBeFocused();
+});
+
 test('glossary: anchors exist and the filter narrows the list', async ({ page }) => {
   await page.goto('/glossary/');
   await settle(page);

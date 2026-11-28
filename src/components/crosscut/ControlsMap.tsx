@@ -158,11 +158,13 @@ export default function ControlsMap({ controls, protocols, layerNotes, totals, i
           <button type="button" className="btn btn--sm cc-filters-btn" aria-expanded={open} aria-controls={`${uid}-chips`} onClick={() => setOpen(!open)}>
             Filters{chipFilters > 0 ? ` (${chipFilters})` : ''}
           </button>
+          {/* aria-disabled, not disabled: the button keeps focus after it resets everything (a disabled button drops it). */}
           <button
             type="button"
             className="btn btn--ghost btn--sm cc-reset"
-            disabled={chipFilters === 0}
+            aria-disabled={chipFilters === 0}
             onClick={() => {
+              if (chipFilters === 0) return;
               setSupports(new Set());
               setProtoSel(new Set(protocols.map((p) => p.slug)));
             }}

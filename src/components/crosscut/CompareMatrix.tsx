@@ -4,7 +4,7 @@
  * (MatrixTable, rendered on the server into the frame `frameId`); this island filters it in place, so the page
  * carries every cell once and none in the island's props.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { normalize } from './lib/compare';
 import type { ProtocolInfo } from './lib/protocols';
 import { joinNames, SearchField, ToggleChip } from './parts';
@@ -167,6 +167,12 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
     setProtoSel(new Set(protocols.map((p) => p.slug)));
     setQuery('');
   };
+  // The empty state's button goes away with the filters, so a keyboard press on it moves focus to the search field
+  // (a pointer press leaves focus alone: no keyboard pops up on a phone).
+  const resetFromEmpty = (e: MouseEvent<HTMLButtonElement>) => {
+    reset();
+    if (e.detail === 0) document.getElementById(`${uid}-q`)?.focus();
+  };
   const progress = useMemo(() => new Set(inProgress), [inProgress]);
   const hint =
     view.fits || (view.right.length === 0 && view.left.length === 0)
@@ -199,7 +205,8 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
             <ToggleChip pressed={showDetail} onToggle={() => setShowDetail(!showDetail)}>
               Details
             </ToggleChip>
-            <button type="button" className="btn btn--ghost btn--sm cc-reset" onClick={reset} disabled={!filtered}>
+            {/* aria-disabled, not disabled: the button keeps focus after it resets everything (a disabled button drops it). */}
+            <button type="button" className="btn btn--ghost btn--sm cc-reset" onClick={() => filtered && reset()} aria-disabled={!filtered}>
               Reset<span className="cc-reset__more"> filters</span>
               {active > 0 ? ` (${active})` : ''}
             </button>
@@ -240,10 +247,10 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
         {hint && <p className="cc-mx__hint">{hint}</p>}
         {hint && (
           <span className="cc-mx__pager">
-            <button type="button" className="btn btn--sm cc-mx__page" onClick={() => page(-1)} disabled={view.atStart} aria-label="Earlier columns">
+            <button type="button" className="btn btn--sm cc-mx__page" onClick={() => !view.atStart && page(-1)} aria-disabled={view.atStart} aria-label="Earlier columns">
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
-            <button type="button" className="btn btn--sm cc-mx__page" onClick={() => page(1)} disabled={view.atEnd} aria-label="Later columns">
+            <button type="button" className="btn btn--sm cc-mx__page" onClick={() => !view.atEnd && page(1)} aria-disabled={view.atEnd} aria-label="Later columns">
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           </span>
@@ -253,7 +260,7 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
         <div className="card cc-empty" role="status">
           <p>No dimension matches these filters. Clear the search text or reset the filters.</p>
           <p>
-            <button type="button" className="btn btn--sm" onClick={reset}>
+            <button type="button" className="btn btn--sm" onClick={resetFromEmpty}>
               Reset filters
             </button>
           </p>
