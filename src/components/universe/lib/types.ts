@@ -77,6 +77,8 @@ export interface GuideLabel extends Point {
   text: string;
   anchor: 'start' | 'middle' | 'end';
   kind: 'family' | 'row' | 'axis' | 'tick' | 'category' | 'date';
+  /** Row labels: the same text on two lines, shown instead of one line when the chart is narrow. */
+  lines?: [string, string];
 }
 
 export interface LayoutGuides {
