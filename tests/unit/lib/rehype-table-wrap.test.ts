@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import rehypeTableWrap from '../../../src/lib/rehype-table-wrap';
+import { overflows } from '../../../src/lib/table-regions';
 
 const el = (tagName: string, children: unknown[] = [], properties: Record<string, unknown> = {}) => ({ type: 'element', tagName, properties, children });
 const table = () => el('table', [el('tr', [el('td', [{ type: 'text', value: 'x' }])])]);
@@ -24,5 +25,42 @@ describe('rehype-table-wrap', () => {
     const block = tree.children[0] as { children: ReturnType<typeof el>[] };
     expect(block.children[1]!.tagName).toBe('div');
     expect(block.children[1]!.properties.className).toEqual(['table-wrap']);
+  });
+});
+
+
+describe('rehype-table-wrap names', () => {
+  const text = (value: string) => ({ type: 'text', value });
+  const heading = (tag: string, value: string) => el(tag, [text(value)]);
+  type Node = ReturnType<typeof el>;
+  const wraps = (tree: { children: unknown[] }) => (tree.children as Node[]).filter((n) => n.tagName === 'div');
+
+  it('names a table after the nearest heading before it, with a hidden caption, and keeps names unique', () => {
+    const tree = { type: 'root', children: [heading('h2', 'Fees'), table(), heading('h3', 'Limits'), table(), table(), heading('h2', 'Fees'), table()] };
+    rehypeTableWrap()(tree as never);
+    const w = wraps(tree);
+    expect(w.map((n) => n.properties.ariaLabel)).toEqual(['Fees', 'Limits', 'Limits (table 2)', 'Fees (table 2)']);
+    const cap = (w[1]!.children[0] as Node).children[0] as Node;
+    expect(cap.tagName).toBe('caption');
+    expect(cap.properties.className).toEqual(['sr-only']);
+    expect(JSON.stringify(cap.children)).toContain('Limits');
+  });
+
+  it('uses the caption a table already has, and falls back to a plain name', () => {
+    const captioned = el('table', [el('caption', [text('Wire format by version')]), el('tr')]);
+    const tree = { type: 'root', children: [captioned, table()] };
+    rehypeTableWrap()(tree as never);
+    const w = wraps(tree);
+    expect(w.map((n) => n.properties.ariaLabel)).toEqual(['Wire format by version', 'Table']);
+    // The existing caption is not doubled.
+    expect(((w[0]!.children[0] as Node).children as Node[]).filter((c) => c.tagName === 'caption')).toHaveLength(1);
+  });
+});
+
+describe('table regions', () => {
+  it('count as overflowing only when the content is wider than the box', () => {
+    expect(overflows({ scrollWidth: 900, clientWidth: 700 })).toBe(true);
+    expect(overflows({ scrollWidth: 701, clientWidth: 700 })).toBe(false);
+    expect(overflows({ scrollWidth: 0, clientWidth: 0 })).toBe(false);
   });
 });
