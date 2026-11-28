@@ -67,7 +67,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
                 <>
                   <div class="mega__grid">
                     {groups.map((g) => (
-                      <section class="mega__family" data-family={g.family} aria-labelledby={`mega-${g.family}`}>
+                      <div class="mega__family" role="group" data-family={g.family} aria-labelledby={`mega-${g.family}`}>
                         <p class="mega__family-name" id={`mega-${g.family}`}><span class="mega__family-n" aria-hidden="true">{String(g.index).padStart(2, '0')}</span>{g.label}</p>
                         <ul class="mega__list">
                           {g.items.map((p) => (
@@ -83,7 +83,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
                             </li>
                           ))}
                         </ul>
-                      </section>
+                      </div>
                     ))}
                   </div>
                   <p class="mega__foot">
@@ -95,6 +95,8 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
               )}
             </div>
           </li>
+          {/* The sheet names the page tiles like its other groups; the label is for sight only (the links are in this list). */}
+          <li class="site-nav__pages" aria-hidden="true"><span class="site-nav__label">Pages</span></li>
           {PRIMARY_LINKS.map((l) => (
             <li class="site-nav__item"><a class="site-nav__link" href={l.href} aria-current={isCurrent(path, l.href) ? 'page' : undefined}>{l.label}</a></li>
           ))}
