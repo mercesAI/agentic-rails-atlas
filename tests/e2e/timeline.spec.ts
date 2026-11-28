@@ -134,14 +134,16 @@ test.describe('/whats-new/', () => {
     const days = page.locator('.wn-days').first().locator('.wn-day');
     expect(await days.count()).toBeGreaterThan(3);
     await expect(days.first().locator('h3 time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+    // The status line speaks only while a lane filter is on (the header gives the total).
     const status = page.locator('[data-wn-status]');
-    await expect(status).toHaveText(/^Showing all \d+ events\.$/);
+    await expect(status).toHaveText('');
     await page.locator('button[data-wn-lane="x402"]').click();
     await expect(status).toHaveText(/^Showing \d+ of \d+ events, from 1 lane\.$/);
     const lanes = await page.locator('.wn-days .tl-event:visible').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-lane')))]);
     expect(lanes).toEqual(['x402']);
     await page.getByRole('button', { name: 'Show every lane' }).click();
-    await expect(status).toHaveText(/^Showing all \d+ events\.$/);
+    await expect(status).toHaveText('');
+    await expect(page.locator('button[data-wn-lane="x402"]')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('older days fold behind Show older and open for a link', async ({ page }) => {

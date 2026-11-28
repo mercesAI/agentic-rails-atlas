@@ -44,7 +44,7 @@ function setup(root: HTMLElement): void {
       if (olderCount) olderCount.textContent = `(${n})`;
     }
     for (const c of chips) c.setAttribute('aria-pressed', String(selected.has(c.dataset.wnLane ?? '')));
-    if (status) status.textContent = filterStatus(shown, inWindow, selected.size);
+    if (status) status.textContent = filtered ? filterStatus(shown, inWindow, selected.size) : '';
     if (reset) reset.hidden = !filtered;
   };
 

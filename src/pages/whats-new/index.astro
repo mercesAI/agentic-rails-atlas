@@ -17,7 +17,6 @@ import { KIND_LABELS, plural, type HubEvent } from '../../components/hub/lib/tim
 import {
   FRESH_DAYS,
   WINDOW_DAYS,
-  filterStatus,
   groupByDay,
   laneCounts,
   recentEvents,
@@ -55,13 +54,12 @@ type Ev = HubEvent;
   header="tool"
   seoTitle={`What's new in agent payment protocols: spec releases and events from the last 90 days | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: "What's new", path: '/whats-new/' }])]}
-  lede={`Spec repository activity and timeline events from the last ${WINDOW_DAYS} days: ${since} to ${BUILD_DATE}. This is a snapshot taken when the site was built, not a live feed.`}
+  lede={`Spec repository activity and timeline events from the last ${WINDOW_DAYS} days. This is a snapshot taken when the site was built, not a live feed.`}
   prose={false}
 >
   <Fragment slot="stats">
-    <span class="tl-stat"><b>{recent.length}</b> events</span>
-    <span class="tl-stat"><b>{days.length}</b> days with events</span>
-    <span class="tl-stat"><b>{chipLanes.length}</b> lanes</span>
+    <span class="tl-stat"><b><time datetime={since}>{since}</time></b> to <b><time datetime={BUILD_DATE}>{BUILD_DATE}</time></b></span>
+    <span class="tl-stat"><b>{recent.length}</b> events<span class="wn-stat-more"> on {days.length} days</span></span>
     <span class="tl-stat"><b>{active.length}</b> of {repos.length} repositories active</span>
     <nav class="wn-jump" aria-label="On this page">
       <a href="#events-h">Events</a>
@@ -72,18 +70,14 @@ type Ev = HubEvent;
   <div class="wn" data-wn>
     <section class="wn-section" aria-labelledby="events-h">
       <div class="wn-section__head">
-        <h2 id="events-h">Timeline events since <time datetime={since}>{since}</time></h2>
-        <p class="wn-section__lede">
-          Newest first, one section per day; the last {FRESH_DAYS} days show here and older days fold below. <a href="/timeline/">Open the full timeline</a>
-        </p>
+        <h2 id="events-h">Events since <time datetime={since}>{since}</time></h2>
       </div>
       {recent.length === 0 ? (
         <p class="wn-muted">No dated events in this window.</p>
       ) : (
         <>
           <div class="wn-filter" data-print="hide">
-            <div class="tl-chips" role="group" aria-labelledby="wn-f-lanes">
-              <span class="tl-chips__label" id="wn-f-lanes">Lanes</span>
+            <div class="tl-chips tl-chips--bare" role="group" aria-label="Show the events of these lanes">
               <div class="tl-chips__list">
                 {chipLanes.map((l) => (
                   <button type="button" class="toggle-chip tl-chip" data-family={l.family} data-group={l.group} data-wn-lane={l.id} aria-pressed="false">
@@ -94,8 +88,9 @@ type Ev = HubEvent;
                 ))}
               </div>
             </div>
+            {/* Filled by the script while a lane filter is on; the header already gives the total. */}
             <div class="wn-filter__foot">
-              <p class="wn-status" role="status" data-wn-status>{filterStatus(recent.length, recent.length, 0)}</p>
+              <p class="wn-status" role="status" data-wn-status></p>
               <button type="button" class="btn btn--ghost btn--sm" data-wn-reset hidden>Show every lane</button>
             </div>
           </div>
@@ -149,6 +144,7 @@ type Ev = HubEvent;
           })()}
         </>
       )}
+      <a class="more-link wn-more" href="/timeline/">Open the full timeline</a>
     </section>
 
     <section class="wn-section" aria-labelledby="repos-h">

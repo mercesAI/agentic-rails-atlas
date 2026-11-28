@@ -88,7 +88,14 @@
 :root:not(.js) :is(.tl-toolbar, .tl-keys, .tl-js-only, .tl-skip) { display: none; }
 
 /* ---------------------------------------------------------------- chart and panel layout */
-.tl-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+/* On big monitors the chart and its panel grow past the page column by the bleed of a data-breakout frame
+   (global.css; that hook only takes direct children of the column), while the toolbar stays aligned with the title.
+   100cqw is the body container's width, so this never scrolls the page sideways. */
+.tl-body {
+  --bleed: clamp(0px, (100cqw - var(--page-max)) / 2, (var(--page-max-wide) - var(--page-max)) / 2);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start;
+  margin-inline: calc(-1 * var(--bleed));
+}
 .tl-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
 .tl-skip {
   position: absolute; z-index: 6; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -357,10 +364,13 @@ a.tl-row__name:hover { text-decoration-color: currentColor; }
 }
 .wn-jump a:hover { color: var(--fg); background: var(--surface-hover); }
 
-/* Lane filter: chips, a status line and the way back. Without the script every event shows and the chips hide. */
-.wn-filter { display: grid; gap: var(--space-2); }
-.wn-filter__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: 2rem; }
+/* Lane filter: one row of chips (the only filter on the page, so it needs no row label), and while a filter is on a
+   status line with the way back. Without the script every event shows and the chips hide. */
+.wn-filter { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.tl-chips--bare { grid-template-columns: minmax(0, 1fr); }
+.wn-filter__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .wn-status { font-size: var(--text-sm); color: var(--fg-muted); }
+.wn-status:empty { display: none; }
 :root:not(.js) .wn-filter { display: none; }
 
 /* One section per day: the date rides in a sticky rail beside the day's events from 900 px, and in a sticky bar above
@@ -431,6 +441,8 @@ a.tl-row__name:hover { text-decoration-color: currentColor; }
 @media (max-width: 640px) {
   .wn-jump { margin-left: calc(-1 * var(--space-2)); }
   .wn-jump::before { display: none; }
+  /* The header's chips fit two rows on a phone: the day count waits for the day sections below. */
+  .wn-stat-more { display: none; }
 }
 
 /* ================================================================ print: everything shows, nothing scrolls */
