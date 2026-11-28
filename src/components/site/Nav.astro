@@ -12,7 +12,7 @@
 import { getProtocols } from '../../lib/content';
 import { SITE_NAME } from '../../lib/constants';
 import Monogram from '../ui/Monogram.astro';
-import ThemeToggle from '../islands/ThemeToggle';
+import ThemeSwitch from './ThemeSwitch.astro';
 import SearchButton from './SearchButton.astro';
 import { PRIMARY_LINKS, MORE_LINKS, isCurrent } from './nav-links';
 import { groupByFamily, shortName } from './protocol-groups';
@@ -123,7 +123,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
       <SearchButton class="search-btn--panel" />
       <div class="site-header__controls">
         <span class="site-header__controls-label" aria-hidden="true">Theme</span>
-        <ThemeToggle client:load />
+        <ThemeSwitch />
       </div>
     </div>
   </div>
@@ -131,5 +131,9 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
 
 <script>
   import { initNav } from '../../lib/client/nav';
-  document.addEventListener('astro:page-load', initNav);
+  import { initThemeSwitch } from '../../lib/client/theme-switch';
+  document.addEventListener('astro:page-load', () => {
+    initNav();
+    initThemeSwitch();
+  });
 </script>

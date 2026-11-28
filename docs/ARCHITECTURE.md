@@ -151,7 +151,7 @@ All components take typed props from `src/lib/schemas.ts`. Astro components for 
 - `FreshnessBadge` (Astro): `date: string`, `buildDate: string` → green under 30 days, amber 30 to 90, red over 90, with text "Verified {date}".
 - `StatusDot` (Astro): `status: Status`.
 - `Monogram` (Astro): `label, family, size`.
-- `ReadingModeSwitch` (React, `client:load`): four segmented buttons; sets `document.documentElement.dataset.readingMode` and stores `atlas:reading-mode`. `ThemeToggle` (React, `client:load`): system, light, dark; sets `data-theme` (removes it for system) and stores `atlas:theme`. `Base.astro` contains an inline pre-paint script that applies both from storage (wrapped in try/catch) so there is no flash.
+- `ReadingModeSwitch` (React, `client:load`): four segmented buttons; sets `document.documentElement.dataset.readingMode` and stores `atlas:reading-mode`. The theme switch (`components/site/ThemeSwitch.astro`, server markup run by `lib/client/theme-switch.ts`, no island): system, light, dark; sets `data-theme` (removes it for system) and stores `atlas:theme`. `Base.astro` contains an inline pre-paint script that applies both from storage (wrapped in try/catch) so there is no flash.
 - `Mode` (Astro): `eli5?: boolean; spec?: boolean; practitioner?: boolean; ste?: boolean` → `data-modes` string.
 - `FieldTable` (Astro): `fields: {name, type, required, description, specRef?}[]`, `caption`, `specVersion`. Fields are passed inline from the MDX.
 - Diagram freshness: `pnpm diagrams:check` (also run by `pnpm check`) regenerates the Mermaid sources in memory and recomputes every render hash without a browser, and fails when a committed `.mmd` or SVG is stale; run `pnpm diagrams` to refresh.
