@@ -465,7 +465,8 @@
 /* ---------------------------------------------------------------- sections */
 /* Sections span the content width; their children keep the measure unless they are wide (see the top).
    Running text is 17 px in every section, as in the explanation of section B (prose.css); blocks that set a
-   smaller step of their own (tables, captions, labels, compact lists) keep it. */
+   smaller step of their own (tables, captions, labels, compact lists) keep it. The heading and list rules below are
+   for the section's own markup: they stop at islands (astro-island), which lay out their own headings and lists. */
 .psec { overflow-wrap: break-word; min-width: 0; font-size: 1.0625rem; }
 .psec > :is(p, ul, ol):not([class]) { line-height: var(--leading-relaxed); }
 .psec > * + * { margin-top: 1rem; }
@@ -493,12 +494,12 @@
 .psec__pos { color: var(--family-ink, var(--fg-muted)); }
 .psec > .psec__rule { margin-top: var(--space-3); }
 .psec > .psec__rule + * { margin-top: var(--space-6); }
-.psec h3 { font-size: var(--text-xl); margin-top: var(--space-9); letter-spacing: -0.012em; }
-.psec h4 { font-size: var(--text-md); margin-top: var(--space-5); }
+.psec h3:not(:where(astro-island *)) { font-size: var(--text-xl); margin-top: var(--space-9); letter-spacing: -0.012em; }
+.psec h4:not(:where(astro-island *)) { font-size: var(--text-md); margin-top: var(--space-5); }
 .psec ul:not([class]), .psec ol:not([class]) { padding-left: 1.3rem; }
 .psec ul:not([class]) { list-style: disc; }
 .psec ol:not([class]) { list-style: decimal; }
-.psec li + li { margin-top: 0.3rem; }
+.psec li + li:not(:where(astro-island *)) { margin-top: 0.3rem; }
 .section-lede, .section-foot { color: var(--fg-muted); font-size: 0.9375rem; }
 .in-progress {
   display: flex; gap: 0.6rem; align-items: baseline; padding: 0.8rem 1rem; color: var(--fg-muted);
@@ -507,28 +508,14 @@
 .in-progress code { overflow-wrap: anywhere; }
 .in-progress__mark { flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px dashed var(--fg-subtle); }
 .tldr { font-family: var(--font-heading); font-size: clamp(1.25rem, 1rem + 0.6vw, 1.5rem); font-weight: 500; line-height: 1.45; letter-spacing: -0.01em; color: var(--fg); max-width: min(34em, var(--proto-cap)); }
-.changed-list { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .key-facts th { width: 32%; }
-.legal-note { padding: 0.6rem 0.9rem; border-left: 3px solid var(--fresh-amber); background: var(--bg-elevated); }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.metric-caveat { display: block; margin-top: 0.25rem; font-size: 0.92em; color: var(--fg-muted); }
 
 /* Footer of the page */
 .proto__footer { margin-top: var(--space-11); padding-top: var(--space-7); border-top: 1px solid var(--border); max-width: min(80ch, var(--proto-cap)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-.source-list h2 { font-size: var(--text-xl); }
-.source-list__items { margin-top: 0.9rem; padding-left: 2.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; font-size: 0.875rem; list-style: decimal; }
-.source-list__items li::marker { font-family: var(--font-mono); color: var(--fg-subtle); }
-.source-list__items li:target { background: var(--selection); border-radius: var(--radius-sm); }
-.source-list__meta { display: block; color: var(--fg-muted); }
-.source-list__missing { color: var(--confidence-unverified); }
 .proto__footer-meta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; font-size: 0.875rem; color: var(--fg-muted); }
 .proto__footer-meta p { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .proto__footer-hint { font-size: 0.875rem; }
-
-/* ---------------------------------------------------------------- small screens */
-@media (max-width: 480px) {
-  .table-wrap table { font-size: 0.875rem; }
-}
 
 /* ---------------------------------------------------------------- print */
 @media print {
@@ -545,5 +532,6 @@
    hidden text escapes the clip and widens the page on small screens. */
 .proto .table-wrap, .proto .sm__canvas, .proto .fp__steps, .proto .sm__list, .proto .diagram-figure__canvas { position: relative; }
 
-/* WCAG 2.2 target size: every disclosure summary is at least 24px tall. */
-.proto summary { min-height: 24px; padding-block: 2px; }
+/* WCAG 2.2 target size: every disclosure summary is at least 24px tall. No specificity beyond .proto, so the disclosure
+   primitive (ui.css, 2rem) and a component's own summary rules keep their height. */
+.proto :where(summary) { min-height: 24px; padding-block: 2px; }
