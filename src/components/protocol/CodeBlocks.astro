@@ -1,8 +1,17 @@
 ---
-/** Section N: SDK snippets labeled with SDK name, version and side, linked to their docs; plus local labs. */
+/**
+ * Section N: SDK snippets, one card each (a header bar with the title, one tag and a Copy button; the code;
+ * a caption with the SDK, its version, the note, the docs link and the sources), plus the local labs.
+ * Copy uses the protocol page's copy contract (lib/reader.ts: data-copy-target, data-copied, #proto-live).
+ * When a snippet's longest line would not fit the reading measure, every card of the section takes the wide
+ * column (data-wide), so long lines read whole on a large monitor; narrower screens scroll the code sideways,
+ * with faded edges while more of a line is hidden.
+ */
 import { Code } from 'astro:components';
 import { bundledLanguages } from 'shiki';
+import Breakable from '../ui/Breakable.astro';
 import Cite from '../ui/Cite.astro';
+import DatedText from '../ui/DatedText.astro';
 import ExternalLink from '../ui/ExternalLink.astro';
 
 interface Snippet {
@@ -19,39 +28,73 @@ interface Snippet {
 export interface Props {
   snippets: Snippet[];
   labs: { title: string; path: string; status: 'ready' | 'planned' }[];
+  /** Prefix for element ids (the section id). */
+  idPrefix?: string;
 }
-const { snippets, labs } = Astro.props;
+const { snippets, labs, idPrefix = 'n-code' } = Astro.props;
 const SIDE_LABELS: Record<string, string> = { client: 'Client side', server: 'Server side', contract: 'Contract', cli: 'Command line', other: 'Other' };
+const LANGUAGE_NAMES: Record<string, string> = {
+  typescript: 'TypeScript', javascript: 'JavaScript', ts: 'TypeScript', js: 'JavaScript', python: 'Python', py: 'Python',
+  bash: 'Bash', sh: 'Shell', shell: 'Shell', json: 'JSON', solidity: 'Solidity', go: 'Go', rust: 'Rust', java: 'Java',
+  kotlin: 'Kotlin', http: 'HTTP', yaml: 'YAML', toml: 'TOML', sql: 'SQL',
+};
+const languageName = (l: string) => LANGUAGE_NAMES[l.toLowerCase()] ?? l.charAt(0).toUpperCase() + l.slice(1);
 type Lang = keyof typeof bundledLanguages;
 const langOf = (l: string): Lang | 'plaintext' => {
   const k = l.toLowerCase();
   return k in bundledLanguages ? (k as Lang) : 'plaintext';
 };
+/** Characters of code that fit the reading measure (46rem minus the padding) in the 14 px mono face. */
+const MEASURE_CHARS = 80;
+const longest = Math.max(0, ...snippets.flatMap((s) => s.code.split('\n').map((line) => line.replace(/\t/g, '  ').length)));
+const wide = longest > MEASURE_CHARS;
+/** Splits text at YYYY-MM-DD dates: odd entries are dates. */
+const DATE_SPLIT = /(\d{4}-\d{2}-\d{2})/;
+const pieces = (text: string) => text.split(DATE_SPLIT);
 ---
 <div class="code-blocks">
-  {snippets.map((s) => (
-    <figure class="code-block">
-      <figcaption class="code-block__head">
-        <span class="code-block__title">{s.title}</span>
-        <span class="code-block__labels">
-          <span class="code-block__label">{s.sdk} {s.version}</span>
-          <span class="code-block__label">{SIDE_LABELS[s.side] ?? s.side}</span>
-          <span class="code-block__label">{s.language}</span>
-        </span>
-      </figcaption>
-      <Code code={s.code} lang={langOf(s.language)} themes={{ light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }} defaultColor={false} />
-      <p class="code-block__foot">
-        {s.note && <>{s.note} </>}
-        <ExternalLink href={s.docsUrl}>{s.sdk} documentation</ExternalLink> <Cite ids={s.sources.join(' ')} />
-      </p>
-    </figure>
-  ))}
+  {snippets.map((s, i) => {
+    const id = `${idPrefix}-snippet-${i + 1}`;
+    return (
+      <figure class="code-card" aria-labelledby={`${id}-title`} data-wide={wide ? '' : undefined}>
+        <div class="code-card__bar">
+          <h3 class="code-card__title"><span id={`${id}-title`}><Breakable text={s.title} /></span></h3>
+          <span class="code-card__tag">{languageName(s.language)}<span class="code-card__sep" aria-hidden="true"></span>{SIDE_LABELS[s.side] ?? s.side}</span>
+          <button type="button" class="btn btn--sm code-card__copy" data-copy-target={`${id}-code`} data-copy-what="Code">
+            <svg class="btn__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.25" y="5.25" width="8" height="8.5" rx="1.75" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10.75 3.25v-.5a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v6.5a1.5 1.5 0 0 0 1.5 1.5h.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            Copy<span class="sr-only"> the code of {s.title}</span>
+          </button>
+        </div>
+        <div class="code-card__code" id={`${id}-code`}>
+          <Code code={s.code} lang={langOf(s.language)} themes={{ light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }} defaultColor={false} />
+        </div>
+        <figcaption class="code-card__cap">
+          <span class="code-card__facts">
+            <span class="code-card__fact"><span class="code-card__k">SDK</span> <span class="code-card__v"><Breakable text={s.sdk} /></span></span>
+            <span class="code-card__fact"><span class="code-card__k">Version</span> <span class="code-card__v code-card__v--mono">{pieces(s.version).map((p, j) => (j % 2 === 1 ? <DatedText text={p} /> : <Breakable text={p} />))}</span></span>
+          </span>
+          <span class="code-card__note">
+            {s.note && <>{pieces(s.note).map((p, j) => (j % 2 === 1 ? <DatedText text={p} /> : <Breakable text={p} />))} </>}
+            <ExternalLink href={s.docsUrl}>{s.sdk} documentation</ExternalLink> <Cite ids={s.sources.join(' ')} />
+          </span>
+        </figcaption>
+      </figure>
+    );
+  })}
   {labs.length > 0 && (
     <div class="labs">
-      <h3 id="n-code-labs">Local labs</h3>
-      <ul>
+      <h3 id={`${idPrefix}-labs`}>Local labs</h3>
+      <ul class="labs__list" role="list">
         {labs.map((l) => (
-          <li><strong>{l.title}</strong>: <code>{l.path}</code> ({l.status === 'ready' ? 'ready' : 'planned'})</li>
+          <li class="labs__item">
+            <span class="labs__title">{l.title}</span>
+            {l.path.startsWith('/') ? (
+              <a class="labs__path" href={l.path}><Breakable text={l.path} /></a>
+            ) : (
+              <code class="labs__path"><Breakable text={l.path} /></code>
+            )}
+            <span class="labs__status" data-status={l.status}>{l.status === 'ready' ? 'Ready' : 'Planned'}</span>
+          </li>
         ))}
       </ul>
     </div>

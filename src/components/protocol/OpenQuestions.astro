@@ -1,17 +1,56 @@
 ---
-/** Section R: open questions with context and sources. */
+/**
+ * Section R: open questions as numbered cards: the question as the heading, its context (a long one shows its first
+ * sentence and discloses the rest), the sources, and when they were last read (the newest access date among them,
+ * with the freshness dot of the key facts: filled under 30 days, half to 90, hollow beyond).
+ */
+import Breakable from '../ui/Breakable.astro';
 import Cite from '../ui/Cite.astro';
+import DatedText from '../ui/DatedText.astro';
+import { BUILD_DATE } from '../../lib/constants';
+import { freshness } from '../../lib/freshness';
+import { splitFirstSentence } from '../../lib/sentence';
+import type { Source } from '../../lib/schemas';
 
 export interface Props {
   items: { question: string; context: string; sources: string[] }[];
+  /** Source records by id, for the access dates. */
+  sources?: Map<string, Source>;
 }
-const { items } = Astro.props;
+const { items, sources = new Map() } = Astro.props;
+/** A context longer than this many words shows its first sentence and discloses the rest. */
+const FOLD_WORDS = 45;
+/** Splits text at YYYY-MM-DD dates: odd entries are dates. */
+const DATE_SPLIT = /(\d{4}-\d{2}-\d{2})/;
+const pieces = (text: string) => text.split(DATE_SPLIT);
+const cards = items.map((it) => {
+  const split = splitFirstSentence(it.context);
+  const fold = Boolean(split.rest) && it.context.trim().split(/\s+/).length > FOLD_WORDS;
+  const read = it.sources.map((id) => sources.get(id)?.accessed).filter((d): d is string => Boolean(d)).sort().pop();
+  return { ...it, split, fold, read, level: read ? freshness(read, BUILD_DATE).level : undefined };
+});
 ---
-<ol class="open-q">
-  {items.map((it) => (
-    <li class="open-q__item">
-      <p class="open-q__q">{it.question}</p>
-      <p class="open-q__ctx">{it.context} {it.sources.length > 0 && <Cite ids={it.sources.join(' ')} />}</p>
+<ol class="oq" role="list">
+  {cards.map((it, i) => (
+    <li class="oq__item">
+      <span class="oq__no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+      <div class="oq__body">
+        <h3 class="oq__q">{pieces(it.question).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))}</h3>
+        {it.fold ? (
+          <details class="disclosure oq__more">
+            <summary><span class="oq__ctx oq__first">{pieces(it.split.first).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))}</span> <span class="oq__toggle"><span class="oq__toggle-more">Read the rest</span><span class="oq__toggle-less">Show less</span></span></summary>
+            <p class="oq__ctx">{pieces(it.split.rest).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))}</p>
+          </details>
+        ) : (
+          <p class="oq__ctx">{pieces(it.context).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))}</p>
+        )}
+        {(it.sources.length > 0 || it.read) && (
+          <p class="oq__foot">
+            {it.sources.length > 0 && <span class="oq__src">{it.sources.length === 1 ? 'Source' : 'Sources'} <Cite ids={it.sources.join(' ')} /></span>}
+            {it.read && <span class="oq__read" data-level={it.level}><span class="oq__dot" aria-hidden="true"></span>Sources last read <time datetime={it.read}>{it.read}</time></span>}
+          </p>
+        )}
+      </div>
     </li>
   ))}
 </ol>

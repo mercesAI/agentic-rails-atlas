@@ -1,5 +1,5 @@
 ---
-/** Section T: per-section notes stored in this browser (atlas:notes). */
+/** Section T: per-section notes stored in this browser (atlas:notes). The lead counts the sections a note can go to. */
 import Section from '../Section.astro';
 import NotesPanel from '../../islands/NotesPanel';
 import { SECTION_IDS, SECTION_TITLES } from '../../../lib/schemas';
@@ -10,8 +10,10 @@ export interface Props {
 }
 const { ctx } = Astro.props;
 const sections = SECTION_IDS.map((id) => ({ id, title: `${id.charAt(0).toUpperCase()}. ${SECTION_TITLES[id]}` }));
+const lead = `A note for each of the ${SECTION_IDS.length} sections and one for flagged issues, stored in this browser only.`;
 ---
-<Section id="t-notes" class="notes-section">
+<Section id="t-notes" class="psec--build notes-section">
+  <p class="section-lede">{lead}</p>
   <NotesPanel client:visible scope={ctx.slug} name={ctx.meta.name} sections={sections} />
-  <p class="section-foot no-print"><a href="/notes/">All your notes across the atlas</a></p>
+  <p class="section-foot no-print"><a class="more-link" href="/notes/">All your notes across the atlas</a></p>
 </Section>

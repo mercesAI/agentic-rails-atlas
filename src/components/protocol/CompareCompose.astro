@@ -1,13 +1,22 @@
 ---
 /**
- * Section P: the writer's "Compare and compose" text (slot), the relations
- * from relations.json, this protocol's column of compare.json, and links to
- * the scenarios that use it.
+ * Section P: the writer's "Compare and compose" text (slot), then one card per neighbor from relations.json
+ * (both directions: the relations this protocol records and the ones its neighbors record), this protocol's
+ * column of compare.json in a disclosure, and links to the matrix and to the scenarios that use it.
+ * A neighbor card shows the relation types as chips and one relation note (this protocol's own, when it has
+ * one); the other notes and their sources are behind "Details".
  */
+import Breakable from '../ui/Breakable.astro';
+import Chip from '../ui/Chip.astro';
 import Cite from '../ui/Cite.astro';
 import ConfidenceBadge from '../ui/ConfidenceBadge.astro';
+import DatedText from '../ui/DatedText.astro';
+import Monogram from '../ui/Monogram.astro';
 import type { CompareCell, ProtocolMeta, Relation } from '../../lib/schemas';
 import { getOrbitEntries, getScenarioEntries } from '../../lib/content';
+import { FAMILY_LABELS } from '../../lib/taxonomy';
+import { breakHtml } from '../../lib/break-points';
+import { shortName, stackOrder } from '../site/protocol-groups';
 import { RELATION_LABELS } from './labels';
 
 export interface Props {
@@ -21,37 +30,98 @@ export interface Props {
   html?: string;
 }
 const { slug, name, relations, cells, dimensions, protocols, html = '' } = Astro.props;
-const names = new Map(protocols.map((p) => [p.slug as string, p.name]));
-const nameOf = (s: string) => names.get(s) ?? s;
-const starredOrbit = new Set((await getOrbitEntries()).filter((e) => e.data.starred).map((e) => e.data.slug));
+const bySlug = new Map(protocols.map((p) => [p.slug as string, p]));
+const orbit = await getOrbitEntries();
+const orbitNames = new Map(orbit.map((e) => [e.data.slug, e.data.name]));
+const starredOrbit = new Set(orbit.filter((e) => e.data.starred).map((e) => e.data.slug));
 // Only starred orbit items have a page; the others are cards on the orbit index.
-const linkOf = (s: string) => (names.has(s) ? `/p/${s}/` : starredOrbit.has(s) ? `/orbit/${s}/` : `/orbit/#orbit-${s}`);
+const linkOf = (s: string) => (bySlug.has(s) ? `/p/${s}/` : starredOrbit.has(s) ? `/orbit/${s}/` : `/orbit/#orbit-${s}`);
+const selfShort = shortName(name);
+const shortOf = (s: string) => (s === slug ? selfShort : bySlug.has(s) ? shortName(bySlug.get(s)!.name) : orbitNames.get(s) ?? s);
+
+/** One card per neighbor: protocols in stack order, then anything else in the order first met. */
+interface Neighbor {
+  slug: string;
+  relations: Relation[];
+}
+const groups = new Map<string, Relation[]>();
+for (const r of relations) {
+  const other = r.from === slug ? r.to : r.from;
+  groups.set(other, [...(groups.get(other) ?? []), r]);
+}
+const stackIndex = new Map(stackOrder(protocols).map((p, i) => [p.slug as string, i]));
+const neighbors: Neighbor[] = [...groups.entries()]
+  .map(([s, rs]) => ({
+    slug: s,
+    // This protocol's own notes first (its point of view), each side in data order.
+    relations: [...rs.filter((r) => r.from === slug), ...rs.filter((r) => r.from !== slug)],
+  }))
+  .sort((a, b) => (stackIndex.get(a.slug) ?? 99) - (stackIndex.get(b.slug) ?? 99));
+const typesOf = (rs: Relation[]) => [...new Set(rs.map((r) => r.type))];
+const direction = (r: Relation) => `${shortOf(r.from)} to ${shortOf(r.to)}`;
+
 const dimOrder = [...dimensions.keys()];
 const sortedCells = [...cells].sort((a, b) => dimOrder.indexOf(a.dimension) - dimOrder.indexOf(b.dimension));
 const scenarios = (await getScenarioEntries()).filter((s) => s.data.protocols.includes(slug as never)).sort((a, b) => a.data.order - b.data.order);
-const hasSlot = Astro.slots.has('default');
+/** Splits text at YYYY-MM-DD dates: odd entries are dates. */
+const DATE_SPLIT = /(\d{4}-\d{2}-\d{2})/;
+const pieces = (text: string) => text.split(DATE_SPLIT);
+/**
+ * The written comparison with its YYYY-MM-DD dates as <time>, which never breaks at its hyphens, and break
+ * opportunities between the parts of long identifiers (dev.ucp.common.payment.ap2_mandate wraps at its dots on a
+ * phone instead of inside a word). Text between tags only; tags and attributes are left alone.
+ */
+const timeDates = (h: string) => h.replace(/(^|>)([^<]+)/g, (_m, open: string, text: string) => open + text.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, '<time datetime="$1">$1</time>'));
+const written = breakHtml(timeDates(Astro.slots.has('default') ? await Astro.slots.render('default') : html));
 ---
-{hasSlot ? <div class="prose compare-text"><slot /></div> : html.trim() ? <div class="prose compare-text" set:html={html} /> : <p class="in-progress"><span class="in-progress__mark" aria-hidden="true"></span><span>The written comparison is in progress.</span></p>}
+{written.trim() ? <div class="prose compare-text" set:html={written} /> : <p class="in-progress"><span class="in-progress__mark" aria-hidden="true"></span><span>The written comparison is in progress.</span></p>}
 <h3 id="p-compare-relations">Relations to other protocols</h3>
-{relations.length === 0 ? (
+{neighbors.length === 0 ? (
   <p>No relation is recorded yet.</p>
 ) : (
-  <ul class="relation-list">
-    {relations.map((r) => {
-      const other = r.from === slug ? r.to : r.from;
-      const outward = r.from === slug;
+  <ul class="nb-grid" role="list" data-wide>
+    {neighbors.map((n) => {
+      const p = bySlug.get(n.slug);
+      const [first, ...rest] = n.relations;
       return (
-        <li>
-          <span class="relation-list__type">{RELATION_LABELS[r.type] ?? r.type}</span>
-          {outward ? <>{name} to </> : <>from </>}<a href={linkOf(other)}>{nameOf(other)}</a>: {r.note} <Cite ids={r.sources.join(' ')} />
+        <li class="nb">
+          <div class="nb__head">
+            {p ? <Monogram label={p.monogram} family={p.family} size="md" /> : <span class="nb__tile" aria-hidden="true"></span>}
+            <div class="nb__titles">
+              <h4 class="nb__name"><a class="nb__link" href={linkOf(n.slug)}>{shortOf(n.slug)}</a></h4>
+              <p class="nb__family">{p ? FAMILY_LABELS[p.family] : 'Related standard'}</p>
+            </div>
+          </div>
+          <ul class="nb__types" role="list" aria-label={`Relation types between ${selfShort} and ${shortOf(n.slug)}`}>
+            {typesOf(n.relations).map((t) => <li><Chip>{RELATION_LABELS[t] ?? t}</Chip></li>)}
+          </ul>
+          {first && (
+            <div class="nb__note">
+              <p class="nb__dir">{direction(first)}{typesOf(n.relations).length > 1 && <><span class="nb__sep" aria-hidden="true"></span>{RELATION_LABELS[first.type] ?? first.type}</>}</p>
+              <p class="nb__text">{pieces(first.note).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))} <Cite ids={first.sources.join(' ')} /></p>
+            </div>
+          )}
+          {rest.length > 0 && (
+            <details class="disclosure nb__more">
+              <summary>Details<span class="nb__more-count">{rest.length} more</span></summary>
+              <div class="nb__rest">
+                {rest.map((r) => (
+                  <div class="nb__note">
+                    <p class="nb__dir">{direction(r)}<span class="nb__sep" aria-hidden="true"></span>{RELATION_LABELS[r.type] ?? r.type}</p>
+                    <p class="nb__text">{pieces(r.note).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))} <Cite ids={r.sources.join(' ')} /></p>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
         </li>
       );
     })}
   </ul>
 )}
 {sortedCells.length > 0 && (
-  <details class="compare-cells">
-    <summary>{name} in the compare matrix ({sortedCells.length} dimensions)</summary>
+  <details class="disclosure compare-cells">
+    <summary>{name} in the compare matrix<span class="compare-cells__count">{sortedCells.length} dimensions</span></summary>
     <div class="table-wrap" role="region" aria-label={`${name} compare matrix values`} tabindex="0">
       <table>
         <thead><tr><th scope="col">Dimension</th><th scope="col">Value</th><th scope="col">Confidence</th></tr></thead>
@@ -59,7 +129,11 @@ const hasSlot = Astro.slots.has('default');
           {sortedCells.map((c) => (
             <tr>
               <th scope="row">{dimensions.get(c.dimension) ?? c.dimension}</th>
-              <td>{c.value}{c.detail && <span class="compare-cells__detail"> {c.detail}</span>} <Cite ids={c.sources.join(' ')} /></td>
+              <td>
+                <span class="compare-cells__value">{pieces(c.value).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))}</span>
+                {c.detail && <span class="compare-cells__detail">{pieces(c.detail).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))}</span>}
+                {' '}<Cite ids={c.sources.join(' ')} />
+              </td>
               <td><ConfidenceBadge confidence={c.confidence} /></td>
             </tr>
           ))}
@@ -68,12 +142,14 @@ const hasSlot = Astro.slots.has('default');
     </div>
   </details>
 )}
-<p class="compare-links">
-  <a href="/compare/">Open the full compare matrix</a>
+<div class="compare-links">
+  <a class="more-link" href="/compare/">Open the full compare matrix</a>
   {scenarios.length > 0 && (
-    <>
-      . Scenarios that use {name}:{' '}
-      {scenarios.map((s, i) => <>{i > 0 && ', '}<a href={`/scenarios/${s.data.slug}/`}>{s.data.title}</a></>)}
-    </>
+    <div class="compare-links__scn">
+      <p class="compare-links__label">Scenarios that use {selfShort}</p>
+      <ul class="chip-row" role="list">
+        {scenarios.map((s) => <li><Chip href={`/scenarios/${s.data.slug}/`}>{s.data.title}</Chip></li>)}
+      </ul>
+    </div>
   )}
-</p>
+</div>

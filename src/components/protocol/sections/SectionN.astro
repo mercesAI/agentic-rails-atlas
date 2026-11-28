@@ -1,14 +1,22 @@
 ---
+/** Section N: SDK snippets as code cards, plus local labs. The lead line counts them from code.json. */
 import Section from '../Section.astro';
 import CodeBlocks from '../CodeBlocks.astro';
 import type { ProtocolPageContext } from '../lib/load';
+import { countLabel, listJoin } from '../lib/quiz';
 
 export interface Props {
   ctx: ProtocolPageContext;
 }
 const { ctx } = Astro.props;
 const data = ctx.loaded.sidecars.code;
+const NAMES: Record<string, string> = { typescript: 'TypeScript', javascript: 'JavaScript', python: 'Python', bash: 'Bash', json: 'JSON', solidity: 'Solidity', go: 'Go' };
+const languages = data ? [...new Set(data.snippets.map((s) => NAMES[s.language.toLowerCase()] ?? s.language))] : [];
+const lead = data
+  ? `${countLabel(data.snippets.length, 'snippet')} in ${listJoin(languages)}, each with its SDK and version${data.labs.length ? `, plus ${countLabel(data.labs.length, 'local lab')}` : ''}.`
+  : '';
 ---
-<Section id="n-code" missing={data ? null : `${ctx.contentPath}code.json`}>
+<Section id="n-code" class="psec--build" missing={data ? null : `${ctx.contentPath}code.json`}>
+  {data && <p class="section-lede">{lead}</p>}
   {data && <CodeBlocks snippets={data.snippets} labs={data.labs} />}
 </Section>

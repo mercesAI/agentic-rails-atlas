@@ -1,14 +1,21 @@
 ---
+/** Section R: open questions as numbered cards. The lead counts the questions and the sources they cite. */
 import Section from '../Section.astro';
 import OpenQuestions from '../OpenQuestions.astro';
 import type { ProtocolPageContext } from '../lib/load';
+import { countLabel } from '../lib/quiz';
 
 export interface Props {
   ctx: ProtocolPageContext;
 }
 const { ctx } = Astro.props;
 const data = ctx.loaded.sidecars.openQuestions;
+const cited = data ? new Set(data.items.flatMap((it) => it.sources)).size : 0;
+const lead = data
+  ? `${countLabel(data.items.length, 'open question')}${cited ? ` citing ${countLabel(cited, 'source')}` : ''}. Each card says when its sources were last read.`
+  : '';
 ---
-<Section id="r-open-questions" missing={data ? null : `${ctx.contentPath}open-questions.json`}>
-  {data && <OpenQuestions items={data.items} />}
+<Section id="r-open-questions" class="psec--build" missing={data ? null : `${ctx.contentPath}open-questions.json`}>
+  {data && <p class="section-lede">{lead}</p>}
+  {data && <OpenQuestions items={data.items} sources={ctx.sources} />}
 </Section>

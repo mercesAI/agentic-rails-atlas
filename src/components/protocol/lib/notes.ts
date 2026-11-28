@@ -121,6 +121,19 @@ export function importMarkdown(text: string): NotesStore {
   return out;
 }
 
+/**
+ * The saved chip of the notes panel: "Saved 12:41" for a note saved today (local time, 24-hour clock), else
+ * "Saved 2026-11-27"; empty for a note without a timestamp or with an unreadable one.
+ */
+export function savedLabel(updated: string, now: Date = new Date()): string {
+  if (!updated) return '';
+  const t = new Date(updated);
+  if (Number.isNaN(t.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return day(t) === day(now) ? `Saved ${pad(t.getHours())}:${pad(t.getMinutes())}` : `Saved ${day(t)}`;
+}
+
 /** Prefilled text for the footer "flag an issue" button. */
 export function flagTemplate(opts: { slug: string; name: string; url: string; section?: string; date: string }): string {
   return [

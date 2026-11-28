@@ -10,6 +10,7 @@ import {
   normalizeStore,
   noteKey,
   notesForScope,
+  savedLabel,
   setNote,
   splitKey,
   type NotesStore,
@@ -73,5 +74,18 @@ describe('notes store', () => {
     const two = appendFlag(one, 'x402', 'second', NOW);
     expect(two['x402/flags']?.text).toContain('Issue flagged');
     expect(two['x402/flags']?.text).toContain('second');
+  });
+});
+
+describe('saved chip', () => {
+  it('shows the time for a note saved today and the date otherwise', () => {
+    const now = new Date(2026, 10, 28, 12, 41, 30);
+    expect(savedLabel(new Date(2026, 10, 28, 9, 5).toISOString(), now)).toBe('Saved 09:05');
+    expect(savedLabel(new Date(2026, 10, 27, 23, 59).toISOString(), now)).toBe('Saved 2026-11-27');
+  });
+
+  it('is empty without a readable timestamp', () => {
+    expect(savedLabel('')).toBe('');
+    expect(savedLabel('not a date')).toBe('');
   });
 });
