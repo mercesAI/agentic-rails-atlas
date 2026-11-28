@@ -145,5 +145,19 @@ export function Icon({ name, className, ...rest }: IconProps) {
   );
 }
 
+/** An icon for a failure-injection choice, picked from words in its id: a shield for the happy path, a clock for time. */
+export function faultIcon(id: string): IconName {
+  const s = id.toLowerCase();
+  if (s === 'none' || s === 'valid' || s.startsWith('no-change') || s === 'nochange') return 'shield';
+  if (/expir|window|late|clock|time|stale/.test(s)) return 'clock';
+  if (/replay|reuse|repeat|nonce|twice|again|double/.test(s)) return 'repeat';
+  if (/key|sign|kid|jwk/.test(s)) return 'key';
+  if (/down|timeout|unreach|offline|no-?mandate|no-?sig|missing|absent|omit/.test(s)) return 'plug';
+  if (/payto|recipient|elsewhere|target|merchant|scope|origin|host|tag/.test(s)) return 'target';
+  if (/amount|balance|price|budget|cart|cap|limit|deposit|total|insufficient/.test(s)) return 'wallet';
+  if (/edit|tamper|change|swap|raise|lower|alter|path|body|wrong|mismatch/.test(s)) return 'edit';
+  return 'bolt';
+}
+
 /** The icon of a status tone. */
 export const TONE_ICON = { ok: 'check', fail: 'cross', warn: 'warn', info: 'info', idle: 'play', busy: 'busy' } as const satisfies Record<string, IconName>;

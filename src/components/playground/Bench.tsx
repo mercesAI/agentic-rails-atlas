@@ -57,6 +57,8 @@ export interface BenchProps {
   status?: BenchStatus | null;
   /** Names the controls pane for assistive technology. */
   controlsLabel?: string;
+  /** "stack" keeps one column at every width (wide editors above the result); "split" is two panes from 45rem. */
+  layout?: 'split' | 'stack';
   className?: string;
 }
 
@@ -66,7 +68,7 @@ export interface BenchProps {
  * one column, control sets fold into disclosures, and an action bar (the main action, Reset and the last outcome)
  * stays at the bottom of the screen while the bench is in view.
  */
-export function Bench({ controls, outcome, result, run, status, controlsLabel = 'Settings', className }: BenchProps) {
+export function Bench({ controls, outcome, result, run, status, controlsLabel = 'Settings', layout = 'split', className }: BenchProps) {
   const ref = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const outcomeRef = useRef<HTMLDivElement>(null);
@@ -84,7 +86,7 @@ export function Bench({ controls, outcome, result, run, status, controlsLabel = 
   }, [hasOutcome]);
   return (
     <BenchContext.Provider value={{ narrow }}>
-      <div className={cx('pg-bench', className)} ref={ref}>
+      <div className={cx('pg-bench', layout === 'stack' && 'pg-bench--stack', className)} ref={ref}>
         <div className="pg-bench__grid">
           <div className="pg-bench__controls" role="group" aria-label={controlsLabel}>
             {controls}
@@ -153,8 +155,10 @@ export function ControlSet({ title, summary, children, fold = true, defaultOpen 
     return (
       <details className={cx('pg-set', 'pg-set--fold', className)} open={defaultOpen || undefined}>
         <summary className="pg-set__sum">
-          <span className="pg-set__title">{title}</span>
-          {summary ? <span className="pg-set__value">{summary}</span> : null}
+          <span className="pg-set__heads">
+            <span className="pg-set__title">{title}</span>
+            {summary ? <span className="pg-set__value">{summary}</span> : null}
+          </span>
         </summary>
         <div className="pg-set__body">{children}</div>
       </details>

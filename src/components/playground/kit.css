@@ -99,8 +99,8 @@
 /* The controls pane sizes what is inside it (two columns of cards where they fit). */
 .pg-bench__controls { container: pg-controls / inline-size; }
 @container pg (min-width: 45rem) {
-  .pg-bench__grid { grid-template-columns: clamp(17.5rem, 38%, 27rem) minmax(0, 1fr); align-items: start; gap: var(--space-6); }
-  .pg-bench__controls {
+  .pg-bench:not(.pg-bench--stack) > .pg-bench__grid { grid-template-columns: clamp(17.5rem, 38%, 27rem) minmax(0, 1fr); align-items: start; gap: var(--space-6); }
+  .pg-bench:not(.pg-bench--stack) > .pg-bench__grid > .pg-bench__controls {
     position: sticky; top: var(--pg-stick);
     max-height: calc(100dvh - var(--pg-stick) - var(--space-4));
     overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable;
@@ -108,7 +108,7 @@
     padding: 4px; margin: -4px;
   }
   /* The outcome stays in view while the result scrolls under it; the strip above it covers what passes. */
-  .pg-bench__outcome {
+  .pg-bench:not(.pg-bench--stack) .pg-bench__outcome {
     position: sticky; top: calc(var(--header-h, 4rem) - 1px); z-index: 2;
     margin-top: calc(-1 * var(--space-3)); padding-top: var(--space-3); padding-bottom: var(--space-2);
     background: var(--bg-elevated);
@@ -121,7 +121,7 @@
 .pg-set__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
 .pg-set--fold { padding: 0; gap: 0; }
 .pg-set--fold > .pg-set__sum {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
   min-height: 3rem; padding: var(--space-2) var(--space-4); cursor: pointer; list-style: none; border-radius: var(--radius-md);
   transition: background-color var(--dur-fast) var(--ease-out);
 }
@@ -133,8 +133,9 @@
 }
 .pg-set--fold[open] > .pg-set__sum::after { rotate: 225deg; translate: 0 0.1rem; }
 .pg-set--fold > .pg-set__sum:hover { background: var(--pg-tint); }
-/* The current choice wraps rather than hiding behind an ellipsis. */
-.pg-set__value { min-width: 0; text-align: right; text-wrap: balance; font-size: var(--text-sm); line-height: 1.35; color: var(--fg-muted); }
+/* Title and current choice share a line when they fit; the choice wraps under the title rather than hiding. */
+.pg-set__heads { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.15rem var(--space-3); min-width: 0; }
+.pg-set__value { margin-left: auto; min-width: 0; text-align: right; font-size: var(--text-sm); line-height: 1.35; color: var(--fg-muted); }
 .pg-set--fold > .pg-set__body { padding: var(--space-1) var(--space-4) var(--space-4); }
 
 /* Phone action bar: the main action, Reset and the last outcome, at the bottom of the screen while the bench shows. */
@@ -246,12 +247,29 @@
 .pg-card[data-checked] .pg-card__title { padding-right: 1.1rem; }
 .pg-card__detail { grid-column: 1 / -1; font-size: var(--text-sm); line-height: 1.4; color: var(--fg-muted); }
 
+/* ---------------------------------------------------------------- status trail (StatusTrail.tsx) */
+.pg-trail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) 0; margin: 0; padding: 0; list-style: none; }
+.pg-trail__step {
+  position: relative; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0 0.7rem;
+  font-size: var(--text-sm); color: var(--fg-muted); background: var(--pg-tint); border-radius: var(--radius-pill);
+  transition: var(--tr-ui);
+}
+.pg-trail__step + .pg-trail__step { margin-left: 1.1rem; }
+.pg-trail__step + .pg-trail__step::before { content: ''; position: absolute; right: 100%; top: 50%; width: 1.1rem; height: 2px; background: var(--border-strong); }
+/* Only the joining line hides at a line start (it is positioned, so the chips never reflow because of it). */
+.pg-trail__step[data-line-start]::before { display: none; }
+.pg-trail__step[data-state='visited'] { color: var(--fg); box-shadow: inset 0 0 0 1px var(--control-border); }
+.pg-trail__step[data-state='visited'] .pg-icon { color: var(--confidence-verified); }
+.pg-trail__step[data-state='current'] { color: var(--accent-fg); background: var(--accent); font-weight: 650; box-shadow: var(--elev-1); }
+.pg-trail__step .pg-code { font-size: var(--text-sm); }
+.pg-trail__step .pg-icon { width: 0.95em; height: 0.95em; vertical-align: 0; }
+
 /* ---------------------------------------------------------------- fields */
 .pg-field { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; min-width: 0; }
 .pg-field__label { font-size: var(--text-sm); font-weight: 560; color: var(--fg); }
 .pg-field--stepper { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
 .pg-stepper { display: inline-grid; grid-template-columns: 2.5rem 3.5rem 2.5rem; align-items: stretch; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--control-border); background: var(--surface); }
-.pg .pg-stepper input { min-height: 2.5rem; width: 100%; padding: 0 0.25rem; text-align: center; border: 0; border-radius: 0; background: transparent; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.pg .pg-stepper input[type='number'] { min-height: 2.5rem; width: 100%; max-width: none; padding: 0 0.25rem; text-align: center; border: 0; border-radius: 0; background: transparent; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
 .pg .pg-stepper input::-webkit-inner-spin-button, .pg .pg-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .pg-stepper__btn { display: grid; place-items: center; min-height: 2.5rem; padding: 0; color: var(--fg); background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer; transition: var(--tr-ui); }
 .pg-stepper__btn:hover:not(:disabled) { background: var(--pg-tint-strong); }

@@ -34,6 +34,32 @@ export function Code({ children, blob = false, className, id }: { children: stri
   );
 }
 
+/** A digest, signature or base64 run: long, no spaces, several digits. It has no parts to wrap between. */
+const BLOB = /^[A-Za-z0-9+/=_-]{20,}$/;
+const isBlob = (word: string) => BLOB.test(word) && (word.match(/\d/g)?.length ?? 0) >= 4;
+
+/**
+ * A sentence from a simulation (a check's detail) that may hold digests and identifiers: a digest or base64 run may
+ * wrap anywhere, an identifier only between its parts, and every other word stays whole.
+ */
+export function Prose({ children }: { children: string }) {
+  return (
+    <>
+      {children.split(/(\s+)/).map((w, i) => {
+        const core = w.replace(/[.,;:)]+$/, '');
+        if (isBlob(core)) {
+          return (
+            <span key={i} className="pg-blob">
+              {w}
+            </span>
+          );
+        }
+        return /\s/.test(w) ? w : <Breakable key={i}>{w}</Breakable>;
+      })}
+    </>
+  );
+}
+
 /** Plain text whose long identifiers wrap only between their parts (labels and sentences that name fields). */
 export function Breakable({ children }: { children: string }) {
   const parts = breakParts(children);

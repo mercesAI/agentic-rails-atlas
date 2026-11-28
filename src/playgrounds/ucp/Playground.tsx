@@ -1,9 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import './ucp.css';
+import { Bench, ControlSet } from '@/components/playground/Bench';
+import { Check } from '@/components/playground/Check';
+import { Code } from '@/components/playground/Code';
+import { useRunReport } from '@/components/playground/frame';
+import { Icon } from '@/components/playground/icons';
 import { Note } from '@/components/playground/Note';
 import { NumberField } from '@/components/playground/NumberField';
+import { Mark, Outcome, type Tone } from '@/components/playground/Outcome';
 import { Segmented } from '@/components/playground/Segmented';
 import { ScrollRegion } from '@/components/playground/ScrollRegion';
+import { StatusTrail } from '@/components/playground/StatusTrail';
 import { TabList } from '@/components/playground/Tabs';
 import { Wire as KitWire } from '@/components/playground/Wire';
 import { clone, pretty } from '@/lib/playground/util';
@@ -57,7 +64,7 @@ import {
   type WireContext,
   type WireTransport,
 } from './lib/transport';
-import { CHECKOUT_STATUSES, EXAMPLE_LABEL, SIMPLIFICATION_LABEL, SPEC_VERSION, type Profile } from './lib/types';
+import { CHECKOUT_STATUSES, EXAMPLE_LABEL, SIMPLIFICATION_LABEL, SPEC_VERSION, type CheckoutStatus, type Profile } from './lib/types';
 
 type Tab = 'negotiate' | 'payment' | 'checkout' | 'transport';
 const TABS: { id: Tab; label: string }[] = [
@@ -180,6 +187,35 @@ function Wire({ title, text }: { title: string; text: string }) {
   return <KitWire wrap="none" title={title} text={text} note={<p className="ucp-label">{EXAMPLE_LABEL}</p>} />;
 }
 
+/** The verdict a checkout status reads as, for the outcome headline. */
+const STATUS_HEADLINE: Record<CheckoutStatus, string> = {
+  incomplete: 'Incomplete',
+  requires_escalation: 'Escalation required',
+  ready_for_complete: 'Ready to complete',
+  complete_in_progress: 'Complete in progress',
+  completed: 'Completed',
+  canceled: 'Canceled',
+};
+const STATUS_TONE: Record<CheckoutStatus, Tone> = {
+  incomplete: 'info',
+  requires_escalation: 'warn',
+  ready_for_complete: 'info',
+  complete_in_progress: 'busy',
+  completed: 'ok',
+  canceled: 'warn',
+};
+
+/** A JSON editor: no soft wrapping (lines scroll sideways), and its caption under it. */
+function JsonEditor({ label, value, onChange, caption }: { label: string; value: string; onChange: (v: string) => void; caption?: ReactNode }) {
+  return (
+    <label className="ucp-editor">
+      <span className="ucp-editor__label">{label}</span>
+      <textarea spellCheck={false} wrap="off" value={value} onChange={(e) => onChange(e.target.value)} />
+      {caption ? <span className="ucp-editor__caption">{caption}</span> : null}
+    </label>
+  );
+}
+
 export default function UcpPlayground() {
   const [tab, setTab] = useState<Tab>('negotiate');
   const [presetId, setPresetId] = useState('default');
@@ -196,6 +232,8 @@ export default function UcpPlayground() {
   const [now, setNow] = useState(T0);
   const [lastOp, setLastOp] = useState<Operation>('create');
   const [conflict, setConflict] = useState<string | null>(null);
+  // The last checkout event, shown under the status on the outcome (the live line announces it).
+  const [event, setEvent] = useState<{ text: string; rejected: boolean } | null>(null);
   const idem = useRef(new Map<string, string>());
   const lastKey = useRef<{ key: string; body: string } | null>(null);
   const seq = useRef(1);
@@ -259,6 +297,7 @@ export default function UcpPlayground() {
     setConflict(null);
     setLastOp('create');
     setNow(T0);
+    setEvent(null);
     setAnnounce(`Loaded scenario: ${preset.label}. The checkout session was cleared.`);
   }
 
@@ -273,6 +312,7 @@ export default function UcpPlayground() {
       checkIdempotency(idem.current, key, text);
       lastKey.current = { key, body: text };
     }
+    setEvent({ text: `${OPERATIONS[op].label}: ${result.outcome}. ${result.note}.`, rejected: result.outcome === 'rejected' });
     setAnnounce(`${OPERATIONS[op].label}: ${result.outcome}. ${result.note}. Status is ${result.session.status}.`);
   }
 
@@ -308,6 +348,7 @@ export default function UcpPlayground() {
       setAnnounce('Retry rejected with 409 Conflict: the idempotency key was reused with a different payload.');
     } else {
       setConflict(null);
+      setEvent({ text: 'Retry with the same key and the same body: the business returns the cached result, nothing runs twice.', rejected: false });
       setAnnounce('Retry with the same key and the same body: the business returns the cached result, nothing runs twice.');
     }
   }
@@ -318,12 +359,10 @@ export default function UcpPlayground() {
     setNow(t);
     if (session) {
       const r = expireIfDue(session, t, policy, ctx);
+      const text = r.outcome === 'applied' ? `${moved} expires_at passed, so the session is canceled.` : `${moved} The session has not expired.`;
       setSession(r.session);
-      setAnnounce(
-        r.outcome === 'applied'
-          ? `${moved} expires_at passed, so the session is canceled.`
-          : `${moved} The session has not expired.`,
-      );
+      setEvent({ text, rejected: false });
+      setAnnounce(text);
     } else setAnnounce(moved);
   }
 
@@ -351,516 +390,601 @@ export default function UcpPlayground() {
   const totals = computeTotals(data.lineItems);
   const terminal = session ? session.status === 'completed' || session.status === 'canceled' : true;
 
+  const preset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0]!;
+  const itemCount = data.lineItems.reduce((n, li) => n + li.quantity, 0);
+  const faults = [policy.requireDeliveryWindow, policy.asyncCompletion, policy.omitContinueUrl].filter(Boolean).length;
+
+  useRunReport(
+    session && {
+      negotiated: nOk ? { protocolVersion: nOk.protocolVersion, active: nOk.active.map((c) => c.name) } : null,
+      session: {
+        id: session.id,
+        status: session.status,
+        expiresAt: new Date(session.expiresAt).toISOString(),
+        continueUrl: session.continueUrl ?? null,
+        order: session.order ?? null,
+        messages: session.messages,
+        history: session.history.map((h) => ({ event: h.event, from: h.from, to: h.to, note: h.note })),
+      },
+      lastOperation: OPERATIONS[lastOp].label,
+      conflict,
+    },
+  );
+
+  // ---------------------------------------------------------------- outcomes
+  const negotiationOutcome = !negotiation.ok ? (
+    shownFailure ? (
+      <Outcome
+        tone="fail"
+        headline="Negotiation failed"
+        code={shownFailure.code}
+        detail={`REST ${shownFailure.httpStatus}, MCP ${shownFailure.mcpCode}${shownFailure.side ? `, in the ${shownFailure.side} profile` : ''}. ${shownFailure.detail}`}
+      />
+    ) : (
+      <Outcome tone="busy" headline="Checking the profiles" />
+    )
+  ) : negotiation.incompatible ? (
+    <Outcome tone="fail" headline="Empty intersection" code="capabilities_incompatible">
+      <p className="pg-outcome__detail">
+        Returned as HTTP 200 with <Code>ucp.status: &quot;error&quot;</Code>.
+      </p>
+    </Outcome>
+  ) : (
+    <Outcome
+      tone="ok"
+      headline="Negotiated"
+      code={negotiation.protocolVersion}
+      detail={`${negotiation.active.length} active, ${negotiation.pruned.length} pruned or rejected. ${
+        negotiation.via === 'current' ? 'The version matches the business ucp.version.' : `A supported_versions key; the leaf profile at ${negotiation.leafUri} is used.`
+      }`}
+    />
+  );
+
+  const paymentOutcome = !handlerResult ? (
+    <Outcome tone="fail" headline="A profile does not parse" detail="Fix it in the negotiation tab." />
+  ) : preview.length === 0 ? (
+    <Outcome tone="ok" headline="Accepted" detail="This submission passes the business checks." />
+  ) : (
+    <Outcome tone="fail" headline="Rejected" code={preview[0]!.code} detail={`${preview[0]!.content}${preview.length > 1 ? ` (${preview.length} messages below)` : ''}`} />
+  );
+
+  const checkoutOutcome = conflict ? (
+    <Outcome tone="fail" headline="Conflict" code="409" detail="The idempotency key was reused with a different payload." />
+  ) : !session ? (
+    <Outcome tone="idle" headline="No session yet" detail="Press Create." />
+  ) : (
+    <Outcome tone={event?.rejected ? 'fail' : STATUS_TONE[session.status]} headline={STATUS_HEADLINE[session.status]} code={session.status} detail={event?.text} />
+  );
+
+  const trail = (
+    <StatusTrail
+      label="Checkout statuses"
+      steps={CHECKOUT_STATUSES.map((st) => ({
+        id: st,
+        label: st,
+        code: true,
+        state: session?.status === st ? 'current' : session?.history.some((h) => h.to === st) ? 'visited' : undefined,
+      }))}
+    />
+  );
+
   return (
     <div className="ucp">
-      <p className="ucp-live" role="status" aria-live="polite">
+      <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
 
       <TabList label="UCP playground parts" idPrefix="ucp" tabs={TABS} value={tab} onChange={setTab} />
 
       {tab === 'negotiate' && (
-        <section id="ucp-panel-negotiate" role="tabpanel" aria-labelledby="ucp-tab-negotiate" className="ucp">
-          <p>
-            Edit the business profile (served at <code>/.well-known/ucp</code>) or the agent profile (sent as{' '}
-            <code>UCP-Agent: {ucpAgentHeader(PLATFORM_PROFILE_URL)}</code>). The business validates the agent version,
+        <section id="ucp-panel-negotiate" role="tabpanel" aria-labelledby="ucp-tab-negotiate" className="ucp-panel">
+          <p className="ucp-lead">
+            Edit the business profile (served at <Code>/.well-known/ucp</Code>) or the agent profile (sent as{' '}
+            <Code>{`UCP-Agent: ${ucpAgentHeader(PLATFORM_PROFILE_URL)}`}</Code>). The business validates the agent version,
             intersects capabilities, picks the highest common version and prunes extensions whose parent is missing.
           </p>
-          <div className="ucp-row">
-            <label className="ucp-field">
-              Scenario
-              <select value={presetId} onChange={(e) => setPresetId(e.target.value)}>
-                {PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="btn" onClick={() => applyPreset(presetId)}>
-              Load scenario
-            </button>
-          </div>
-          <div className="ucp-grid">
-            <label className="ucp-field">
-              Business profile JSON ({EXAMPLE_LABEL})
-              <textarea spellCheck={false} value={businessText} onChange={(e) => setBusinessText(e.target.value)} />
-            </label>
-            <label className="ucp-field">
-              Agent (platform) profile JSON
-              <textarea spellCheck={false} value={platformText} onChange={(e) => setPlatformText(e.target.value)} />
-            </label>
-          </div>
-
-          {!negotiation.ok ? (
-            shownFailure && (
-              <div className="ucp-error" role="status">
-                <p className="ucp-bad">
-                  <code>{shownFailure.code}</code> (REST {shownFailure.httpStatus}, MCP {shownFailure.mcpCode})
-                  {shownFailure.side ? `, in the ${shownFailure.side} profile` : ''}
-                </p>
-                <p>{shownFailure.detail}</p>
+          <Bench
+            layout="stack"
+            controlsLabel="Profiles"
+            status={{ tone: !negotiation.ok || negotiation.incompatible ? 'fail' : 'ok', text: !negotiation.ok ? 'Negotiation failed' : negotiation.incompatible ? 'Empty intersection' : 'Negotiated' }}
+            controls={
+              <>
+                <ControlSet title="Scenario" summary={preset.label} defaultOpen>
+                  <div className="ucp-scenario">
+                    <label className="ucp-field">
+                      <span className="sr-only">Scenario</span>
+                      <select
+                        value={presetId}
+                        onChange={(e) => {
+                          setPresetId(e.target.value);
+                          applyPreset(e.target.value);
+                        }}
+                      >
+                        {PRESETS.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button type="button" className="btn btn--ghost" onClick={() => applyPreset(presetId)}>
+                      Reset to scenario
+                    </button>
+                  </div>
+                </ControlSet>
+                <ControlSet title="Profiles" summary="Business and agent JSON" defaultOpen>
+                  <div className="ucp-editors">
+                    <JsonEditor label="Business profile JSON" value={businessText} onChange={setBusinessText} caption={EXAMPLE_LABEL} />
+                    <JsonEditor label="Agent (platform) profile JSON" value={platformText} onChange={setPlatformText} />
+                  </div>
+                </ControlSet>
+              </>
+            }
+            outcome={negotiationOutcome}
+            result={
+              !negotiation.ok ? (
                 <p className="ucp-label">
-                  Discovery and version failures are transport errors and may carry a <code>continue_url</code> back to
-                  the store.
+                  Discovery and version failures are transport errors and may carry a <Code>continue_url</Code> back to the store.
                 </p>
-              </div>
-            )
-          ) : (
-            <div className="ucp-grid">
-              <div className="ucp-card">
-                <h3>Negotiated result</h3>
-                <p>
-                  Protocol version <code>{negotiation.protocolVersion}</code>{' '}
-                  {negotiation.via === 'current'
-                    ? '(matches the business ucp.version)'
-                    : `(a supported_versions key; the leaf profile at ${negotiation.leafUri} is used)`}
-                </p>
-                {negotiation.incompatible && (
-                  <p className="ucp-bad" role="alert">
-                    Empty intersection: <code>capabilities_incompatible</code>, returned as HTTP 200 with{' '}
-                    <code>ucp.status: &quot;error&quot;</code>.
-                  </p>
-                )}
-                {ap2Locked && (
-                  <p className="ucp-warn">AP2 mandates are in the intersection: the session is security locked.</p>
-                )}
-                <ScrollRegion label="Active capabilities table">
-                  <table className="ucp-table">
-                    <caption className="ucp-label">Active capabilities ({negotiation.active.length})</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Name</th>
-                        <th scope="col">Version</th>
-                        <th scope="col">Extends</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {negotiation.active.map((c) => (
-                        <tr key={c.name}>
-                          <td className="ucp-ok">
-                            <code>{c.name}</code>
-                          </td>
-                          <td>
-                            <code>{c.version}</code>
-                          </td>
-                          <td>{c.extends ? <code>{c.extends.join(', ')}</code> : 'root'}</td>
-                        </tr>
+              ) : (
+                <div className="ucp-grid">
+                  <div className="ucp-card ucp-card--wide">
+                    <h3>Negotiated result</h3>
+                    <p>
+                      Protocol version <Code>{negotiation.protocolVersion}</Code>{' '}
+                      {negotiation.via === 'current' ? '(matches the business ucp.version)' : `(a supported_versions key; the leaf profile at ${negotiation.leafUri} is used)`}
+                    </p>
+                    {ap2Locked && (
+                      <p className="ucp-warn">
+                        <Mark tone="warn">Locked</Mark> AP2 mandates are in the intersection: the session is security locked.
+                      </p>
+                    )}
+                    <ScrollRegion label="Active capabilities table">
+                      <table className="ucp-table">
+                        <caption className="ucp-label">Active capabilities ({negotiation.active.length})</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Version</th>
+                            <th scope="col">Extends</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {negotiation.active.map((c) => (
+                            <tr key={c.name}>
+                              <td>
+                                <span className="ucp-cell">
+                                  <Icon name="check" className="ucp-ok-icon" />
+                                  <Code>{c.name}</Code>
+                                </span>
+                              </td>
+                              <td>
+                                <Code>{c.version}</Code>
+                              </td>
+                              <td>{c.extends ? <Code>{c.extends.join(', ')}</Code> : 'root'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </ScrollRegion>
+                    {negotiation.warnings.map((w) => (
+                      <p key={w} className="ucp-warn">
+                        <Mark tone="warn">Warning</Mark> {w}
+                      </p>
+                    ))}
+                  </div>
+                  <div className="ucp-card">
+                    <h3>Pruned and rejected ({negotiation.pruned.length})</h3>
+                    <ul className="ucp-list">
+                      {negotiation.pruned.map((p) => (
+                        <li key={`${p.name}-${p.reason}-${p.side ?? ''}`} className="ucp-item">
+                          <Icon name="cross" className="ucp-bad-icon" />
+                          <span>
+                            <Code>{p.name}</Code>: {PRUNE_REASON_TEXT[p.reason]}
+                            {p.round ? ` (round ${p.round})` : ''}
+                            {p.side ? ` [${p.side} entry]` : ''}. {p.detail}.
+                          </span>
+                        </li>
                       ))}
-                    </tbody>
-                  </table>
-                </ScrollRegion>
-                {negotiation.warnings.map((w) => (
-                  <p key={w} className="ucp-warn">
-                    {w}
-                  </p>
-                ))}
-              </div>
-              <div className="ucp-card">
-                <h3>Pruned and rejected ({negotiation.pruned.length})</h3>
-                <ul className="ucp-list">
-                  {negotiation.pruned.map((p) => (
-                    <li key={`${p.name}-${p.reason}-${p.side ?? ''}`}>
-                      <span className="ucp-bad">
-                        <code>{p.name}</code>
-                      </span>
-                      : {PRUNE_REASON_TEXT[p.reason]}
-                      {p.round ? ` (round ${p.round})` : ''}
-                      {p.side ? ` [${p.side} entry]` : ''}. {p.detail}.
-                    </li>
-                  ))}
-                </ul>
-                <p className="ucp-label">
-                  Core <code>dev.ucp.*</code> entries carry the release date as their version; only third-party
-                  extensions version independently.
-                </p>
-              </div>
-              <div className="ucp-card">
-                <Wire
-                  title="Response ucp envelope for a checkout operation"
-                  text={pretty({ ucp: { version: envelope.version, capabilities: envelope.capabilities } })}
-                />
-                <p className="ucp-label">Only checkout and the extensions that extend it are declared on a checkout response.</p>
-              </div>
-            </div>
-          )}
+                    </ul>
+                    <p className="ucp-label">
+                      Core <Code>dev.ucp.*</Code> entries carry the release date as their version; only third-party extensions version independently.
+                    </p>
+                  </div>
+                  <div className="ucp-card">
+                    <Wire title="Response ucp envelope for a checkout operation" text={pretty({ ucp: { version: envelope.version, capabilities: envelope.capabilities } })} />
+                    <p className="ucp-label">Only checkout and the extensions that extend it are declared on a checkout response.</p>
+                  </div>
+                </div>
+              )
+            }
+          />
         </section>
       )}
 
       {tab === 'payment' && (
-        <section id="ucp-panel-payment" role="tabpanel" aria-labelledby="ucp-tab-payment" className="ucp">
-          <p>
-            The business advertises handlers, filters them by cart context and resolves each handler&apos;s{' '}
-            <code>available_instruments</code> against the agent&apos;s declaration. The agent acquires a credential with
-            the credential provider and submits it in <code>payment.instruments[]</code>; credentials flow one way.
+        <section id="ucp-panel-payment" role="tabpanel" aria-labelledby="ucp-tab-payment" className="ucp-panel">
+          <p className="ucp-lead">
+            The business advertises handlers, filters them by cart context and resolves each handler&apos;s <Code>available_instruments</Code> against the
+            agent&apos;s declaration. The agent acquires a credential with the credential provider and submits it in <Code>payment.instruments[]</Code>;
+            credentials flow one way.
           </p>
-          <label>
-            <input
-              type="checkbox"
-              checked={(quantities.sku_coffee_club ?? 0) > 0}
-              onChange={(e) => setQuantities((q) => ({ ...q, sku_coffee_club: e.target.checked ? 1 : 0 }))}
-            />
-            Cart holds a subscription item (the business then filters out installments)
-          </label>
-          {!handlerResult ? (
-            <p className="ucp-bad">A profile does not parse; fix it in the negotiation tab.</p>
-          ) : (
-            <div className="ucp-grid">
-              <div className="ucp-card">
-                <h3>Handlers offered for this checkout</h3>
-                <ul className="ucp-list">
-                  {handlerResult.active.map((h) => (
-                    <li key={h.id} className="ucp-ok">
-                      <code>{h.name}</code> (id <code>{h.id}</code>, version <code>{h.version}</code>):{' '}
-                      {h.available_instruments
-                        ? h.available_instruments
-                            .map((ai) => `${ai.type}${ai.constraints?.properties?.brand?.enum ? ` [${ai.constraints.properties.brand.enum.join(', ')}]` : ''}`)
-                            .join('; ')
-                        : 'any instrument'}
-                    </li>
-                  ))}
-                </ul>
-                {handlerResult.excluded.length > 0 && <h4>Excluded</h4>}
-                <ul className="ucp-list">
-                  {handlerResult.excluded.map((h) => (
-                    <li key={h.id} className="ucp-bad">
-                      <code>{h.name}</code>: {h.detail}
-                      {h.simplification ? ` (${SIMPLIFICATION_LABEL})` : ''}
-                    </li>
-                  ))}
-                </ul>
-                <Note kind="simplification">
-                  a handler counts as usable only when the agent profile declares it too, and constraints are merged
-                  only for <code>properties.&lt;name&gt;.enum</code>.
-                </Note>
-              </div>
-              <div className="ucp-card">
-                <fieldset>
-                  <legend>Instruments the agent submits on Complete Checkout</legend>
-                  {INSTRUMENT_OPTIONS.map((o) => (
-                    <label key={o.key}>
-                      <input
-                        type="checkbox"
+          <Bench
+            controlsLabel="Cart and instruments"
+            status={{ tone: handlerResult && preview.length === 0 ? 'ok' : 'fail', text: handlerResult && preview.length === 0 ? 'Accepted' : 'Rejected' }}
+            controls={
+              <>
+                <ControlSet title="Cart" summary={(quantities.sku_coffee_club ?? 0) > 0 ? 'Subscription item in the cart' : 'No subscription item'}>
+                  <Check
+                    label="Cart holds a subscription item (the business then filters out installments)"
+                    checked={(quantities.sku_coffee_club ?? 0) > 0}
+                    onChange={(on) => setQuantities((q) => ({ ...q, sku_coffee_club: on ? 1 : 0 }))}
+                  />
+                </ControlSet>
+                <ControlSet title="Instruments the agent submits on Complete Checkout" summary={`${selected.length} selected`}>
+                  <div className="ucp-checks" role="group" aria-label="Instruments the agent submits on Complete Checkout">
+                    {INSTRUMENT_OPTIONS.map((o) => (
+                      <Check
+                        key={o.key}
+                        label={o.label}
                         checked={selected.includes(o.key)}
-                        onChange={(e) =>
-                          setSelected((s) => (e.target.checked ? [...s, o.key] : s.filter((k) => k !== o.key)))
-                        }
+                        onChange={(on) => setSelected((s) => (on ? [...s, o.key] : s.filter((k) => k !== o.key)))}
                       />
-                      {o.label}
-                    </label>
-                  ))}
-                </fieldset>
-                <p>
-                  Split payments <code>{SPLIT}</code> is {splitPayments ? 'active: several instruments are allowed' : 'not active: exactly one instrument'}.
-                </p>
-                {preview.length === 0 ? (
-                  <p className="ucp-ok">This submission passes the business checks.</p>
-                ) : (
-                  <ul className="ucp-list">
-                    {preview.map((m) => (
-                      <li key={`${m.path}-${m.content}`} className="ucp-bad">
-                        <code>{m.code}</code> at <code>{m.path}</code>: {m.content}
-                      </li>
                     ))}
-                  </ul>
-                )}
-              </div>
-              <div className="ucp-card">
-                <Wire title="ucp.payment_handlers in the checkout response" text={pretty(envelope.payment_handlers)} />
-                <Note kind="simplification">handler names, ids, versions, configs and credential types are fixtures, not real providers.</Note>
-              </div>
-            </div>
-          )}
+                  </div>
+                  <p className="ucp-label">
+                    Split payments <Code>{SPLIT}</Code> is {splitPayments ? 'active: several instruments are allowed' : 'not active: exactly one instrument'}.
+                  </p>
+                </ControlSet>
+              </>
+            }
+            outcome={paymentOutcome}
+            result={
+              handlerResult ? (
+                <>
+                  {preview.length > 1 && (
+                    <ul className="ucp-list">
+                      {preview.map((m) => (
+                        <li key={`${m.path}-${m.content}`} className="ucp-item">
+                          <Icon name="cross" className="ucp-bad-icon" />
+                          <span>
+                            <Code>{m.code}</Code> at <Code>{m.path ?? ''}</Code>: {m.content}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {preview.length === 1 && (
+                    <p className="ucp-label">
+                      <Code>{preview[0]!.code}</Code> at <Code>{preview[0]!.path ?? ''}</Code>.
+                    </p>
+                  )}
+                  <div className="ucp-card">
+                    <h3>Handlers offered for this checkout</h3>
+                    <ul className="ucp-list">
+                      {handlerResult.active.map((h) => (
+                        <li key={h.id} className="ucp-item">
+                          <Icon name="check" className="ucp-ok-icon" />
+                          <span>
+                            <Code>{h.name}</Code> (id <Code>{h.id}</Code>, version <Code>{h.version}</Code>):{' '}
+                            {h.available_instruments
+                              ? h.available_instruments.map((ai) => `${ai.type}${ai.constraints?.properties?.brand?.enum ? ` [${ai.constraints.properties.brand.enum.join(', ')}]` : ''}`).join('; ')
+                              : 'any instrument'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {handlerResult.excluded.length > 0 && <h4>Excluded</h4>}
+                    <ul className="ucp-list">
+                      {handlerResult.excluded.map((h) => (
+                        <li key={h.id} className="ucp-item">
+                          <Icon name="cross" className="ucp-bad-icon" />
+                          <span>
+                            <Code>{h.name}</Code>: {h.detail}
+                            {h.simplification ? ` (${SIMPLIFICATION_LABEL})` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <Note kind="simplification">
+                      a handler counts as usable only when the agent profile declares it too, and constraints are merged only for <Code>{'properties.<name>.enum'}</Code>.
+                    </Note>
+                  </div>
+                  <div className="ucp-card">
+                    <Wire title="ucp.payment_handlers in the checkout response" text={pretty(envelope.payment_handlers)} />
+                    <Note kind="simplification">handler names, ids, versions, configs and credential types are fixtures, not real providers.</Note>
+                  </div>
+                </>
+              ) : null
+            }
+          />
         </section>
       )}
 
       {tab === 'checkout' && (
-        <section id="ucp-panel-checkout" role="tabpanel" aria-labelledby="ucp-tab-checkout" className="ucp">
+        <section id="ucp-panel-checkout" role="tabpanel" aria-labelledby="ucp-tab-checkout" className="ucp-panel">
           {!checkoutActive && (
-            <p className="ucp-bad" role="alert">
-              <code>{CHECKOUT}</code> is not in the negotiated set, so checkout operations would get{' '}
-              <code>capabilities_incompatible</code>. Load the fixture defaults in the negotiation tab.
+            <p className="ucp-alert" role="alert">
+              <Code>{CHECKOUT}</Code> is not in the negotiated set, so checkout operations would get <Code>capabilities_incompatible</Code>. Load the fixture
+              defaults in the negotiation tab.
             </p>
           )}
-          <div className="ucp-grid">
-            <div className="ucp-card">
-              <h3>Agent data (Update Checkout replaces all of it)</h3>
-              <fieldset>
-                <legend>Line items</legend>
-                {CATALOG.map((c) => (
-                  <NumberField
-                    key={c.id}
-                    labelAfter
-                    label={`${c.title}, ${formatMoney(c.price)}`}
-                    min={0}
-                    max={9}
-                    value={quantities[c.id] ?? 0}
-                    onChange={(v) => setQuantities((q) => ({ ...q, [c.id]: Math.max(0, Math.min(9, Math.floor(v ?? 0))) }))}
-                  />
-                ))}
-              </fieldset>
-              <label className="ucp-field">
-                Buyer email
-                <input type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} />
-              </label>
-              <p>
-                Subtotal {formatMoney(totals.subtotal)}, fixture tax {formatMoney(totals.tax)}, total {formatMoney(totals.total)}
-              </p>
-            </div>
-            <div className="ucp-card">
-              <h3>Business rules and failure injection</h3>
-              <fieldset>
-                <legend>Business behavior</legend>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={policy.requireDeliveryWindow}
-                    onChange={(e) => setPolicy((p) => ({ ...p, requireDeliveryWindow: e.target.checked }))}
-                  />
-                  Needs a delivery window it cannot collect by API (<code>requires_buyer_input</code>)
-                </label>
-                <label className="ucp-field">
-                  Buyer review above (<code>requires_buyer_review</code>)
-                  <select
-                    value={policy.reviewThreshold}
-                    onChange={(e) => setPolicy((p) => ({ ...p, reviewThreshold: Number(e.target.value) }))}
-                  >
-                    <option value={50000}>$500.00</option>
-                    <option value={10000}>$100.00</option>
-                    <option value={Number.MAX_SAFE_INTEGER}>Never</option>
-                  </select>
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={policy.asyncCompletion}
-                    onChange={(e) => setPolicy((p) => ({ ...p, asyncCompletion: e.target.checked }))}
-                  />
-                  Processes Complete Checkout asynchronously (<code>complete_in_progress</code>)
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={policy.omitContinueUrl}
-                    onChange={(e) => setPolicy((p) => ({ ...p, omitContinueUrl: e.target.checked }))}
-                  />
-                  Fault: business omits <code>continue_url</code>
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={checkoutMandate}
-                    disabled={!ap2Locked}
-                    onChange={(e) => setCheckoutMandate(e.target.checked)}
-                  />
-                  Agent attaches <code>ap2.checkout_mandate</code> {ap2Locked ? '(security locked)' : '(AP2 not negotiated)'}
-                </label>
-              </fieldset>
-              <p className="ucp-label">Rule changes apply on the next Create or Update call.</p>
-            </div>
-            <div className="ucp-card">
-              <h3>Operations</h3>
-              <div className="ucp-row">
-                <button type="button" className="btn" onClick={() => run('create')} disabled={!checkoutActive}>
-                  Create
-                </button>
-                <button type="button" className="btn" onClick={() => run('get')} disabled={!session}>
-                  Get
-                </button>
-                <button type="button" className="btn" onClick={() => run('update')} disabled={!session}>
-                  Update
-                </button>
-                <button type="button" className="btn" onClick={() => run('complete')} disabled={!session}>
-                  Complete
-                </button>
-                <button type="button" className="btn" onClick={() => run('cancel')} disabled={!session}>
-                  Cancel
-                </button>
-              </div>
-              <div className="ucp-row">
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={session?.status !== 'requires_escalation'}
-                  onClick={() => {
-                    if (!session) return;
-                    const r = buyerCompletesHandoff(session, policy, ctx, now, nextOrderId());
-                    setSession(r.session);
-                    setAnnounce(`Buyer handoff: ${r.outcome}. ${r.note}.`);
-                  }}
-                >
-                  Buyer finishes on continue_url
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={session?.status !== 'complete_in_progress'}
-                  onClick={() => {
-                    if (!session) return;
-                    const r = finishProcessing(session, policy, ctx, now, nextOrderId());
-                    setSession(r.session);
-                    setAnnounce(`Business processing: ${r.note}. Observed with Get Checkout.`);
-                  }}
-                >
-                  Business finishes processing
-                </button>
-              </div>
-              <div className="ucp-row">
-                <button type="button" className="btn" onClick={() => advance(1)}>
-                  Clock +1 hour
-                </button>
-                <button type="button" className="btn" onClick={() => advance(6)}>
-                  Clock +6 hours
-                </button>
-              </div>
-              <div className="ucp-row">
-                <button type="button" className="btn" disabled={!lastKey.current} onClick={() => retrySameKey(false)}>
-                  Retry last call, same key and body
-                </button>
-                <button type="button" className="btn" disabled={!lastKey.current} onClick={() => retrySameKey(true)}>
-                  Fault: reuse key with a changed body
-                </button>
-              </div>
-              <p className="ucp-label">
-                Simulated clock {new Date(now).toISOString()}. Last operation: {OPERATIONS[lastOp].label}.
-              </p>
-            </div>
-          </div>
-
-          <div className="ucp-card">
-            <h3>Session state</h3>
-            <ol className="ucp-states" aria-label="Checkout statuses">
-              {CHECKOUT_STATUSES.map((s) => (
-                <li key={s} className="ucp-state" aria-current={session?.status === s ? 'step' : undefined}>
-                  {s}
-                  {session?.status === s ? ' (current)' : ''}
-                </li>
-              ))}
-            </ol>
-            {!session ? (
-              <p>No session yet. Press Create.</p>
-            ) : (
+          <Bench
+            controlsLabel="Agent data, business rules and operations"
+            run={{ label: session ? 'Get' : 'Create', onClick: () => run(session ? 'get' : 'create'), disabled: session ? false : !checkoutActive }}
+            status={session ? { tone: event?.rejected ? 'fail' : STATUS_TONE[session.status], text: STATUS_HEADLINE[session.status] } : null}
+            controls={
               <>
-                <p>
-                  <code>{session.id}</code> is <strong>{session.status}</strong>
-                  {terminal ? ' (terminal)' : ''}. <code>expires_at</code> {new Date(session.expiresAt).toISOString()}{' '}
-                  (6 hours after creation by default).
-                </p>
-                <p>
-                  <code>continue_url</code>: {session.continueUrl ? <code>{session.continueUrl}</code> : 'absent'}
-                </p>
-                {session.order && (
-                  <p className="ucp-ok">
-                    Order <code>{session.order.id}</code> at <code>{session.order.permalink_url}</code>
-                  </p>
-                )}
-                {violations.length > 0 && (
-                  <div className="ucp-error" role="alert">
-                    <p className="ucp-bad">Spec violation in this response</p>
-                    <ul className="ucp-list">
-                      {violations.map((v) => (
-                        <li key={v}>{v}</li>
-                      ))}
-                    </ul>
+                <ControlSet title="Agent data (Update Checkout replaces all of it)" summary={`${itemCount} items, total ${formatMoney(totals.total)}`}>
+                  <div className="ucp-items" role="group" aria-label="Line items">
+                    {CATALOG.map((c) => (
+                      <NumberField
+                        key={c.id}
+                        stepper
+                        label={`${c.title}, ${formatMoney(c.price)}`}
+                        name={`quantity of ${c.title}`}
+                        min={0}
+                        max={9}
+                        value={quantities[c.id] ?? 0}
+                        onChange={(v) => setQuantities((q) => ({ ...q, [c.id]: Math.max(0, Math.min(9, Math.floor(v ?? 0))) }))}
+                      />
+                    ))}
                   </div>
-                )}
-                {session.messages.length > 0 && (
-                  <ScrollRegion label="Checkout messages table">
-                    <table className="ucp-table">
-                      <caption className="ucp-label">messages[]</caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">Code</th>
-                          <th scope="col">Severity</th>
-                          <th scope="col">Path</th>
-                          <th scope="col">Content</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {session.messages.map((m) => (
-                          <tr key={`${m.code}-${m.path ?? ''}-${m.content}`}>
-                            <td>
-                              <code>{m.code}</code>
-                              {FIXTURE_CODES.includes(m.code) ? ` (${SIMPLIFICATION_LABEL}: the spec names no code)` : ''}
-                            </td>
-                            <td>{m.severity ?? m.type}</td>
-                            <td>{m.path ? <code>{m.path}</code> : ''}</td>
-                            <td>{m.content}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </ScrollRegion>
-                )}
-                {conflict && <Wire title="Idempotency conflict" text={conflict} />}
-                <h4>Transitions</h4>
-                <ol className="ucp-list">
-                  {session.history.map((h, i) => (
-                    <li key={i}>
-                      <code>{h.event}</code>: {h.from ?? 'new'} to <strong>{h.to}</strong>. {h.note}.
-                    </li>
-                  ))}
-                </ol>
+                  <label className="ucp-field">
+                    <span className="ucp-field__label">Buyer email</span>
+                    <input type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} />
+                  </label>
+                  <p className="ucp-totals">
+                    Subtotal {formatMoney(totals.subtotal)}, fixture tax {formatMoney(totals.tax)}, total {formatMoney(totals.total)}
+                  </p>
+                </ControlSet>
+                <ControlSet title="Business rules and failure injection" summary={faults ? `${faults} on` : 'Defaults'}>
+                  <div className="ucp-checks" role="group" aria-label="Business behavior">
+                    <Check
+                      label="Needs a delivery window it cannot collect by API"
+                      code="requires_buyer_input"
+                      checked={policy.requireDeliveryWindow}
+                      onChange={(on) => setPolicy((p) => ({ ...p, requireDeliveryWindow: on }))}
+                    />
+                    <label className="ucp-field">
+                      <span className="ucp-field__label">
+                        Buyer review above <Code className="ucp-field__code">requires_buyer_review</Code>
+                      </span>
+                      <select value={policy.reviewThreshold} onChange={(e) => setPolicy((p) => ({ ...p, reviewThreshold: Number(e.target.value) }))}>
+                        <option value={50000}>$500.00</option>
+                        <option value={10000}>$100.00</option>
+                        <option value={Number.MAX_SAFE_INTEGER}>Never</option>
+                      </select>
+                    </label>
+                    <Check
+                      label="Processes Complete Checkout asynchronously"
+                      code="complete_in_progress"
+                      checked={policy.asyncCompletion}
+                      onChange={(on) => setPolicy((p) => ({ ...p, asyncCompletion: on }))}
+                    />
+                    <Check label="Fault: business omits" code="continue_url" checked={policy.omitContinueUrl} onChange={(on) => setPolicy((p) => ({ ...p, omitContinueUrl: on }))} />
+                    <Check
+                      label="Agent attaches"
+                      code="ap2.checkout_mandate"
+                      hint={ap2Locked ? '(security locked)' : '(AP2 not negotiated)'}
+                      checked={checkoutMandate}
+                      disabled={!ap2Locked}
+                      onChange={setCheckoutMandate}
+                    />
+                  </div>
+                  <p className="ucp-label">Rule changes apply on the next Create or Update call.</p>
+                </ControlSet>
+                <ControlSet title="Operations" fold={false}>
+                  <div className="ucp-ops" role="group" aria-label="Checkout operations">
+                    <button type="button" className="btn btn--primary" onClick={() => run('create')} disabled={!checkoutActive}>
+                      Create
+                    </button>
+                    <button type="button" className="btn" onClick={() => run('get')} disabled={!session}>
+                      Get
+                    </button>
+                    <button type="button" className="btn" onClick={() => run('update')} disabled={!session}>
+                      Update
+                    </button>
+                    <button type="button" className="btn" onClick={() => run('complete')} disabled={!session}>
+                      Complete
+                    </button>
+                    <button type="button" className="btn" onClick={() => run('cancel')} disabled={!session}>
+                      Cancel
+                    </button>
+                  </div>
+                  <div className="ucp-row">
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={session?.status !== 'requires_escalation'}
+                      onClick={() => {
+                        if (!session) return;
+                        const r = buyerCompletesHandoff(session, policy, ctx, now, nextOrderId());
+                        setSession(r.session);
+                        setEvent({ text: `Buyer handoff: ${r.outcome}. ${r.note}.`, rejected: r.outcome === 'rejected' });
+                        setAnnounce(`Buyer handoff: ${r.outcome}. ${r.note}.`);
+                      }}
+                    >
+                      Buyer finishes on continue_url
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={session?.status !== 'complete_in_progress'}
+                      onClick={() => {
+                        if (!session) return;
+                        const r = finishProcessing(session, policy, ctx, now, nextOrderId());
+                        setSession(r.session);
+                        setEvent({ text: `Business processing: ${r.note}. Observed with Get Checkout.`, rejected: false });
+                        setAnnounce(`Business processing: ${r.note}. Observed with Get Checkout.`);
+                      }}
+                    >
+                      Business finishes processing
+                    </button>
+                  </div>
+                  <div className="ucp-row">
+                    <button type="button" className="btn" onClick={() => advance(1)}>
+                      Clock +1 hour
+                    </button>
+                    <button type="button" className="btn" onClick={() => advance(6)}>
+                      Clock +6 hours
+                    </button>
+                  </div>
+                  <div className="ucp-row">
+                    <button type="button" className="btn" disabled={!lastKey.current} onClick={() => retrySameKey(false)}>
+                      Retry last call, same key and body
+                    </button>
+                    <button type="button" className="btn" disabled={!lastKey.current} onClick={() => retrySameKey(true)}>
+                      Fault: reuse key with a changed body
+                    </button>
+                  </div>
+                  <p className="ucp-label">
+                    Simulated clock {new Date(now).toISOString()}. Last operation: {OPERATIONS[lastOp].label}.
+                  </p>
+                </ControlSet>
               </>
-            )}
-            <Note kind="simplification">
-              the business is played by the simulator with fixture rules, a fixture 8 percent tax and no fulfillment
-              options. Rejected calls that the spec answers with an unnamed error are shown as notes, not wire codes.
-            </Note>
-          </div>
+            }
+            outcome={checkoutOutcome}
+            result={
+              <>
+                {trail}
+                <div className="ucp-card">
+                  <h3>Session state</h3>
+                  {!session ? (
+                    <p>No session yet. Press Create.</p>
+                  ) : (
+                    <>
+                      <p>
+                        <Code>{session.id}</Code> is <strong>{session.status}</strong>
+                        {terminal ? ' (terminal)' : ''}. <Code>expires_at</Code> {new Date(session.expiresAt).toISOString()} (6 hours after creation by default).
+                      </p>
+                      <p>
+                        <Code>continue_url</Code>: {session.continueUrl ? <Code>{session.continueUrl}</Code> : 'absent'}
+                      </p>
+                      {session.order && (
+                        <p className="ucp-item">
+                          <Icon name="check" className="ucp-ok-icon" />
+                          <span>
+                            Order <Code>{session.order.id}</Code> at <Code>{session.order.permalink_url}</Code>
+                          </span>
+                        </p>
+                      )}
+                      {violations.length > 0 && (
+                        <div className="ucp-alert" role="alert">
+                          <p>
+                            <Mark tone="fail">Spec violation in this response</Mark>
+                          </p>
+                          <ul className="ucp-list">
+                            {violations.map((v) => (
+                              <li key={v}>{v}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {session.messages.length > 0 && (
+                        <ScrollRegion label="Checkout messages table">
+                          <table className="ucp-table">
+                            <caption className="ucp-label">messages[]</caption>
+                            <thead>
+                              <tr>
+                                <th scope="col">Code</th>
+                                <th scope="col">Severity</th>
+                                <th scope="col">Path</th>
+                                <th scope="col">Content</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {session.messages.map((m) => (
+                                <tr key={`${m.code}-${m.path ?? ''}-${m.content}`}>
+                                  <td>
+                                    <Code>{m.code}</Code>
+                                    {FIXTURE_CODES.includes(m.code) ? ` (${SIMPLIFICATION_LABEL}: the spec names no code)` : ''}
+                                  </td>
+                                  <td>{m.severity ?? m.type}</td>
+                                  <td>{m.path ? <Code>{m.path}</Code> : ''}</td>
+                                  <td>{m.content}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </ScrollRegion>
+                      )}
+                      {conflict && <Wire title="Idempotency conflict" text={conflict} />}
+                      <h4>Transitions</h4>
+                      <ol className="ucp-history">
+                        {session.history.map((h, i) => (
+                          <li key={i}>
+                            <Code>{h.event}</Code>: {h.from ?? 'new'} to <strong>{h.to}</strong>. {h.note}.
+                          </li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                  <Note kind="simplification">
+                    the business is played by the simulator with fixture rules, a fixture 8 percent tax and no fulfillment options. Rejected calls that the spec answers
+                    with an unnamed error are shown as notes, not wire codes.
+                  </Note>
+                </div>
+              </>
+            }
+          />
         </section>
       )}
 
       {tab === 'transport' && (
-        <section id="ucp-panel-transport" role="tabpanel" aria-labelledby="ucp-tab-transport" className="ucp">
-          <p>
-            The same operation over each binding. REST paths are appended to the service <code>endpoint</code>, MCP tools
-            map one to one to operations, and A2A carries the checkout in a <code>DataPart</code> keyed{' '}
-            <code>a2a.ucp.checkout</code>. {session ? 'Messages reflect the current session.' : 'No session yet, so a preview session is shown.'}
+        <section id="ucp-panel-transport" role="tabpanel" aria-labelledby="ucp-tab-transport" className="ucp-panel">
+          <p className="ucp-lead">
+            The same operation over each binding. REST paths are appended to the service <Code>endpoint</Code>, MCP tools map one to one to operations, and A2A
+            carries the checkout in a <Code>DataPart</Code> keyed <Code>a2a.ucp.checkout</Code>.{' '}
+            {session ? 'Messages reflect the current session.' : 'No session yet, so a preview session is shown.'}
           </p>
-          <div className="ucp-row">
-            <Segmented
-              label="Operation"
-              value={wireOp}
-              onChange={setWireOp}
-              options={OPERATION_ORDER.map((o) => ({ value: o, label: OPERATIONS[o].label }))}
-            />
-            <Segmented
-              label="Transport"
-              value={transport}
-              onChange={setTransport}
-              options={[
-                { value: 'rest', label: 'REST' },
-                { value: 'mcp', label: 'MCP' },
-                { value: 'a2a', label: 'A2A' },
-              ]}
-            />
-          </div>
-          <p>
-            REST <code>{OPERATIONS[wireOp].rest.method} {OPERATIONS[wireOp].rest.path}</code>, MCP tool{' '}
-            <code>{OPERATIONS[wireOp].mcpTool}</code>, A2A{' '}
-            {OPERATIONS[wireOp].a2aAction ? (
+          <Bench
+            controlsLabel="Operation and transport"
+            controls={
+              <ControlSet title="Message" summary={`${OPERATIONS[wireOp].label}, ${transport.toUpperCase()}`} defaultOpen>
+                <Segmented showLabel label="Operation" value={wireOp} onChange={setWireOp} options={OPERATION_ORDER.map((o) => ({ value: o, label: OPERATIONS[o].label }))} />
+                <Segmented
+                  showLabel
+                  label="Transport"
+                  value={transport}
+                  onChange={setTransport}
+                  options={[
+                    { value: 'rest', label: 'REST' },
+                    { value: 'mcp', label: 'MCP' },
+                    { value: 'a2a', label: 'A2A' },
+                  ]}
+                />
+              </ControlSet>
+            }
+            result={
               <>
-                action <code>{OPERATIONS[wireOp].a2aAction}</code>
+                <p className="ucp-route">
+                  REST <Code>{`${OPERATIONS[wireOp].rest.method} ${OPERATIONS[wireOp].rest.path}`}</Code>, MCP tool <Code>{OPERATIONS[wireOp].mcpTool}</Code>, A2A{' '}
+                  {OPERATIONS[wireOp].a2aAction ? (
+                    <>
+                      action <Code>{OPERATIONS[wireOp].a2aAction}</Code>
+                    </>
+                  ) : (
+                    'natural-language turn'
+                  )}
+                  . Target: <Code>{wireReq.target}</Code>
+                </p>
+                <Wire title="Request" text={wireReq.text} />
+                <Wire title="Response" text={wireRes.text} />
+                {[...wireReq.simplifications, ...wireRes.simplifications].map((s) => (
+                  <Note kind="simplification" key={s}>
+                    {s}.
+                  </Note>
+                ))}
+                {ap2Locked && (
+                  <Note kind="simplification">
+                    <Code>ap2.merchant_authorization</Code> and <Code>ap2.checkout_mandate</Code> are shaped fixtures; nothing is signed here. The AP2 playground shows
+                    real signing.
+                  </Note>
+                )}
               </>
-            ) : (
-              'natural-language turn'
-            )}
-            . Target: <code>{wireReq.target}</code>
-          </p>
-          <div className="ucp-grid">
-            <Wire title="Request" text={wireReq.text} />
-            <Wire title="Response" text={wireRes.text} />
-          </div>
-          {[...wireReq.simplifications, ...wireRes.simplifications].map((s) => (
-            <Note kind="simplification" key={s}>{s}.</Note>
-          ))}
-          {ap2Locked && (
-            <Note kind="simplification">
-              <code>ap2.merchant_authorization</code> and <code>ap2.checkout_mandate</code> are shaped fixtures; nothing is
-              signed here. The AP2 playground shows real signing.
-            </Note>
-          )}
+            }
+          />
         </section>
       )}
     </div>
