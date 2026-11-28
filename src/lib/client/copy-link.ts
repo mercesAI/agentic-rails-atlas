@@ -4,10 +4,8 @@
  * jump, and a click on it also copies the page address with that fragment and says so in #copy-link-live.
  * Nothing is inserted into the page: no button, no extra tab stop, and no heading changes size after load.
  * Headings inside a `[data-no-copy-link]` container (rails, card grids, islands) only jump.
- * Base.astro runs initCopyLinks on every page load; it also sets up the table scroll regions (lib/table-regions.ts),
- * the other enhancement of the page's own structure.
+ * Base.astro runs initCopyLinks on every page load.
  */
-import { initTableRegions } from '../table-regions';
 
 /** How long a heading link shows its copied state. */
 export const COPIED_MS = 1600;
@@ -63,7 +61,6 @@ let bound = false;
 
 export function initCopyLinks(): void {
   liveRegion();
-  initTableRegions();
   if (bound) return;
   bound = true;
   document.addEventListener('click', (e) => {

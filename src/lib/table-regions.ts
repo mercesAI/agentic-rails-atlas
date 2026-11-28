@@ -3,7 +3,7 @@
  * tab stop only while their table is wider than the box, so keyboard users can scroll it then, and a table that fits
  * costs no extra Tab press. The server renders every region as a tab stop (for readers without scripting); a
  * ResizeObserver keeps the choice right as the window, the reading mode or an opening disclosure changes the width.
- * Runs on every page load (lib/client/copy-link.ts calls it with the other heading and table enhancements).
+ * Runs on every page load (Base.astro).
  */
 let observer: ResizeObserver | null = null;
 
