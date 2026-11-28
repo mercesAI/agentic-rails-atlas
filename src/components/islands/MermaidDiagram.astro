@@ -99,7 +99,7 @@ const mmd = rendered
 const domId = `diagram-${p.id}`;
 const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boolean).join(' ');
 ---
-<figure class="diagram-figure" id={domId} data-diagram={p.id} data-rendered={rendered ? 'true' : 'false'}>
+<figure class="diagram-figure" id={domId} data-diagram={p.id} data-rendered={rendered ? 'true' : 'false'} style={placeholderStyle}>
   <div class="diagram-figure__head">
     <Level class="diagram-figure__title" id={`${domId}-title`} data-title={title}>
       {p.coord && <span class="diagram-figure__coord" aria-hidden="true">{p.coord}</span>}
@@ -168,9 +168,9 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
       {mmd ? <pre tabindex="0"><code>{mmd}</code></pre> : <p class="diagram-figure__note">No Mermaid source found for <code>{p.id}</code>.</p>}
     </div>
   )}
-  {rendered && (
-    <p class="diagram-figure__hint" data-scroll-hint hidden>Scroll to see the whole diagram</p>
-  )}
+  {/* Shown from the first paint where the drawing will scroll (diagrams.css works it out from its natural width), so
+      revealing a lazy drawing never adds the line; the script keeps it in step after a resize or "Actual size". */}
+  {rendered && <p class="diagram-figure__hint" data-scroll-hint>Scroll to see the whole diagram</p>}
   <p id={`${domId}-how`} class="sr-only">View full screen opens a larger view of this diagram.</p>
   <figcaption>
     {caption && <p id={`${domId}-cap`} class="diagram-figure__caption"><DatedText text={caption} breaks /></p>}
@@ -219,22 +219,35 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
   import { getItem, setItem } from '../../lib/storage';
   // Lazy diagrams: near the viewport the figure fetches its drawing (data-diagram-src) and inlines it, or swaps in
   // its <template> (two-file diagrams). Drawings are also fetched in idle time so printing and full screen have
-  // them. A diagram wider than its column is shown fitted to the column as a preview (full screen is the reading
-  // view); "Actual size" switches every canvas on the page to natural size with sideways scrolling. A canvas is a
-  // tab stop only while it scrolls (keyboard users can then scroll it); a fitted preview is not.
+  // them. A diagram wider than its column is shown fitted to the column as a preview, but in a column of FLOOR_FROM
+  // or more never smaller than LABEL_FLOOR: a drawing that would need more shrinking is shown at that scale and
+  // scrolls sideways (data-floor), so its labels stay readable. A narrower column (a phone or a tablet) shows the
+  // whole drawing as a preview and full screen is its reading view. "Actual size" switches every canvas on the page to natural size with
+  // sideways scrolling. A canvas is a tab stop only while it scrolls (keyboard users can then scroll it); a fitted
+  // preview is not.
   const SIZE_KEY = 'diagram-size';
+  /** The smallest scale a drawing is shown at: its 16 px labels stay at 12 px (diagrams.css reserves the same). */
+  const LABEL_FLOOR = 0.75;
+  /** The narrowest canvas that keeps the label floor (px; the container queries in diagrams.css use the same). */
+  const FLOOR_FROM = 900;
   const prefersActual = () => getItem(SIZE_KEY) === 'actual';
   const updateFit = (canvas: Element) => {
     const figure = canvas.closest('.diagram-figure');
     const svg = canvas.querySelector<SVGSVGElement>('svg');
     const natural = Number(svg?.dataset.naturalWidth);
     const overflows = natural > 0 && natural > canvas.clientWidth + 1;
-    const fit = overflows && !prefersActual();
+    const shrunk = overflows && !prefersActual();
+    const floor = shrunk && canvas.clientWidth >= FLOOR_FROM && canvas.clientWidth / natural < LABEL_FLOOR;
+    const fit = shrunk && !floor;
     canvas.toggleAttribute('data-fit', fit);
+    canvas.toggleAttribute('data-floor', floor);
+    canvas.querySelectorAll<SVGSVGElement>('.diagram svg').forEach((s) => {
+      s.style.width = floor ? `${Math.round(Number(s.dataset.naturalWidth) * LABEL_FLOOR)}px` : '';
+    });
     const toggle = figure?.querySelector<HTMLButtonElement>('[data-diagram-size]');
     if (toggle) {
       toggle.hidden = !overflows;
-      toggle.setAttribute('aria-pressed', String(overflows && !fit));
+      toggle.setAttribute('aria-pressed', String(overflows && !shrunk));
     }
     const scrolls = !fit && canvas.scrollWidth > canvas.clientWidth + 1;
     if (scrolls) canvas.setAttribute('tabindex', '0');
@@ -367,9 +380,12 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
   const ZOOM_STEP = 1.25;
   /** Room left around the drawing inside the dialog body by the fitted scales (px). */
   const FIT_PAD = 32;
-  type Mode = 'width' | 'all' | 'manual';
+  /** The dialog opens fitted to its width, but never below this scale: 16 px labels at 14 px (it scrolls then). */
+  const READ_FLOOR = 0.875;
+  /** 'read' (the opening view): fit width with READ_FLOOR as the least; then the two fits, or a manual zoom. */
+  type Mode = 'read' | 'width' | 'all' | 'manual';
   let dialog: HTMLDialogElement | null = null;
-  let mode: Mode = 'width';
+  let mode: Mode = 'read';
   let bodyObserver: ResizeObserver | undefined;
 
   const icon = (d: string) =>
@@ -432,9 +448,13 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
     if (out) out.textContent = level;
     const live = d.querySelector('[data-zoom-live]');
     if (live) live.textContent = `Zoom ${level}`;
-    d.querySelectorAll<HTMLElement>('[data-zoom="width"], [data-zoom="all"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zoom === mode)));
+    // The opening view counts as "Fit width" while the floor does not bind.
+    const shown = mode === 'read' && scale === fitScale(d, false) ? 'width' : mode;
+    d.querySelectorAll<HTMLElement>('[data-zoom="width"], [data-zoom="all"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zoom === shown)));
   };
 
+  /** The opening scale: the width fit, at least READ_FLOOR, at most 100%. */
+  const readScale = (d: HTMLDialogElement): number => Math.min(1, Math.max(fitScale(d, false), READ_FLOOR));
   /** Largest scale (at most 100%) at which the drawing fits the body's width, or (all) its width and height. */
   const fitScale = (d: HTMLDialogElement, all: boolean): number => {
     const body = d.querySelector<HTMLElement>('.diagram-dialog__body');
@@ -511,14 +531,15 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
     // copy keeps its scoped theme CSS, markers and clip paths while its ids stay unique.
     if (body) body.innerHTML = [...canvas.querySelectorAll('.diagram')].map((n) => suffixIds(n.outerHTML, '-fs')).join('');
     d.showModal();
-    // The default view fits the drawing's width (taller rather than smaller); a fitted view follows the window.
-    mode = 'width';
-    applyZoom(d, fitScale(d, false));
+    // The default view fits the drawing's width (taller rather than smaller) but keeps its labels readable, so a very
+    // wide drawing opens larger and scrolls; a fitted view follows the window.
+    mode = 'read';
+    applyZoom(d, readScale(d));
     body?.scrollTo({ top: 0, left: 0 });
     bodyObserver?.disconnect();
     if (body && typeof ResizeObserver !== 'undefined') {
       bodyObserver = new ResizeObserver(() => {
-        if (d.open && mode !== 'manual') applyZoom(d, fitScale(d, mode === 'all'));
+        if (d.open && mode !== 'manual') applyZoom(d, mode === 'read' ? readScale(d) : fitScale(d, mode === 'all'));
       });
       bodyObserver.observe(body);
     }

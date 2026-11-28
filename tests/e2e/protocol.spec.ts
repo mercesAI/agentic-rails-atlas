@@ -339,36 +339,45 @@ test.describe('diagrams stay readable', () => {
     return figure.getByRole('region', { name: /diagram preview/ });
   }
 
-  test('a wide state diagram is fitted to the column; "Actual size" restores readable text and sideways scrolling', async ({ page }) => {
+  test('a wide state diagram is fitted to the column down to readable labels; "Actual size" restores its natural size', async ({ page }) => {
     const figure = await stateFigure(page);
     const canvas = figure.getByRole('region', { name: /diagram preview/ });
-    await expect(canvas).toHaveAttribute('data-fit', '');
-    // A fitted canvas does not scroll, so it is not a tab stop; it becomes one once it scrolls (actual size).
-    await expect(canvas).not.toHaveAttribute('tabindex', /./);
-    const fitted = await figure.evaluate((f) => {
+    /** The drawn size of a state's own label (the first label in document order belongs to an edge, and is often empty). */
+    const labelSize = () =>
+      figure.evaluate((f) => {
+        const svg = [...f.querySelectorAll('svg')].find((s) => s.getBoundingClientRect().width > 0)!;
+        const label = svg.querySelector('.node .nodeLabel, .node text')!;
+        const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+        return parseFloat(getComputedStyle(label).fontSize) * scale;
+      });
+    // Fitted to the column while that keeps the labels at 12 px or more; a drawing that would need more shrinking
+    // stays at that size and scrolls sideways (a tab stop then, with the hint).
+    const fitScale = await figure.evaluate((f) => {
       const svg = [...f.querySelectorAll('svg')].find((s) => s.getBoundingClientRect().width > 0)!;
-      const region = f.querySelector('.diagram-figure__canvas')!;
-      return svg.getBoundingClientRect().width <= region.clientWidth + 1 && region.scrollWidth <= region.clientWidth + 1;
+      return f.querySelector('.diagram-figure__canvas')!.clientWidth / Number(svg.dataset.naturalWidth);
     });
-    expect(fitted).toBe(true);
+    if (fitScale >= 0.75) {
+      await expect(canvas).toHaveAttribute('data-fit', '');
+      await expect(canvas).not.toHaveAttribute('tabindex', /./);
+    } else {
+      await expect(canvas).toHaveAttribute('data-floor', '');
+      await expect(canvas).toHaveAttribute('tabindex', '0');
+      await expect(figure.getByText('Scroll to see the whole diagram')).toBeVisible();
+    }
+    expect(await labelSize()).toBeGreaterThanOrEqual(11.9);
     const toggle = figure.getByRole('button', { name: /Actual size/ });
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(canvas).not.toHaveAttribute('data-fit', '');
+    await expect(canvas).not.toHaveAttribute('data-floor', '');
     await expect(canvas).toHaveAttribute('tabindex', '0');
-    const size = await figure.evaluate((f) => {
-      const svg = [...f.querySelectorAll('svg')].find((s) => s.getBoundingClientRect().width > 0)!;
-      // A state's own label (the first label in document order belongs to an edge, and is often empty).
-      const label = svg.querySelector('.node .nodeLabel, .node text')!;
-      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
-      return parseFloat(getComputedStyle(label).fontSize) * scale;
-    });
-    expect(size).toBeGreaterThanOrEqual(14);
+    expect(await labelSize()).toBeGreaterThanOrEqual(14);
     await expect(figure.getByText('Scroll to see the whole diagram')).toBeVisible();
     // The preference is remembered for the page and the next one.
     await page.reload();
     await expect(stateFigureCanvas(page)).not.toHaveAttribute('data-fit', '');
+    await expect(stateFigureCanvas(page)).not.toHaveAttribute('data-floor', '');
     await page.evaluate(() => localStorage.removeItem('atlas:diagram-size'));
   });
 
@@ -393,7 +402,8 @@ test.describe('diagrams stay readable', () => {
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    // The dialog opens at Fit width (at most 100 %); Zoom in is one step (x1.25) up from there.
+    // The dialog opens fitted to its width, at most 100 % and never under 87.5 % (labels at 14 px or more); Zoom in is
+    // one step (x1.25) up from there.
     const level = dialog.locator('.diagram-dialog__level');
     await expect(level).toHaveText(/^\d+%$/);
     // The fitted scale follows the body's width (a scrollbar may appear once the drawing is in): read it once settled.
@@ -404,7 +414,7 @@ test.describe('diagrams stay readable', () => {
       fitted = Number(await dialog.getAttribute('data-scale'));
       expect(fitted).toBe(first);
     }).toPass();
-    expect(fitted).toBeGreaterThan(0);
+    expect(fitted).toBeGreaterThanOrEqual(0.875);
     expect(fitted).toBeLessThanOrEqual(1);
     await expect(level).toHaveText(`${Math.round(fitted * 100)}%`);
     await dialog.getByRole('button', { name: 'Zoom in' }).click();

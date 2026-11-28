@@ -13,13 +13,16 @@
   :root:not([data-theme]) .diagram[data-theme-variant='dark'] { display: none; }
 }
 /* Diagrams keep their natural size (set from the viewBox at build time); the canvas scrolls sideways.
-   A diagram wider than its column is fitted to the column as a preview (data-fit, set by the figure script);
-   the full-screen dialog is the reading view. */
+   A diagram wider than its column is fitted to the column as a preview (data-fit, set by the figure script), but in
+   a figure of 900 px or more never below three quarters of its natural size, where its 16 px labels are 12 px: a
+   wider one is shown at that scale and scrolls sideways (data-floor; the script sets the width). On a phone or a
+   tablet the preview shows the whole drawing. The full-screen dialog is the reading view. */
 .diagram svg { flex: none; }
 /* Print keeps the width cap that print.css sets on the svg. */
 @media not print { .diagram svg { max-width: none; } }
 .diagram-figure__canvas[data-fit] { overflow: hidden; cursor: zoom-in; }
 .diagram-figure__canvas[data-fit] .diagram svg { width: 100%; height: auto; max-width: 100%; }
+.diagram-figure__canvas[data-floor] .diagram svg { height: auto; }
 /* Labels that may cross a lifeline or an edge get a knockout halo in the color of the surface the diagram sits on (paint-order draws the stroke under the fill). */
 .diagram-figure { --diagram-surface: var(--bg-elevated); }
 .diagram-dialog__body { --diagram-surface: var(--bg); }
@@ -139,16 +142,32 @@
 /* At natural size a drawing narrower than the plate sits centered; a wider one starts at the left edge and scrolls. */
 .diagram-figure__canvas > .diagram { width: max-content; margin-inline: auto; }
 .diagram-figure__canvas[data-fit] > .diagram { width: auto; }
-.diagram-figure__hint { margin: 0; padding: 0 var(--space-5) var(--space-2); font-size: var(--text-sm); color: var(--fg-muted); }
+/* The scroll hint takes its line only where the drawing scrolls: from a 900 px figure three quarters of its natural
+   width (or, at "Actual size", all of it at any width) wider than the figure. Worked out in CSS from the drawn size
+   on the figure (--dw), so the line is there from the first paint and revealing a lazy drawing moves nothing; the
+   script hides it (hidden) when a resize or "Actual size" changes the answer. */
+.diagram-figure { container-type: inline-size; }
+.diagram-figure__hint {
+  margin: 0; padding: 0 var(--space-5); overflow: hidden; font-size: var(--text-sm); line-height: 1.5rem; color: var(--fg-muted);
+  height: 0;
+}
+@container (min-width: 900px) {
+  .diagram-figure__hint { height: clamp(0px, calc((var(--dw, 0) * 0.75px - 100cqw) * 999), 2rem); }
+}
+.diagram-figure__canvas[data-actual-size] + .diagram-figure__hint { height: clamp(0px, calc((var(--dw, 0) * 1px - 100cqw) * 999), 2rem); }
+.diagram-figure__canvas:not([data-lazy-diagram]) + .diagram-figure__hint:not([hidden]) { height: 2rem; }
 .diagram-figure__hint[hidden] { display: none; }
 /* A lazy diagram's placeholder reserves the size the drawing will take: the fitted width rule at the top of this file
-   (column width at most, natural width at least) applied to its build-time natural size, or the natural size
-   when the reader chose "Actual size". Revealing it then never moves the page, so section jumps, contents
-   links and deep links stay where they landed. Without scripting the drawing never loads and the box stays
-   one line tall. */
+   (the column width or the natural width, whichever is smaller, and from a 900 px figure never under three quarters
+   of the natural width) applied to its build-time natural size, or the natural size when the reader chose "Actual
+   size". Revealing it then never moves the page, so section jumps, contents links and deep links stay where they
+   landed. Without scripting the drawing never loads and the box stays one line tall. */
 .diagram-figure__placeholder { display: grid; place-items: center; min-height: 3rem; }
 @media (scripting: enabled) {
   .diagram-figure__placeholder[style] { width: min(100%, calc(var(--dw) * 1px)); aspect-ratio: var(--dw) / var(--dh); min-height: 0; }
+  @container (min-width: 900px) {
+    .diagram-figure__placeholder[style] { width: max(min(100%, calc(var(--dw) * 1px)), calc(var(--dw) * 0.75px)); }
+  }
   .diagram-figure__canvas[data-actual-size] .diagram-figure__placeholder[style] { width: calc(var(--dw) * 1px); max-width: none; }
 }
 .diagram-figure__loading { margin: 0; font-size: var(--text-sm); color: var(--fg-muted); }
