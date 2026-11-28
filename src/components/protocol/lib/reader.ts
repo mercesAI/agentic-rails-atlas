@@ -663,9 +663,23 @@ export function initProtocolReader(): () => void {
   cleanups.push(() => rail.inner?.removeEventListener('focusout', onRailFocusOut));
 
   const steCompare = root.querySelector<HTMLDetailsElement>('[data-ste-compare]');
+  // STE mode shows section D right after A (as on the page). The contents rows move in the DOM as well as on
+  // screen, so the keyboard order matches what is shown; outside STE, D goes back after C.
+  const placeSteRow = (ste: boolean) => {
+    for (const list of root.querySelectorAll<HTMLOListElement>('.toc__list')) {
+      const row = (id: string) => list.querySelector(`[data-toc-link="${id}"], [data-sheet-link="${id}"]`)?.closest('li');
+      const a = row('a-tldr');
+      const c = row('c-diagrams');
+      const d = row('d-ste');
+      if (!a || !d) continue;
+      if (ste && a.nextElementSibling !== d) a.after(d);
+      else if (!ste && c && c.nextElementSibling !== d) c.after(d);
+    }
+  };
   const onMode = () => {
     const ste = html.dataset.readingMode === 'ste';
     if (steCompare && ste) steCompare.open = true;
+    placeSteRow(ste);
     // Section B is hidden in STE mode: its contents links say so and leave the tab order.
     for (const a of linksFor.get('b-explanation') ?? []) {
       if (ste) {
