@@ -1,4 +1,7 @@
-import { Component, useEffect, useState, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
+import { FrameContext, type FrameApi } from '../playground/frame';
+import { Icon } from '../playground/icons';
+import { RESERVE } from '../playground/reserve';
 
 interface Props {
   /** Protocol slug; the frame loads src/playgrounds/<slug>/Playground.tsx on mount. */
@@ -18,6 +21,9 @@ const PLAYGROUNDS = import.meta.glob<{ default: ComponentType }>('../../playgrou
 function loaderFor(slug: string): Loader | undefined {
   return PLAYGROUNDS[`../../playgrounds/${slug}/Playground.tsx`] as Loader | undefined;
 }
+
+/** The id of the hidden copy of the current run that "Copy run as JSON" copies (the page's copy contract). */
+const RUN_ID = 'pg-run';
 
 class Boundary extends Component<{ children: ReactNode; onReset: () => void }, { error: string | null }> {
   state = { error: null as string | null };
@@ -49,11 +55,16 @@ class Boundary extends Component<{ children: ReactNode; onReset: () => void }, {
   }
 }
 
-/** Frame for every playground: "Simulation, no real funds", the spec version and a reset button. */
+/**
+ * Frame for every playground: the "Simulation, no real funds" badge, the spec version, "Copy run as JSON", Reset and
+ * the note about keys and the network. Until the playground mounts, its body keeps the height the playground will
+ * take (RESERVE), so nothing below moves when it arrives.
+ */
 export default function PlaygroundFrame({ slug, specVersion, title, children }: Props) {
   const [Comp, setComp] = useState<ComponentType | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>(children ? 'ready' : 'idle');
   const [resetKey, setResetKey] = useState(0);
+  const [run, setRun] = useState<unknown>(null);
 
   useEffect(() => {
     if (children || !slug) return;
@@ -76,33 +87,66 @@ export default function PlaygroundFrame({ slug, specVersion, title, children }: 
     };
   }, [slug, children]);
 
+  const reset = useCallback(() => {
+    setRun(null);
+    setResetKey((k) => k + 1);
+  }, []);
+  const api = useMemo<FrameApi>(() => ({ reset, report: setRun }), [reset]);
+  const runText = useMemo(
+    () => (run === null ? '' : JSON.stringify({ playground: slug ?? title ?? 'playground', specVersion, simulation: 'Simulation, no real funds', run }, null, 2)),
+    [run, slug, title, specVersion],
+  );
+  const busy = state === 'idle' || state === 'loading';
+  const reserve = slug ? RESERVE[slug] : undefined;
+  const style = reserve ? ({ '--pg-reserve-narrow': `${reserve.narrow}px`, '--pg-reserve-wide': `${reserve.wide}px` } as CSSProperties) : undefined;
+
   return (
-    <div className="pg">
+    <div className="pg" data-pg={slug} style={style}>
       <div className="pg__bar">
         <p className="pg__label">
-          <span className="pg__badge">Simulation, no real funds</span>
-          <span className="pg__version">Follows spec version {specVersion}</span>
+          <span className="pg__badge">
+            <Icon name="flask" />
+            Simulation, no real funds
+          </span>
+          <span className="pg__version">
+            Follows spec version <span className="pg__version-value">{specVersion}</span>
+          </span>
         </p>
-        <button type="button" className="btn" onClick={() => setResetKey((k) => k + 1)} disabled={state !== 'ready'}>
-          Reset
-        </button>
+        <div className="pg__actions">
+          <button type="button" className="btn btn--sm" data-copy-target={RUN_ID} data-copy-what="Run as JSON" disabled={!runText}>
+            <Icon name="copy" />
+            Copy run as JSON
+          </button>
+          <button type="button" className="btn btn--sm" onClick={reset} disabled={state !== 'ready'}>
+            <Icon name="reset" />
+            Reset
+          </button>
+        </div>
       </div>
       {/* A labeled region, so the title is exposed; a plain div ignores aria-label. */}
       {/* Busy until the simulation is ready, including the server render ('idle'), which shows the loading note. */}
-      <div className="pg__body" role={title ? 'region' : undefined} aria-busy={state === 'idle' || state === 'loading'} aria-label={title}>
+      <div className="pg__body" role={title ? 'region' : undefined} aria-busy={busy} aria-label={title}>
         {state === 'ready' && (
-          <Boundary key={resetKey} onReset={() => setResetKey((k) => k + 1)}>
-            {children ?? (Comp ? <Comp /> : null)}
-          </Boundary>
+          <FrameContext.Provider value={api}>
+            <Boundary key={resetKey} onReset={reset}>
+              {children ?? (Comp ? <Comp /> : null)}
+            </Boundary>
+          </FrameContext.Provider>
         )}
-        {(state === 'idle' || state === 'loading') && <p className="pg__status">Loading the simulation.</p>}
+        {busy && <p className="pg__status">Loading the simulation.</p>}
         {state === 'missing' && <p className="pg__status">The simulation for this protocol is not built yet.</p>}
         {state === 'error' && <p className="pg__status">The simulation could not be loaded. Reload the page to try again.</p>}
       </div>
-      <p className="pg__foot">
-        Keys are generated in this browser for this session only, on test chain identifiers or fixture data. No wallet
-        connects, and the simulation sends nothing to a network.
-      </p>
+      <details className="pg__about disclosure">
+        <summary>About this simulation</summary>
+        <p>
+          Keys are generated in this browser for this session only, on test chain identifiers or fixture data. No wallet
+          connects, and the simulation sends nothing to a network.
+        </p>
+      </details>
+      <pre id={RUN_ID} className="pg__run" hidden>
+        {runText}
+      </pre>
     </div>
   );
 }

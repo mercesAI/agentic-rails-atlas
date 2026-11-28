@@ -1,8 +1,14 @@
 ---
-/** Section O: the playground island inside PlaygroundFrame when ready, otherwise the ComingNext card. */
+/**
+ * Section O: the playground island inside PlaygroundFrame when ready, otherwise the ComingNext card. A lead line above
+ * the frame counts what the simulation covers; the counts come from the playground's own data (summary.ts) at build
+ * time, so no playground code ships for them.
+ */
 import Section from '../Section.astro';
 import ComingNext from '../ComingNext.astro';
 import PlaygroundFrame from '../../islands/PlaygroundFrame';
+import DatedText from '../../ui/DatedText.astro';
+import type { LeadItem } from '../../playground/lead';
 import type { ProtocolPageContext } from '../lib/load';
 
 export interface Props {
@@ -13,10 +19,21 @@ const { meta } = ctx;
 const available = Object.keys(import.meta.glob('/src/playgrounds/*/Playground.tsx')).some((k) => k.includes(`/${meta.slug}/`));
 const ready = meta.playground.status === 'ready' && available;
 const specVersion = ctx.flow?.specVersion ?? meta.latestVersion.label;
+const summaries = import.meta.glob<{ LEAD: LeadItem[] }>('/src/playgrounds/*/summary.ts', { eager: true });
+const lead = Object.entries(summaries).find(([k]) => k.includes(`/${meta.slug}/`))?.[1].LEAD ?? [];
 ---
 <Section id="o-playground">
   {ready ? (
     <>
+      {lead.length > 0 && (
+        <ul class="pg-lead" aria-label="What the simulation covers">
+          {lead.map((item) => (
+            <li>
+              <span class="pg-lead__n">{item.n}</span> <DatedText text={item.n === 1 ? item.one : item.many} />
+            </li>
+          ))}
+        </ul>
+      )}
       {meta.playground.note && <p>{meta.playground.note}</p>}
       <PlaygroundFrame client:visible slug={meta.slug} specVersion={specVersion} title={`${meta.name} playground`} />
     </>

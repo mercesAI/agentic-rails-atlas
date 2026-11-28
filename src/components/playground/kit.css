@@ -1,67 +1,354 @@
-/* Shared playground kit. Colors come from src/styles/tokens.css only; status never relies on color alone. */
+/*
+  Playground kit and frame (components/playground/*, islands/PlaygroundFrame.tsx, sections/SectionO.astro).
+  Colors, sizes and durations come from src/styles/tokens.css only; a status never relies on color alone (every
+  tone has an icon and words). Protocol.astro imports this file after the other protocol stylesheets; each
+  playground's own stylesheet loads with its chunk, after this one.
 
-/* Segmented with a visible label */
-.pg-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
-.pg-group__label { font-size: 0.875rem; font-weight: 600; color: var(--fg-muted); }
+  Surfaces, flat instead of boxes in boxes: the frame is the one raised surface; inside it, control sets are flat
+  tints, option cards and inputs are the only outlined things, and code sits on the sunken surface.
+  Layout: the frame is a size container (pg). From 45rem wide the bench is two panes: the controls stick under the
+  site header beside the result, whose outcome stays pinned at its top. Narrower, control sets fold and an action
+  bar stays at the bottom of the screen.
+*/
 
-/* Tabs */
-.pg-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.pg-tab { font: inherit; font-size: 0.875rem; font-weight: 500; padding: 0.35rem 0.7rem; border: 0; border-radius: calc(var(--radius-md) - 2px); background: transparent; color: var(--fg-muted); cursor: pointer; }
-.pg-tab:hover { color: var(--fg); }
-.pg-tab[aria-selected='true'] { background: var(--surface-hover); color: var(--fg); box-shadow: var(--shadow-1); text-decoration: underline; text-underline-offset: 0.25em; }
+/* ---------------------------------------------------------------- lead line above the frame (SectionO.astro) */
+.pg-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-5); margin: 0; padding: 0; list-style: none; color: var(--fg-muted); font-size: var(--text-sm); }
+.pg-lead li { display: inline-flex; align-items: baseline; gap: 0.4em; }
+.pg-lead li + li { margin-top: 0; }
+.pg-lead__n { font-family: var(--font-heading); font-size: var(--text-xl); font-weight: 600; line-height: 1; color: var(--family-ink, var(--fg)); font-variant-numeric: tabular-nums lining-nums; }
+
+/* ---------------------------------------------------------------- frame */
+.pg {
+  --pg-pad: var(--space-6);
+  --pg-tint: color-mix(in oklab, var(--fg) 4%, transparent);
+  --pg-tint-strong: color-mix(in oklab, var(--fg) 7%, transparent);
+  --pg-stick: calc(var(--header-h, 4rem) + var(--space-3));
+  container: pg / inline-size;
+  position: relative;
+  color: var(--fg);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+  /* clip, not hidden: it rounds the corners without becoming a scroll container, so the panes still stick. */
+  overflow: clip;
+  /* Identifiers carry their own break opportunities (Code.tsx); nothing here splits a word at the line end. */
+  overflow-wrap: normal;
+}
+/* A container query styles what is inside the frame, so the phone padding is set on its parts. */
+@container pg (max-width: 39.99rem) {
+  .pg__bar, .pg__body, .pg__about { --pg-pad: var(--space-4); }
+}
+.pg__bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--pg-pad);
+  background: color-mix(in oklab, var(--family-fill, var(--accent)) 6%, var(--bg-elevated));
+  border-bottom: 1px solid var(--border);
+}
+.pg__label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: 0; min-width: 0; font-size: var(--text-sm); }
+.pg__badge {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 1.875rem; padding: 0 0.8rem 0 0.6rem;
+  font-weight: 650; color: var(--fg); white-space: nowrap;
+  background: color-mix(in srgb, var(--fresh-amber) 17%, var(--bg-elevated)); border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fresh-amber) 45%, transparent);
+}
+.pg__badge .pg-icon { color: var(--fresh-amber); }
+.pg__version { color: var(--fg-muted); }
+.pg__version-value { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--fg); }
+.pg__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pg__actions .btn .pg-icon { width: 1.1em; height: 1.1em; }
+.pg__body { padding: var(--pg-pad); min-height: 6rem; }
+/* Until the simulation mounts, the body keeps the height it will have (measured per playground, set by the frame),
+   so content below does not move when it arrives and deep links below land where they point. */
+.pg__body[aria-busy='true'] { min-height: var(--pg-reserve-narrow, 12rem); }
+@container pg (min-width: 45rem) {
+  .pg__body[aria-busy='true'] { min-height: var(--pg-reserve-wide, 12rem); }
+}
+.pg__status { margin: 0; color: var(--fg-muted); }
+.pg__error { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.pg__about { padding: var(--space-3) var(--pg-pad) var(--space-4); border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--fg-muted); }
+.pg__about > summary { min-height: 2.5rem; }
+.pg__about p { margin: var(--space-1) 0 0; max-width: 46rem; }
+.pg__run { display: none; }
+@media print { .pg { display: none !important; } }
+
+/* ---------------------------------------------------------------- shared type inside a playground */
+.pg .pg-code, .pg :where(code) { font-family: var(--font-mono); font-size: max(0.875rem, 0.9em); overflow-wrap: normal; }
+.pg .pg-nb { white-space: nowrap; }
+.pg .pg-blob { word-break: break-all; }
+.pg .pg-icon { flex: none; vertical-align: -0.2em; }
+/* The section's heading and list rules (.psec h3, .psec li + li) are for running text; a playground sets its own.
+   Same specificity, and this file loads after protocol.css. */
+.pg h3 { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 600; line-height: var(--leading-snug); letter-spacing: -0.01em; margin-top: 0; }
+.pg h4 { font-family: var(--font-heading); font-size: var(--text-base); font-weight: 600; line-height: var(--leading-snug); margin-top: 0; }
+.pg li + li { margin-top: 0; }
+.pg :where(input[type='checkbox'], input[type='radio']) { width: 1.25rem; height: 1.25rem; margin: 0; flex: none; accent-color: var(--accent); }
+.pg :where(input[type='checkbox'], input[type='radio']):disabled { cursor: not-allowed; }
+/* One input recipe: raised field, control border, 2.5rem tall (the site's .input and .select). */
+.pg :where(select, input:not([type='checkbox'], [type='radio'], [type='range']), textarea) {
+  min-height: 2.5rem; padding: 0.35rem 0.7rem; font: inherit; font-size: var(--text-sm); color: var(--fg);
+  background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius-md);
+  transition: var(--tr-ui);
+}
+.pg :where(select, input, textarea):hover:not(:disabled) { border-color: var(--fg-subtle); }
+.pg :where(select, input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pg :where(select, input, textarea):disabled { cursor: not-allowed; color: var(--fg-subtle); background: var(--bg-sunken); border-color: var(--border); }
+.pg :where(textarea) { line-height: 1.5; }
+/* A long button label wraps inside a narrow column rather than running past the frame. */
+.pg__body .btn { white-space: normal; text-align: center; max-width: 100%; }
+
+/* ---------------------------------------------------------------- workbench */
+.pg-bench__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.pg-bench__controls, .pg-bench__result { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-4); min-width: 0; }
+/* The controls pane sizes what is inside it (two columns of cards where they fit). */
+.pg-bench__controls { container: pg-controls / inline-size; }
+@container pg (min-width: 45rem) {
+  .pg-bench:not(.pg-bench--stack) > .pg-bench__grid { grid-template-columns: clamp(17.5rem, 38%, 27rem) minmax(0, 1fr); align-items: start; gap: var(--space-6); }
+  .pg-bench:not(.pg-bench--stack) > .pg-bench__grid > .pg-bench__controls {
+    position: sticky; top: var(--pg-stick);
+    max-height: calc(100dvh - var(--pg-stick) - var(--space-4));
+    overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable;
+    /* Room for the focus rings of the first and last controls inside the scrolling pane. */
+    padding: 4px; margin: -4px;
+  }
+  /* The outcome stays in view while the result scrolls under it; the strip above it covers what passes. */
+  .pg-bench:not(.pg-bench--stack) .pg-bench__outcome {
+    position: sticky; top: calc(var(--header-h, 4rem) - 1px); z-index: 2;
+    margin-top: calc(-1 * var(--space-3)); padding-top: var(--space-3); padding-bottom: var(--space-2);
+    background: var(--bg-elevated);
+  }
+}
+
+/* Control sets: flat tinted groups; on a narrow bench, disclosures with the current choice on the summary. */
+.pg-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); background: var(--pg-tint); border-radius: var(--radius-md); min-width: 0; }
+.pg .pg-set__title { margin: 0; font-family: var(--font-heading); font-size: var(--text-base); font-weight: 650; line-height: var(--leading-snug); letter-spacing: -0.005em; color: var(--fg); }
+.pg-set__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.pg-set--fold { padding: 0; gap: 0; }
+.pg-set--fold > .pg-set__sum {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  min-height: 3rem; padding: var(--space-2) var(--space-4); cursor: pointer; list-style: none; border-radius: var(--radius-md);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.pg-set--fold > .pg-set__sum::-webkit-details-marker { display: none; }
+.pg-set--fold > .pg-set__sum::after {
+  content: ''; width: 0.5rem; height: 0.5rem; margin-right: 0.2rem;
+  border-right: 2px solid var(--fg-muted); border-bottom: 2px solid var(--fg-muted);
+  rotate: 45deg; translate: 0 -0.15rem; transition: rotate var(--dur-base) var(--ease-enter);
+}
+.pg-set--fold[open] > .pg-set__sum::after { rotate: 225deg; translate: 0 0.1rem; }
+.pg-set--fold > .pg-set__sum:hover { background: var(--pg-tint); }
+/* Title and current choice share a line when they fit; the choice wraps under the title rather than hiding. */
+.pg-set__heads { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.15rem var(--space-3); min-width: 0; }
+.pg-set__value { margin-left: auto; min-width: 0; text-align: right; font-size: var(--text-sm); line-height: 1.35; color: var(--fg-muted); }
+.pg-set--fold > .pg-set__body { padding: var(--space-1) var(--space-4) var(--space-4); }
+
+/* Phone action bar: the main action, Reset and the last outcome, at the bottom of the screen while the bench shows. */
+.pg-bar {
+  position: sticky; bottom: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  margin: var(--space-5) calc(-1 * var(--pg-pad)) calc(-1 * var(--pg-pad));
+  /* The right end stays clear of the back-to-top button that shows while the reader scrolls up. */
+  padding: var(--space-2) calc(var(--pg-pad) + 2.25rem) calc(var(--space-2) + env(safe-area-inset-bottom)) var(--pg-pad);
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 20px -12px rgb(0 0 0 / 0.35);
+}
+/* Hidden (and out of the accessibility tree) while the controls are on screen; it rises in once they scroll away.
+   Movement only, no fade, so its text keeps full contrast in every frame. */
+.pg-bar:not([data-shown]) { visibility: hidden; translate: 0 110%; }
+.pg-bar { transition: translate var(--dur-base) var(--ease-enter), visibility 0s linear var(--dur-base); }
+.pg-bar[data-shown] { transition-delay: 0s; }
+/* Keyboard focus that moves under the action bar scrolls the target clear of it. */
+@container pg (max-width: 44.99rem) {
+  .pg-bench__result :where(a[href], button, input, select, textarea, summary, [tabindex]) { scroll-margin-bottom: 5rem; }
+}
+.pg-bar__status {
+  display: inline-flex; flex: 1 1 auto; align-items: center; gap: 0.4rem; min-width: 4.5rem; min-height: 2.75rem; padding: 0 0.5rem;
+  font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--fg); text-align: left;
+  background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer;
+}
+.pg-bar__status:hover { background: var(--pg-tint); }
+.pg-bar__status .pg-icon { color: var(--tone, var(--fg-muted)); }
+.pg-bar__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-bar__actions { display: flex; flex: none; gap: var(--space-2); }
+.pg-bar .btn { min-height: 2.75rem; padding-inline: 0.85rem; }
+.pg-bar .pg-bar__reset { width: 2.75rem; padding: 0; }
+.pg-bar__reset .pg-icon { width: 1.2rem; height: 1.2rem; }
+
+/* ---------------------------------------------------------------- tones */
+.pg [data-tone='ok'] { --tone: var(--confidence-verified); }
+.pg [data-tone='fail'] { --tone: var(--confidence-unverified); }
+.pg [data-tone='warn'] { --tone: var(--fresh-amber); }
+.pg [data-tone='info'] { --tone: var(--link); }
+.pg [data-tone='idle'], .pg [data-tone='busy'] { --tone: var(--fg-subtle); }
+
+/* ---------------------------------------------------------------- outcome */
+.pg-outcome {
+  min-height: 3.5rem; border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--tone) 11%, var(--bg-elevated));
+  box-shadow: inset 4px 0 0 var(--tone);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.pg-outcome__in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 4px); }
+.pg-outcome__icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: var(--tone); background: color-mix(in oklab, var(--tone) 16%, var(--bg-elevated)); font-size: 1rem; }
+.pg-outcome__icon .pg-icon { width: 1.25rem; height: 1.25rem; vertical-align: 0; }
+.pg-outcome__text { display: grid; gap: var(--space-1); min-width: 0; padding-top: 0.1rem; }
+.pg-outcome__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0; }
+.pg-outcome__title { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; line-height: var(--leading-snug); color: var(--fg); }
+.pg-outcome__detail { margin: 0; font-size: var(--text-base); line-height: var(--leading-normal); color: var(--fg-muted); }
+.pg .pg-pill {
+  display: inline; padding: 0.1em 0.5em; font-size: var(--text-sm); line-height: 1.6; color: var(--fg);
+  background: color-mix(in oklab, var(--tone, var(--fg-subtle)) 14%, var(--bg-elevated)); border-radius: var(--radius-sm);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.pg-outcome[data-tone='busy'] .pg-outcome__icon .pg-icon { animation: pg-spin 900ms linear infinite; }
+@keyframes pg-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pg-outcome__in { animation: pg-outcome-in var(--dur-base) var(--ease-enter) both; }
+}
+@keyframes pg-outcome-in { from { opacity: 0; translate: 0 6px; } }
+
+/* A row's status mark: icon plus word in the tone's color. */
+.pg-mark { display: inline-flex; align-items: center; gap: 0.3rem; font-size: var(--text-sm); font-weight: 650; white-space: nowrap; color: var(--fg); }
+.pg-mark .pg-icon { color: var(--tone); width: 1.1em; height: 1.1em; vertical-align: 0; }
+
+/* ---------------------------------------------------------------- segmented (the site's .segmented, 44 px here) */
+.pg-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+.pg-group__label { font-size: var(--text-sm); font-weight: 600; color: var(--fg); }
+.pg-group__hint { font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--fg-muted); }
+.pg .segmented { display: grid; width: 100%; max-width: 100%; }
+.pg .segmented__btn { min-height: 2.75rem; padding: 0.3rem 0.6rem; white-space: normal; text-align: center; line-height: 1.2; }
+.pg .segmented__btn:disabled { cursor: not-allowed; color: var(--fg-subtle); opacity: 0.6; background: transparent; scale: none; }
+.pg .segmented--none::before { opacity: 0; }
+/* Three or more options in a narrow column: the options stack and the thumb moves down instead of across (the arrow
+   keys still move it), so a long value such as "authorization" never has to shrink or break. */
+@container pg-controls (max-width: 21.99rem) {
+  .pg .segmented[data-many] { grid-auto-flow: row; grid-auto-rows: 1fr; }
+  .pg .segmented[data-many]::before { inset: var(--seg-pad) auto auto var(--seg-pad); width: calc(100% - 2 * var(--seg-pad)); height: calc((100% - 2 * var(--seg-pad)) / var(--seg-n)); translate: 0 calc(100% * var(--seg-i)); }
+}
+@container pg (max-width: 29.99rem) {
+  .pg .segmented[data-many] { grid-auto-flow: row; grid-auto-rows: 1fr; }
+  .pg .segmented[data-many]::before { inset: var(--seg-pad) auto auto var(--seg-pad); width: calc(100% - 2 * var(--seg-pad)); height: calc((100% - 2 * var(--seg-pad)) / var(--seg-n)); translate: 0 calc(100% * var(--seg-i)); }
+}
+
+/* ---------------------------------------------------------------- choice cards (ChoiceCards.tsx) */
+.pg-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+/* Two columns once a card can hold a title on one or two lines beside its icon. */
+@container pg-controls (min-width: 23rem) {
+  .pg-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.pg-card {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-1); align-content: start;
+  min-height: 3.5rem; padding: 0.625rem var(--space-3) var(--space-3);
+  background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--elev-1), inset 0 0 0 1px var(--border);
+  cursor: pointer; transition: var(--tr-ui);
+}
+.pg-card:hover { box-shadow: var(--elev-2), inset 0 0 0 1px var(--control-border); translate: 0 -1px; }
+.pg-card:active { translate: 0 0; scale: 0.99; transition-duration: 60ms; }
+.pg-card[data-checked] { background: color-mix(in oklab, var(--accent) 9%, var(--surface)); box-shadow: var(--elev-1), inset 0 0 0 2px var(--accent); }
+.pg-card[data-disabled] { cursor: not-allowed; opacity: 0.55; translate: none; box-shadow: inset 0 0 0 1px var(--border); }
+/* The radio covers its card: its focus ring is the card's, and a click anywhere on the card picks it. */
+.pg-card__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: transparent; border: 0; border-radius: inherit; cursor: inherit; }
+.pg-card__input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pg-card__icon { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: var(--fg-muted); background: var(--pg-tint-strong); transition: var(--tr-ui); }
+.pg-card[data-checked] .pg-card__icon { color: var(--accent-fg); background: var(--accent); }
+.pg-card__icon .pg-icon { width: 0.95rem; height: 0.95rem; vertical-align: 0; }
+/* The selected card also shows a check, so the choice never rests on color alone. */
+.pg-card__tick { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; color: var(--accent); }
+.pg-card__tick .pg-icon { width: 0.95rem; height: 0.95rem; }
+.pg-card__title { align-self: center; font-size: var(--text-sm); font-weight: 650; line-height: var(--leading-snug); color: var(--fg); }
+.pg-card[data-checked] .pg-card__title { padding-right: 1.1rem; }
+.pg-card__detail { grid-column: 1 / -1; font-size: var(--text-sm); line-height: 1.4; color: var(--fg-muted); }
+
+/* ---------------------------------------------------------------- status trail (StatusTrail.tsx) */
+.pg-trail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) 1.1rem; margin: 0; padding: 0; list-style: none; }
+.pg-trail__step {
+  position: relative; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0 0.7rem;
+  font-size: var(--text-sm); color: var(--fg-muted); background: var(--pg-tint); border-radius: var(--radius-pill);
+  transition: var(--tr-ui);
+}
+.pg-trail__step + .pg-trail__step::before { content: ''; position: absolute; right: 100%; top: 50%; width: 1.1rem; height: 2px; background: var(--border-strong); }
+/* The joining line sits in the column gap, which a line start does not have; it hides there (it is positioned, so the
+   chips never reflow because of it). */
+.pg-trail__step[data-line-start]::before { display: none; }
+.pg-trail__step[data-state='visited'] { color: var(--fg); box-shadow: inset 0 0 0 1px var(--control-border); }
+.pg-trail__step[data-state='visited'] .pg-icon { color: var(--confidence-verified); }
+.pg-trail__step[data-state='current'] { color: var(--accent-fg); background: var(--accent); font-weight: 650; box-shadow: var(--elev-1); }
+.pg-trail__step .pg-code { font-size: var(--text-sm); }
+.pg-trail__step .pg-icon { width: 0.95em; height: 0.95em; vertical-align: 0; }
+
+/* ---------------------------------------------------------------- fields */
+.pg-field { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; min-width: 0; }
+.pg-field__label { font-size: var(--text-sm); font-weight: 560; color: var(--fg); }
+.pg-field--stepper { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+.pg-stepper { display: inline-grid; grid-template-columns: 2.5rem 3.5rem 2.5rem; align-items: stretch; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--control-border); background: var(--surface); }
+.pg .pg-stepper input[type='number'] { min-height: 2.5rem; width: 100%; max-width: none; padding: 0 0.25rem; text-align: center; border: 0; border-radius: 0; background: transparent; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.pg .pg-stepper input::-webkit-inner-spin-button, .pg .pg-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pg-stepper__btn { display: grid; place-items: center; min-height: 2.5rem; padding: 0; color: var(--fg); background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer; transition: var(--tr-ui); }
+.pg-stepper__btn:hover:not(:disabled) { background: var(--pg-tint-strong); }
+.pg-stepper__btn:active:not(:disabled) { scale: 0.92; }
+.pg-stepper__btn:disabled { color: var(--fg-subtle); cursor: not-allowed; opacity: 0.6; }
+/* Checkbox rows: the box, then the text; an identifier sits on its own line and never splits inside a word. */
+.pg-check { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); align-items: start; min-height: 1.75rem; cursor: pointer; }
+.pg-check > input { margin-top: 0.1rem; }
+.pg-check__text { display: grid; gap: 0.1rem; min-width: 0; line-height: 1.45; }
+.pg-check__code { justify-self: start; }
+.pg-check__hint { font-size: var(--text-sm); color: var(--fg-muted); }
+.pg-check[data-disabled] { cursor: not-allowed; color: var(--fg-subtle); }
+
+/* ---------------------------------------------------------------- tabs */
+.pg-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); background: var(--pg-tint); border-radius: var(--radius-md); }
+.pg-tab {
+  position: relative; min-height: 2.5rem; padding: 0.35rem 0.85rem; font: inherit; font-size: var(--text-sm); font-weight: 560;
+  color: var(--fg-muted); background: transparent; border: 0; border-radius: calc(var(--radius-md) - 2px); cursor: pointer; transition: var(--tr-ui);
+}
+.pg-tab:hover { color: var(--fg); background: var(--pg-tint); }
+.pg-tab:active { scale: 0.97; }
+.pg-tab[aria-selected='true'] { color: var(--fg); background: var(--surface-raised); box-shadow: var(--elev-1); font-weight: 650; }
+.pg-tab[aria-selected='true']::after { content: ''; position: absolute; left: 0.85rem; right: 0.85rem; bottom: 0.3rem; height: 2px; border-radius: 1px; background: var(--family-fill, var(--accent)); }
 .pg-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pg-panel { min-width: 0; }
 .pg-panel[hidden] { display: none; }
 
-/* Wire format views */
-.pg-wire { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
-.pg-wire__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 0.75rem; }
-.pg-wire .pg-wire__title { margin: 0; font-family: var(--font-heading); font-size: 0.95rem; }
+/* ---------------------------------------------------------------- wire format views */
+.pg-wire { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+.pg-wire__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.pg-wire .pg-wire__title { margin: 0; font-family: var(--font-heading); font-size: var(--text-base); }
 .pg-wire .pg-wire__text { margin: 0; }
-.pg-wire .pg-wire__caption { margin: 0; font-size: 0.875rem; color: var(--fg-muted); }
-.pg-wire .pg-wire__toggle { font-size: 0.8125rem; padding: 0.1rem 0.5rem; }
-.pg-wire .pg-pre {
-  margin: 0; max-height: 22rem; overflow: auto; padding: 0.6rem; background: var(--bg-sunken); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.45;
-  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; color: var(--fg);
+.pg-wire .pg-wire__caption { margin: 0; font-size: var(--text-sm); color: var(--fg-muted); }
+.pg-wire .pg-wire__toggle { min-height: 2.25rem; }
+.pg .pg-pre {
+  margin: 0; max-height: 22rem; overflow: auto; padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.5; color: var(--fg);
+  background: var(--bg-sunken); border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--border);
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; scrollbar-width: thin;
 }
-.pg-wire .pg-pre--nowrap { white-space: pre; overflow-wrap: normal; word-break: normal; }
+.pg .pg-pre--nowrap { white-space: pre; overflow-wrap: normal; }
 .pg-wire--tall .pg-pre { max-height: none; }
 .pg-pre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* Notes: teaching simplification, spec quirk, example label */
-.pg-note { font-size: 0.875rem; color: var(--fg-muted); border-left: 3px solid var(--border-strong); padding-left: 0.5rem; margin: 0.3rem 0; }
-.pg-note--simplification { border-left-color: var(--fresh-amber); }
-.pg-note--quirk { border-left-color: var(--confidence-unverified); border-left-style: dashed; }
-.pg-note__tag { font-weight: 700; color: var(--fg); }
+/* ---------------------------------------------------------------- notes: teaching simplification, spec quirk, example */
+.pg-note { display: block; margin: 0; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--fg-muted); background: var(--pg-tint); border-radius: var(--radius-sm); box-shadow: inset 3px 0 0 var(--border-strong); }
+.pg-note--simplification { box-shadow: inset 3px 0 0 var(--fresh-amber); }
+.pg-note--quirk { box-shadow: inset 3px 0 0 var(--confidence-unverified); }
+.pg-note__tag { font-weight: 650; color: var(--fg); }
 
-/* Tables wider than a phone column scroll sideways instead of breaking words in their cells */
-.pg-scroll { overflow-x: auto; max-width: 100%; }
+/* ---------------------------------------------------------------- tables wider than a phone column scroll sideways */
+.pg-scroll { overflow-x: auto; max-width: 100%; scrollbar-width: thin; }
 .pg-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pg :where(table) { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
+.pg :where(caption) { caption-side: top; text-align: left; padding: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--fg-muted); }
+.pg :where(th, td) { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+.pg :where(thead th) { font-weight: 600; color: var(--fg-muted); border-bottom-color: var(--border-strong); }
 
-/* Fields: the surrounding playground styles the input and select elements */
-.pg-field { display: inline-flex; gap: 0.35rem; align-items: center; min-width: 0; }
-.pg-check { display: inline-flex; gap: 0.35rem; align-items: center; }
+/* ---------------------------------------------------------------- a long value cut in the middle, with Copy */
+.pg-addr { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; max-width: 100%; vertical-align: middle; }
+.pg-addr__value { display: inline-flex; min-width: 0; white-space: nowrap; }
+.pg-addr__head { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pg-addr__tail { flex: none; }
+.pg-addr__copy { flex: none; min-height: 2rem; padding: 0 0.5rem; }
 
-/* Phone widths: no row grows past the frame. Fieldsets drop the UA min-content floor, and a select or
-   text input shrinks to the column it sits in instead of keeping its longest option's width. */
-/* :where() keeps these at the specificity of .pg alone, so a playground's own caps (a 14rem select) still win. */
-.pg :where(fieldset, label, .pg-field, .pg-group, .segmented) { min-width: 0; max-width: 100%; }
-.pg :where(select, textarea, input:not([type='checkbox']):not([type='radio'])) { max-width: 100%; min-width: 0; }
-.pg .segmented { flex-wrap: wrap; }
-
-/* Playground frame (the bar, badge, body and footer around a simulation) */
+/* ---------------------------------------------------------------- the "coming next" card (protocol/ComingNext.astro) */
 .coming-next { padding: 1rem 1.1rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--bg-elevated); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .coming-next__label { display: flex; gap: 0.5rem; align-items: center; font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-muted); }
 .coming-next__mark { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px dashed var(--fg-subtle); }
 .coming-next__fine { font-size: 0.875rem; color: var(--fg-muted); }
-.pg { border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-elevated); overflow: hidden; }
-.pg__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--border); background: var(--bg-sunken); }
-.pg__label { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.875rem; }
-.pg__badge { font-weight: 700; padding: 0.1rem 0.55rem; border: 2px solid var(--fresh-amber); border-radius: 999px; color: var(--fg); }
-.pg__version { color: var(--fg-muted); font-family: var(--font-mono); font-size: 0.8125rem; }
-.pg__body { padding: 1rem; min-height: 6rem; }
-.pg__status { color: var(--fg-muted); }
-.pg__error { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-.pg__foot { padding: 0.5rem 0.9rem; font-size: 0.875rem; color: var(--fg-muted); border-top: 1px solid var(--border); }
-@media print { .pg { display: none !important; } }

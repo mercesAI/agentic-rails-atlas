@@ -7,8 +7,16 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { keccak256, toHex, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { Bench, ControlSet } from '@/components/playground/Bench';
+import { Check } from '@/components/playground/Check';
+import { ChoiceCards } from '@/components/playground/ChoiceCards';
+import { Code } from '@/components/playground/Code';
+import { useRunReport } from '@/components/playground/frame';
+import { faultIcon } from '@/components/playground/icons';
 import { Note } from '@/components/playground/Note';
+import { Mark, Outcome } from '@/components/playground/Outcome';
 import { ScrollRegion } from '@/components/playground/ScrollRegion';
+import { Segmented } from '@/components/playground/Segmented';
 import { Tabs } from '@/components/playground/Tabs';
 import { Wire as KitWire } from '@/components/playground/Wire';
 import { bytesToBase64Url } from '@/lib/playground/bytes';
@@ -249,6 +257,17 @@ function Builder({ uid, serverKey, used, payer, signer, onAnnounce }: BuilderPro
     };
   }, [serverKey, intent, request, withExpires, withHeader, withOpaque, description, payer, signer]);
 
+  const lastR = result.length ? result[result.length - 1] : undefined;
+  useRunReport(
+    lastR && {
+      intent,
+      amount: amountText,
+      failure,
+      challengeId: challenge?.id ?? null,
+      responses: result.map((r) => ({ summary: r.summary, response: r.text })),
+    },
+  );
+
   if (!challenge || !request || !payload) {
     return (
       <section className="mp-panel">
@@ -335,138 +354,162 @@ function Builder({ uid, serverKey, used, payer, signer, onAnnounce }: BuilderPro
 
   function BuilderControls() {
     return (
-      <>
-        <h3>Challenge and credential builder</h3>
-        <div className="mp-row">
-          <fieldset>
-            <legend>Intent</legend>
-            {INTENTS.map((i) => (
-              <label key={i}>
-                <input type="radio" name={`${uid}-intent`} checked={intent === i} onChange={() => setIntent(i)} />
-                <code>{INTENT_LABEL[i]}</code>
-              </label>
-            ))}
-          </fieldset>
-          <label className="mp-field" htmlFor={`${uid}-amt`}>
-            {intent === 'session' ? 'Price per unit (SIMUSD)' : intent === 'subscription' ? 'Amount per period (SIMUSD)' : 'Amount (SIMUSD)'}
-            <input id={`${uid}-amt`} type="text" inputMode="decimal" value={amountText} onChange={(e) => setAmountText(e.target.value)} />
-          </label>
-          <label className="mp-field" htmlFor={`${uid}-desc`}>
-            description (display only, not bound)
-            <input id={`${uid}-desc`} type="text" value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
+      <ControlSet title="Challenge" summary={`${intent}, ${amountText} SIMUSD`} defaultOpen>
+        <Segmented<Intent>
+          showLabel
+          label="Intent"
+          value={intent}
+          options={INTENTS.map((i) => ({ value: i, label: i }))}
+          description={INTENT_LABEL[intent] === intent ? undefined : INTENT_LABEL[intent]}
+          onChange={setIntent}
+        />
+        <label className="mp-field" htmlFor={`${uid}-amt`}>
+          {intent === 'session' ? 'Price per unit (SIMUSD)' : intent === 'subscription' ? 'Amount per period (SIMUSD)' : 'Amount (SIMUSD)'}
+          <input id={`${uid}-amt`} type="text" inputMode="decimal" value={amountText} onChange={(e) => setAmountText(e.target.value)} />
+        </label>
+        <label className="mp-field" htmlFor={`${uid}-desc`}>
+          description (display only, not bound)
+          <input id={`${uid}-desc`} type="text" value={description} onChange={(e) => setDescription(e.target.value)} />
+        </label>
+        <div className="mp-checks">
+          <Check
+            label={
+              <>
+                <Code>expires</Code> (5 minutes)
+              </>
+            }
+            checked={withExpires}
+            onChange={(on) => {
+              setWithExpires(on);
+              if (!on && failure === 'expired') setFailure('none');
+            }}
+          />
+          <Check label={<Code>{'header="Payment-Authorization"'}</Code>} checked={withHeader} onChange={setWithHeader} />
+          <Check label={<Code>opaque</Code>} checked={withOpaque} onChange={setWithOpaque} />
         </div>
-        <div className="mp-row">
-          <label>
-            <input
-              type="checkbox"
-              checked={withExpires}
-              onChange={(e) => {
-                setWithExpires(e.target.checked);
-                if (!e.target.checked && failure === 'expired') setFailure('none');
-              }}
-            />{' '}
-            <code>expires</code> (5 minutes)
-          </label>
-          <label>
-            <input type="checkbox" checked={withHeader} onChange={(e) => setWithHeader(e.target.checked)} /> <code>header=&quot;Payment-Authorization&quot;</code>
-          </label>
-          <label>
-            <input type="checkbox" checked={withOpaque} onChange={(e) => setWithOpaque(e.target.checked)} /> <code>opaque</code>
-          </label>
-        </div>
-        <p className="mp-tag">Spec for this intent: {INTENT_SPEC[intent]}. {PAYLOAD_NOTE[intent]}</p>
-      </>
+        <p className="mp-tag">
+          Spec for this intent: {INTENT_SPEC[intent]}. {PAYLOAD_NOTE[intent]}
+        </p>
+      </ControlSet>
     );
   }
 
   const decodedPaste = paste.trim() ? decodeJson(paste.trim().replace(/^Payment\s+/, '')) : null;
+  const lastStatus = lastR ? /^HTTP\/1\.1 (\d{3})/.exec(lastR.text)?.[1] : undefined;
+  const failureLabel = FAILURES.find(([id]) => id === failure)?.[1] ?? failure;
+
+
+  const outcome = busy ? (
+    <Outcome tone="busy" headline="Sending the credential" />
+  ) : lastR ? (
+    <Outcome
+      tone={lastR.tone}
+      headline={lastR.tone === 'ok' ? 'Paid' : lastR.tone === 'warn' ? 'Denied by policy' : 'Refused'}
+      code={lastStatus}
+      detail={result.map((r) => r.summary).join(' ')}
+      stamp={result.length}
+    />
+  ) : (
+    <Outcome tone="idle" headline="Not sent yet" detail="Build the challenge, pick a failure, then send the credential." />
+  );
 
   return (
     <section className="mp-panel" aria-labelledby={`${uid}-b`}>
-      <span id={`${uid}-b`} className="mp-sr">
+      <h3 id={`${uid}-b`} className="sr-only">
         Challenge and credential builder
-      </span>
-      {BuilderControls()}
-      {amountError && <p className="mp-out mp-out--fail">{amountError}</p>}
-      <Wire
-        label="1. Request"
-        value={`GET ${FIXTURE_PATH} HTTP/1.1\nHost: ${FIXTURE_HOST}\nAccept-Payment: ${accept}`}
+      </h3>
+      <Bench
+        controlsLabel="Challenge, failure injection and send"
+        run={{ label: busy ? 'Sending' : 'Send', onClick: () => void send(), disabled: busy }}
+        status={lastR ? { tone: lastR.tone, text: lastR.tone === 'ok' ? 'Paid' : lastR.tone === 'warn' ? 'Denied by policy' : 'Refused' } : null}
+        controls={
+          <>
+            {BuilderControls()}
+            <ControlSet title="Failure injection" summary={failureLabel}>
+              <ChoiceCards<Failure>
+                label="Failure to inject"
+                value={failure}
+                options={FAILURES.map(([id, label]) => {
+                  const needsExpires = id === 'expired' && !withExpires;
+                  return { value: id, title: label, detail: needsExpires ? 'Tick expires first.' : undefined, disabled: needsExpires, icon: faultIcon(id) };
+                })}
+                onChange={setFailure}
+              />
+            </ControlSet>
+            <button type="button" className="btn btn--primary mp-go" onClick={() => void send()} disabled={busy}>
+              {busy ? 'Sending' : 'Send credential'}
+            </button>
+            {fresh && (
+              <div className="mp-fresh">
+                <p className="mp-tag">
+                  The fresh challenge has a new id: <Code blob>{fresh.id}</Code>. Each id is single use.
+                </p>
+                <button type="button" className="btn btn--sm" onClick={adoptFresh} disabled={busy}>
+                  Use the fresh challenge
+                </button>
+              </div>
+            )}
+          </>
+        }
+        outcome={outcome}
+        result={
+          <>
+            {amountError && <p className="mp-out mp-out--fail">{amountError}</p>}
+            {result.map((r, i) => (
+              <div key={i} className={`mp-out mp-out--${r.tone}`}>
+                <p>
+                  <strong>{r.summary}</strong> <span className="mp-tag">{ILLUSTRATIVE}</span>
+                </p>
+                <pre tabIndex={SCROLL_TAB} aria-label={`Response ${i + 1}`}>
+                  {r.text}
+                </pre>
+                {r.tone === 'ok' && (
+                  <pre tabIndex={SCROLL_TAB} aria-label={`Decoded receipt ${i + 1}`}>
+                    {decodedReceipt(r.text)}
+                  </pre>
+                )}
+                {r.simplification && <Note kind="simplification">{r.simplification}</Note>}
+              </div>
+            ))}
+            <Wire label="1. Request" value={`GET ${FIXTURE_PATH} HTTP/1.1\nHost: ${FIXTURE_HOST}\nAccept-Payment: ${accept}`} />
+            <Wire
+              label="2. 402 response"
+              value={`HTTP/1.1 402 Payment Required\nCache-Control: no-store\nWWW-Authenticate: ${serializeChallenge(challenge)}\nContent-Type: application/problem+json\n\n${JSON.stringify(problem('payment-required', 'This resource requires payment.'), null, 2)}`}
+              decoded={`request (JCS, then base64url):\n${JSON.stringify(request, null, 2)}${challenge.opaque ? `\n\nopaque:\n${JSON.stringify({ pi: 'pi_sim_0001' })}` : ''}`}
+            />
+            <div className="mp-binding">
+              <p>
+                <strong>Challenge id binding</strong> (HMAC-SHA256 with a server key made in this tab)
+              </p>
+              <pre tabIndex={SCROLL_TAB} aria-label="Challenge id binding">{`input = "${bindingInput(challenge)}"\nid    = base64url(HMAC-SHA256(server_secret, input)) = ${challenge.id}`}</pre>
+              {challenge.header && (
+                <Note kind="quirk">
+                  The header slot sits before opaque, as in the repository text after mpp-specs PR 362 (2026-09-21) and in mppx. The posted draft-httpauth-payment-01 (2026-09-09) appends it after opaque, so the two layouts give
+                  different ids for this challenge.
+                </Note>
+              )}
+            </div>
+            <Wire
+              label={`3. Retry with the credential in ${field}`}
+              value={`GET ${FIXTURE_PATH} HTTP/1.1\nHost: ${FIXTURE_HOST}\n${field === PAYMENT_AUTHORIZATION ? 'Authorization: Bearer sim-token\n' : ''}${field}: ${credValue}`}
+              decoded={JSON.stringify(credential, null, 2)}
+            />
+            <Note kind="simplification">the payment proof is not checked on a chain; the failure menu decides it. Each sent credential consumes its id, so press Send again to see a replay rejected.</Note>
+            <label className="mp-field" htmlFor={`${uid}-paste`}>
+              Decode any base64url value (request, opaque, credential or receipt)
+              <textarea id={`${uid}-paste`} rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} />
+            </label>
+            {decodedPaste &&
+              (decodedPaste.ok ? (
+                <pre tabIndex={SCROLL_TAB} aria-label="Decoded value">
+                  {decodedPaste.json}
+                </pre>
+              ) : (
+                <p className="mp-out mp-out--fail">{decodedPaste.error}</p>
+              ))}
+          </>
+        }
       />
-      <Wire
-        label="2. 402 response"
-        value={`HTTP/1.1 402 Payment Required\nCache-Control: no-store\nWWW-Authenticate: ${serializeChallenge(challenge)}\nContent-Type: application/problem+json\n\n${JSON.stringify(problem('payment-required', 'This resource requires payment.'), null, 2)}`}
-        decoded={`request (JCS, then base64url):\n${JSON.stringify(request, null, 2)}${challenge.opaque ? `\n\nopaque:\n${JSON.stringify({ pi: 'pi_sim_0001' })}` : ''}`}
-      />
-      <div>
-        <p>
-          <strong>Challenge id binding</strong> (HMAC-SHA256 with a server key made in this tab)
-        </p>
-        <pre tabIndex={SCROLL_TAB} aria-label="Challenge id binding">{`input = "${bindingInput(challenge)}"\nid    = base64url(HMAC-SHA256(server_secret, input)) = ${challenge.id}`}</pre>
-        {challenge.header && (
-          <Note kind="quirk">
-            The header slot sits before opaque, as in the repository text after mpp-specs PR 362 (2026-09-21) and in mppx. The posted draft-httpauth-payment-01 (2026-09-09) appends it after
-            opaque, so the two layouts give different ids for this challenge.
-          </Note>
-        )}
-      </div>
-      <Wire label={`3. Retry with the credential in ${field}`} value={`GET ${FIXTURE_PATH} HTTP/1.1\nHost: ${FIXTURE_HOST}\n${field === PAYMENT_AUTHORIZATION ? 'Authorization: Bearer sim-token\n' : ''}${field}: ${credValue}`} decoded={JSON.stringify(credential, null, 2)} />
-      <div className="mp-row">
-        <label className="mp-field" htmlFor={`${uid}-fail`}>
-          Failure to inject
-          <select id={`${uid}-fail`} value={failure} onChange={(e) => setFailure(e.target.value as Failure)}>
-            {FAILURES.map(([id, label]) => {
-              const needsExpires = id === 'expired' && !withExpires;
-              return (
-                <option key={id} value={id} disabled={needsExpires}>
-                  {label}
-                  {needsExpires ? ' (tick expires first)' : ''}
-                </option>
-              );
-            })}
-          </select>
-        </label>
-        <button type="button" className="btn" onClick={() => void send()} disabled={busy}>
-          {busy ? 'Sending' : 'Send credential'}
-        </button>
-      </div>
-      {result.map((r, i) => (
-        <div key={i} className={`mp-out mp-out--${r.tone}`}>
-          <p>
-            <strong>{r.summary}</strong> <span className="mp-tag">{ILLUSTRATIVE}</span>
-          </p>
-          <pre tabIndex={SCROLL_TAB} aria-label={`Response ${i + 1}`}>
-            {r.text}
-          </pre>
-          {r.tone === 'ok' && (
-            <pre tabIndex={SCROLL_TAB} aria-label={`Decoded receipt ${i + 1}`}>
-              {decodedReceipt(r.text)}
-            </pre>
-          )}
-          {r.simplification && <Note kind="simplification">{r.simplification}</Note>}
-        </div>
-      ))}
-      {fresh && (
-        <div className="mp-row">
-          <p className="mp-tag">The fresh challenge has a new id: {fresh.id}. Each id is single use.</p>
-          <button type="button" className="btn" onClick={adoptFresh} disabled={busy}>
-            Use the fresh challenge
-          </button>
-        </div>
-      )}
-      <Note kind="simplification">the payment proof is not checked on a chain; the failure menu decides it. Each sent credential consumes its id, so press Send again to see a replay rejected.</Note>
-      <label className="mp-field" htmlFor={`${uid}-paste`}>
-        Decode any base64url value (request, opaque, credential or receipt)
-        <textarea id={`${uid}-paste`} rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} />
-      </label>
-      {decodedPaste &&
-        (decodedPaste.ok ? (
-          <pre tabIndex={SCROLL_TAB} aria-label="Decoded value">
-            {decodedPaste.json}
-          </pre>
-        ) : (
-          <p className="mp-out mp-out--fail">{decodedPaste.error}</p>
-        ))}
     </section>
   );
 }
@@ -551,143 +594,154 @@ function SessionMeter({ uid, signer, onAnnounce }: { uid: string; signer: Vouche
   const left = graceRemaining(ch);
   const receipt = ch.channelId && ch.phase !== 'idle' ? sessionReceipt(ch, 'sim-challenge-id', new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')) : null;
 
+  const outcome = last ? (
+    <Outcome tone={last.ok ? 'ok' : 'fail'} headline={last.ok ? 'Accepted' : 'Rejected'} code={String(last.status)} detail={last.message} />
+  ) : (
+    <Outcome tone="idle" headline="No channel yet" detail="Open a channel to start." />
+  );
+
   return (
     <section className="mp-panel" aria-labelledby={`${uid}-s`}>
       <h3 id={`${uid}-s`}>Session meter (Tempo method, {SESSION_SPEC})</h3>
       <p className="mp-tag">
-        Session is defined by each payment method, not by a standardized intent. This follows Tempo session protocol v1: EIP-712 domain
-        &quot;Tempo Stream Channel&quot;, type Voucher(bytes32 channelId, uint128 cumulativeAmount), chain id 402402.
+        Session is defined by each payment method, not by a standardized intent. This follows Tempo session protocol v1: EIP-712 domain &quot;Tempo Stream Channel&quot;, type Voucher(bytes32 channelId, uint128 cumulativeAmount), chain id
+        402402.
       </p>
-      <div className="mp-row">
-        <label className="mp-field" htmlFor={`${uid}-price`}>
-          Price per unit (SIMUSD)
-          <input id={`${uid}-price`} type="text" value={priceText} onChange={(e) => setPriceText(e.target.value)} disabled={ch.phase !== 'idle'} />
-        </label>
-        <label className="mp-field" htmlFor={`${uid}-dep`}>
-          Deposit (SIMUSD)
-          <input id={`${uid}-dep`} type="text" value={depositText} onChange={(e) => setDepositText(e.target.value)} disabled={ch.phase !== 'idle'} />
-        </label>
-        <label className="mp-field" htmlFor={`${uid}-delta`}>
-          minVoucherDelta (SIMUSD)
-          <input id={`${uid}-delta`} type="text" value={deltaText} onChange={(e) => setDeltaText(e.target.value)} disabled={ch.phase !== 'idle'} />
-        </label>
-        <button type="button" className="btn" onClick={open} disabled={!parsed || ch.phase === 'open' || ch.phase === 'close-requested'}>
-          {ch.phase === 'closed' ? 'Open a new channel' : 'Open channel (action open)'}
-        </button>
-      </div>
-      {err && <p className="mp-out mp-out--fail">{err}</p>}
-      <div className="mp-meter" aria-label="Channel balances">
-        <div className="mp-bar" aria-hidden="true">
-          <span style={{ width: `${pct(ch.acceptedCumulative)}%` }} />
-          <span style={{ width: `${pct(ch.spent)}%` }} />
-        </div>
-        <p>
-          Phase: <strong>{ch.phase}</strong>. Deposit {formatUnits(ch.deposit)}, vouchers signed up to (acceptedCumulative) {formatUnits(ch.acceptedCumulative)}, spent{' '}
-          {formatUnits(ch.spent)} for {ch.units} units, settled on-chain {formatUnits(ch.settledOnChain)}. Simulated clock: {ch.clock} s.
-        </p>
-        <p>
-          Authorized but not yet served: <strong>{formatUnits(exp.unserved)}</strong>. Worst-case loss: <strong>{formatUnits(exp.worstCase)}</strong> (the deposit,
-          because no voucher can exceed it and the escrow pays any signed voucher).
-        </p>
-        {ch.phase === 'closed' && (
-          <p>
-            Final: payee received {formatUnits(ch.paidToPayee)}, payer got back {formatUnits(ch.refundedToPayer)}.
-          </p>
-        )}
-      </div>
-      <div className="mp-row">
-        <label className="mp-field" htmlFor={`${uid}-vu`}>
-          Voucher covers this many more units
-          <input id={`${uid}-vu`} type="text" inputMode="numeric" value={voucherUnits} onChange={(e) => setVoucherUnits(e.target.value)} />
-        </label>
-        <button type="button" className="btn" onClick={() => void voucher('next')} disabled={ch.phase === 'idle' || busy}>
-          Sign voucher (action voucher)
-        </button>
-        <label className="mp-field" htmlFor={`${uid}-units`}>
-          Units to consume
-          <input id={`${uid}-units`} type="text" inputMode="numeric" value={units} onChange={(e) => setUnits(e.target.value)} />
-        </label>
-        <button type="button" className="btn" onClick={() => apply(consume(ch, Math.max(0, Number.parseInt(units, 10) || 0)))} disabled={ch.phase === 'idle' || busy}>
-          Consume
-        </button>
-        <button type="button" className="btn" onClick={() => parsed && apply(topUp(ch, parsed.deposit))} disabled={ch.phase === 'idle' || busy}>
-          Top up by the deposit amount (action topUp)
-        </button>
-        <button type="button" className="btn" onClick={() => apply(settle(ch))} disabled={ch.phase === 'idle' || busy}>
-          Server settles
-        </button>
-      </div>
-      <div className="mp-row">
-        <button type="button" className="btn" onClick={() => void closeCoop()} disabled={ch.phase !== 'open' || busy}>
-          Cooperative close (action close)
-        </button>
-        <button type="button" className="btn" onClick={() => apply(requestClose(ch))} disabled={ch.phase !== 'open' || busy}>
-          Forced close: requestClose()
-        </button>
-        <button type="button" className="btn" onClick={() => setCh(advanceClock(ch, 300))} disabled={ch.phase === 'idle' || ch.phase === 'closed' || busy}>
-          Advance clock 5 minutes
-        </button>
-        <button type="button" className="btn" onClick={() => apply(withdraw(ch))} disabled={ch.phase !== 'close-requested' || busy}>
-          withdraw()
-        </button>
-      </div>
-      {ch.phase === 'close-requested' && (
-        <p className="mp-out mp-out--warn">
-          Grace period: {left} s left of {GRACE_PERIOD_SECONDS} s (at least 15 minutes in the spec; clients should wait {RECOMMENDED_WAIT_SECONDS / 60} minutes). The server
-          can still settle; new vouchers are rejected.
-        </p>
-      )}
-      <fieldset>
-        <legend>Failure injection</legend>
-        <div className="mp-row">
-          <button type="button" className="btn" onClick={() => void voucher('lower')} disabled={ch.phase === 'idle' || busy}>
-            Voucher lower than accepted
-          </button>
-          <button type="button" className="btn" onClick={() => void voucher('wrong-key')} disabled={ch.phase === 'idle' || busy}>
-            Voucher from another key
-          </button>
-          <button type="button" className="btn" onClick={() => void voucher('over-deposit')} disabled={ch.phase === 'idle' || busy}>
-            Voucher above the deposit
-          </button>
-        </div>
-      </fieldset>
-      {last && (
-        <div className={`mp-out mp-out--${last.ok ? 'ok' : 'fail'}`}>
-          <p>
-            <strong>{last.ok ? `${last.status} OK` : `Rejected with status ${last.status}`}</strong>: {last.message}
-          </p>
-          {last.problemType && (
-            <pre tabIndex={SCROLL_TAB} aria-label="Problem details">
-              {JSON.stringify(
-                {
-                  type: last.problemType,
-                  status: last.status,
-                  detail: last.message,
-                  ...(ch.channelId ? { channelId: ch.channelId } : {}),
-                  ...(last.requiredTopUp !== undefined ? { requiredTopUp: last.requiredTopUp.toString() } : {}),
-                },
-                null,
-                2,
+      <Bench
+        controlsLabel="Channel, vouchers and close"
+        run={ch.phase === 'idle' || ch.phase === 'closed' ? { label: 'Open channel', onClick: open, disabled: !parsed } : { label: 'Sign voucher', onClick: () => void voucher('next'), disabled: busy || ch.phase !== 'open' }}
+        status={last ? { tone: last.ok ? 'ok' : 'fail', text: last.ok ? 'Accepted' : 'Rejected' } : null}
+        controls={
+          <>
+            <ControlSet title="Channel" summary={`${ch.phase}, deposit ${formatUnits(ch.deposit)}`} defaultOpen>
+              <label className="mp-field" htmlFor={`${uid}-price`}>
+                Price per unit (SIMUSD)
+                <input id={`${uid}-price`} type="text" value={priceText} onChange={(e) => setPriceText(e.target.value)} disabled={ch.phase !== 'idle'} />
+              </label>
+              <label className="mp-field" htmlFor={`${uid}-dep`}>
+                Deposit (SIMUSD)
+                <input id={`${uid}-dep`} type="text" value={depositText} onChange={(e) => setDepositText(e.target.value)} disabled={ch.phase !== 'idle'} />
+              </label>
+              <label className="mp-field" htmlFor={`${uid}-delta`}>
+                minVoucherDelta (SIMUSD)
+                <input id={`${uid}-delta`} type="text" value={deltaText} onChange={(e) => setDeltaText(e.target.value)} disabled={ch.phase !== 'idle'} />
+              </label>
+              <button type="button" className="btn btn--primary" onClick={open} disabled={!parsed || ch.phase === 'open' || ch.phase === 'close-requested'}>
+                {ch.phase === 'closed' ? 'Open a new channel' : 'Open channel (action open)'}
+              </button>
+              {err && <p className="mp-out mp-out--fail">{err}</p>}
+            </ControlSet>
+            <ControlSet title="Vouchers and usage" summary={`${ch.units} units served`}>
+              <label className="mp-field" htmlFor={`${uid}-vu`}>
+                Voucher covers this many more units
+                <input id={`${uid}-vu`} type="text" inputMode="numeric" value={voucherUnits} onChange={(e) => setVoucherUnits(e.target.value)} />
+              </label>
+              <button type="button" className="btn" onClick={() => void voucher('next')} disabled={ch.phase === 'idle' || busy}>
+                Sign voucher (action voucher)
+              </button>
+              <label className="mp-field" htmlFor={`${uid}-units`}>
+                Units to consume
+                <input id={`${uid}-units`} type="text" inputMode="numeric" value={units} onChange={(e) => setUnits(e.target.value)} />
+              </label>
+              <div className="mp-ops">
+                <button type="button" className="btn" onClick={() => apply(consume(ch, Math.max(0, Number.parseInt(units, 10) || 0)))} disabled={ch.phase === 'idle' || busy}>
+                  Consume
+                </button>
+                <button type="button" className="btn" onClick={() => parsed && apply(topUp(ch, parsed.deposit))} disabled={ch.phase === 'idle' || busy}>
+                  Top up by the deposit amount (action topUp)
+                </button>
+                <button type="button" className="btn" onClick={() => apply(settle(ch))} disabled={ch.phase === 'idle' || busy}>
+                  Server settles
+                </button>
+              </div>
+            </ControlSet>
+            <ControlSet title="Close" summary={ch.phase === 'close-requested' ? `${left} s of grace left` : ch.phase}>
+              <div className="mp-ops">
+                <button type="button" className="btn" onClick={() => void closeCoop()} disabled={ch.phase !== 'open' || busy}>
+                  Cooperative close (action close)
+                </button>
+                <button type="button" className="btn" onClick={() => apply(requestClose(ch))} disabled={ch.phase !== 'open' || busy}>
+                  Forced close: requestClose()
+                </button>
+                <button type="button" className="btn" onClick={() => setCh(advanceClock(ch, 300))} disabled={ch.phase === 'idle' || ch.phase === 'closed' || busy}>
+                  Advance clock 5 minutes
+                </button>
+                <button type="button" className="btn" onClick={() => apply(withdraw(ch))} disabled={ch.phase !== 'close-requested' || busy}>
+                  withdraw()
+                </button>
+              </div>
+            </ControlSet>
+            <ControlSet title="Failure injection" summary="Three bad vouchers">
+              <div className="mp-ops">
+                <button type="button" className="btn" onClick={() => void voucher('lower')} disabled={ch.phase === 'idle' || busy}>
+                  Voucher lower than accepted
+                </button>
+                <button type="button" className="btn" onClick={() => void voucher('wrong-key')} disabled={ch.phase === 'idle' || busy}>
+                  Voucher from another key
+                </button>
+                <button type="button" className="btn" onClick={() => void voucher('over-deposit')} disabled={ch.phase === 'idle' || busy}>
+                  Voucher above the deposit
+                </button>
+              </div>
+            </ControlSet>
+          </>
+        }
+        outcome={outcome}
+        result={
+          <>
+            <div className="mp-meter" aria-label="Channel balances">
+              <div className="mp-bar" aria-hidden="true">
+                <span style={{ width: `${pct(ch.acceptedCumulative)}%` }} />
+                <span style={{ width: `${pct(ch.spent)}%` }} />
+              </div>
+              <p>
+                Phase: <strong>{ch.phase}</strong>. Deposit {formatUnits(ch.deposit)}, vouchers signed up to (acceptedCumulative) {formatUnits(ch.acceptedCumulative)}, spent {formatUnits(ch.spent)} for {ch.units} units, settled on-chain{' '}
+                {formatUnits(ch.settledOnChain)}. Simulated clock: {ch.clock} s.
+              </p>
+              <p>
+                Authorized but not yet served: <strong>{formatUnits(exp.unserved)}</strong>. Worst-case loss: <strong>{formatUnits(exp.worstCase)}</strong> (the deposit, because no voucher can exceed it and the escrow pays any signed voucher).
+              </p>
+              {ch.phase === 'closed' && (
+                <p>
+                  Final: payee received {formatUnits(ch.paidToPayee)}, payer got back {formatUnits(ch.refundedToPayer)}.
+                </p>
               )}
-            </pre>
-          )}
-          {last.simplification && <Note kind="simplification">{last.simplification}</Note>}
-        </div>
-      )}
-      {lastVoucher && (
-        <>
-          <Wire
-            label={`Last voucher payload (action ${lastVoucher.action})`}
-            value={JSON.stringify(voucherPayload(lastVoucher.action, lastVoucher.v), null, 2)}
-            decoded={`EIP-712 typed data that was signed:\n${JSON.stringify(voucherTypedData(lastVoucher.v.channelId, lastVoucher.v.cumulativeAmount), (_k, x: unknown) => (typeof x === 'bigint' ? x.toString() : x), 2)}`}
-          />
-        </>
-      )}
-      {receipt && <Wire label="Payment-Receipt for the current state" value={`Payment-Receipt: ${serializeReceipt(receipt)}`} decoded={JSON.stringify(receipt, null, 2)} />}
-      <Note kind="simplification">
-        the open and top-up transactions, settlement and the channel id derivation are in-memory stand-ins; the clock is simulated; cooperative close captures
-        max(spent, settledOnChain) as in v2 accounting.
-      </Note>
+            </div>
+            {ch.phase === 'close-requested' && (
+              <p className="mp-out mp-out--warn">
+                Grace period: {left} s left of {GRACE_PERIOD_SECONDS} s (at least 15 minutes in the spec; clients should wait {RECOMMENDED_WAIT_SECONDS / 60} minutes). The server can still settle; new vouchers are rejected.
+              </p>
+            )}
+            {last?.problemType && (
+              <pre tabIndex={SCROLL_TAB} aria-label="Problem details">
+                {JSON.stringify(
+                  {
+                    type: last.problemType,
+                    status: last.status,
+                    detail: last.message,
+                    ...(ch.channelId ? { channelId: ch.channelId } : {}),
+                    ...(last.requiredTopUp !== undefined ? { requiredTopUp: last.requiredTopUp.toString() } : {}),
+                  },
+                  null,
+                  2,
+                )}
+              </pre>
+            )}
+            {last?.simplification && <Note kind="simplification">{last.simplification}</Note>}
+            {lastVoucher && (
+              <Wire
+                label={`Last voucher payload (action ${lastVoucher.action})`}
+                value={JSON.stringify(voucherPayload(lastVoucher.action, lastVoucher.v), null, 2)}
+                decoded={`EIP-712 typed data that was signed:\n${JSON.stringify(voucherTypedData(lastVoucher.v.channelId, lastVoucher.v.cumulativeAmount), (_k, x: unknown) => (typeof x === 'bigint' ? x.toString() : x), 2)}`}
+              />
+            )}
+            {receipt && <Wire label="Payment-Receipt for the current state" value={`Payment-Receipt: ${serializeReceipt(receipt)}`} decoded={JSON.stringify(receipt, null, 2)} />}
+            <Note kind="simplification">
+              the open and top-up transactions, settlement and the channel id derivation are in-memory stand-ins; the clock is simulated; cooperative close captures max(spent, settledOnChain) as in v2 accounting.
+            </Note>
+          </>
+        }
+      />
     </section>
   );
 }
@@ -701,54 +755,61 @@ function Methods({ uid }: { uid: string }) {
     <section className="mp-panel" aria-labelledby={`${uid}-m`}>
       <h3 id={`${uid}-m`}>Methods and the intents they define</h3>
       <p className="mp-tag">The 11 method ids with a spec file in the MPP spec repository. A method id is lowercase ASCII letters only.</p>
-      <label className="mp-field" htmlFor={`${uid}-msel`}>
-        Method
-        <select id={`${uid}-msel`} value={method} onChange={(e) => setMethod(e.target.value)}>
-          {METHODS.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.id}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p>
-        <code>{info.id}</code>: {info.rail}. Intents: {info.intents.join(', ')}. Spec files: {info.files.join(', ')}.
-      </p>
-      <Wire
-        label="Accept-Payment for this method"
-        value={`Accept-Payment: ${serializeAcceptPayment(info.intents.map((i) => ({ method: info.id, intent: i })))}`}
-      />
-      <ScrollRegion label="Methods and intents table">
-        <table>
-          <caption className="mp-sr">Which methods define which intents</caption>
-          <thead>
-            <tr>
-              <th scope="col">Method id</th>
-              {INTENTS.map((i) => (
-                <th key={i} scope="col">
-                  {i}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {METHODS.map((m) => (
-              <tr key={m.id} aria-current={m.id === method ? 'true' : undefined}>
-                <th scope="row">
-                  <code>{m.id}</code>
-                </th>
-                {INTENTS.map((i) => (
-                  <td key={i}>{m.intents.includes(i) ? 'Yes' : 'No'}</td>
+      <Bench
+        controlsLabel="Method"
+        controls={
+          <ControlSet title="Method" summary={method} defaultOpen>
+            <label className="mp-field" htmlFor={`${uid}-msel`}>
+              Method
+              <select id={`${uid}-msel`} value={method} onChange={(e) => setMethod(e.target.value)}>
+                {METHODS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.id}
+                  </option>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollRegion>
-      <p>
-        Session is defined by {methodsFor('session').length} methods ({methodsFor('session').join(', ')}), each in its own document. Subscription:{' '}
-        {methodsFor('subscription').join(', ')}.
-      </p>
+              </select>
+            </label>
+            <p>
+              <Code>{info.id}</Code>: {info.rail}. Intents: {info.intents.join(', ')}. Spec files: {info.files.join(', ')}.
+            </p>
+          </ControlSet>
+        }
+        result={
+          <>
+            <Wire label="Accept-Payment for this method" value={`Accept-Payment: ${serializeAcceptPayment(info.intents.map((i) => ({ method: info.id, intent: i })))}`} />
+            <ScrollRegion label="Methods and intents table">
+              <table>
+                <caption className="mp-sr">Which methods define which intents</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Method id</th>
+                    {INTENTS.map((i) => (
+                      <th key={i} scope="col">
+                        {i}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {METHODS.map((m) => (
+                    <tr key={m.id} aria-current={m.id === method ? 'true' : undefined}>
+                      <th scope="row">
+                        <Code>{m.id}</Code>
+                      </th>
+                      {INTENTS.map((i) => (
+                        <td key={i}>{m.intents.includes(i) ? <Mark tone="ok">Yes</Mark> : <span className="mp-no">No</span>}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollRegion>
+            <p>
+              Session is defined by {methodsFor('session').length} methods ({methodsFor('session').join(', ')}), each in its own document. Subscription: {methodsFor('subscription').join(', ')}.
+            </p>
+          </>
+        }
+      />
     </section>
   );
 }
@@ -775,7 +836,7 @@ function Translator({ uid, serverKey, payer, onAnnounce }: { uid: string; server
     t && (
       <div className={`mp-out mp-out--${t.ok ? 'ok' : 'fail'}`}>
         <p>
-          <strong>{title}</strong>
+          <Mark tone={t.ok ? 'ok' : 'fail'}>{t.ok ? 'Translated' : 'Failed'}</Mark> <strong>{title}</strong>
         </p>
         {t.ok && t.header ? <Wire label={t.header[0]} value={`${t.header[0]}: ${t.header[1]}`} decoded={JSON.stringify(t.decoded, null, 2)} /> : <p>{t.error}</p>}
         <ul>
@@ -785,51 +846,65 @@ function Translator({ uid, serverKey, payer, onAnnounce }: { uid: string; server
         </ul>
       </div>
     );
+  const okCount = out ? [out.a.ok, Boolean(out.b?.ok), out.c.ok].filter(Boolean).length : 0;
 
   return (
     <section className="mp-panel" aria-labelledby={`${uid}-t`}>
       <h3 id={`${uid}-t`}>x402 to MPP header translator</h3>
       <p className="mp-tag">
-        Mapping from MPP&apos;s comparison page: PAYMENT-REQUIRED to WWW-Authenticate: Payment, PAYMENT-SIGNATURE to Authorization: Payment, PAYMENT-RESPONSE to
-        Payment-Receipt, x402 exact to the charge intent (method evm). The samples use the x402 playground fixtures. x402 uses standard base64; MPP uses base64url
-        without padding.
+        Mapping from MPP&apos;s comparison page: PAYMENT-REQUIRED to WWW-Authenticate: Payment, PAYMENT-SIGNATURE to Authorization: Payment, PAYMENT-RESPONSE to Payment-Receipt, x402 exact to the charge intent (method evm). The samples use the
+        x402 playground fixtures. x402 uses standard base64; MPP uses base64url without padding.
       </p>
-      <label className="mp-field" htmlFor={`${uid}-x1`}>
-        PAYMENT-REQUIRED (x402 V2)
-        <textarea id={`${uid}-x1`} rows={3} value={req} onChange={(e) => setReq(e.target.value)} />
-      </label>
-      <label className="mp-field" htmlFor={`${uid}-x2`}>
-        PAYMENT-SIGNATURE
-        <textarea id={`${uid}-x2`} rows={3} value={sig} onChange={(e) => setSig(e.target.value)} />
-      </label>
-      <label className="mp-field" htmlFor={`${uid}-x3`}>
-        PAYMENT-RESPONSE
-        <textarea id={`${uid}-x3`} rows={2} value={resp} onChange={(e) => setResp(e.target.value)} />
-      </label>
-      <div className="mp-row">
-        <button type="button" className="btn" onClick={() => void run()}>
-          Translate
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setReq(sample.required);
-            setSig(sample.signature);
-            setResp(sample.response);
-          }}
-        >
-          Restore samples
-        </button>
-      </div>
-      {out && (
-        <>
-          {block('PAYMENT-REQUIRED to WWW-Authenticate: Payment', out.a)}
-          {block('PAYMENT-SIGNATURE to Authorization: Payment', out.b ?? { ok: false, notes: [], error: 'Needs a translated challenge first.' })}
-          {block('PAYMENT-RESPONSE to Payment-Receipt', out.c)}
-        </>
-      )}
-      <Note kind="simplification">the sample x402 signature is a placeholder, and one accepts[] entry is translated. A real dual-protocol server, such as one built with mppx, issues both challenges itself.</Note>
+      <Bench
+        controlsLabel="x402 headers"
+        run={{ label: 'Translate', onClick: () => void run() }}
+        status={out ? { tone: okCount === 3 ? 'ok' : 'fail', text: `${okCount} of 3 translated` } : null}
+        controls={
+          <ControlSet title="x402 headers" summary="PAYMENT-REQUIRED, SIGNATURE, RESPONSE" defaultOpen>
+            <label className="mp-field" htmlFor={`${uid}-x1`}>
+              PAYMENT-REQUIRED (x402 V2)
+              <textarea id={`${uid}-x1`} rows={3} value={req} onChange={(e) => setReq(e.target.value)} />
+            </label>
+            <label className="mp-field" htmlFor={`${uid}-x2`}>
+              PAYMENT-SIGNATURE
+              <textarea id={`${uid}-x2`} rows={3} value={sig} onChange={(e) => setSig(e.target.value)} />
+            </label>
+            <label className="mp-field" htmlFor={`${uid}-x3`}>
+              PAYMENT-RESPONSE
+              <textarea id={`${uid}-x3`} rows={2} value={resp} onChange={(e) => setResp(e.target.value)} />
+            </label>
+            <div className="mp-ops">
+              <button type="button" className="btn btn--primary" onClick={() => void run()}>
+                Translate
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setReq(sample.required);
+                  setSig(sample.signature);
+                  setResp(sample.response);
+                }}
+              >
+                Restore samples
+              </button>
+            </div>
+          </ControlSet>
+        }
+        outcome={out ? <Outcome tone={okCount === 3 ? 'ok' : 'fail'} headline={`${okCount} of 3 translated`} detail="Challenge, credential and receipt." /> : <Outcome tone="idle" headline="Not translated yet" />}
+        result={
+          <>
+            {out && (
+              <>
+                {block('PAYMENT-REQUIRED to WWW-Authenticate: Payment', out.a)}
+                {block('PAYMENT-SIGNATURE to Authorization: Payment', out.b ?? { ok: false, notes: [], error: 'Needs a translated challenge first.' })}
+                {block('PAYMENT-RESPONSE to Payment-Receipt', out.c)}
+              </>
+            )}
+            <Note kind="simplification">the sample x402 signature is a placeholder, and one accepts[] entry is translated. A real dual-protocol server, such as one built with mppx, issues both challenges itself.</Note>
+          </>
+        }
+      />
     </section>
   );
 }

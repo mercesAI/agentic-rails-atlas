@@ -1,6 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import './playground.css';
+import { Bench, ControlSet } from '@/components/playground/Bench';
 import { Check } from '@/components/playground/Check';
+import { ChoiceCards } from '@/components/playground/ChoiceCards';
+import { Code, Prose } from '@/components/playground/Code';
+import { useRunReport } from '@/components/playground/frame';
+import { faultIcon } from '@/components/playground/icons';
+import { Mark, Outcome } from '@/components/playground/Outcome';
 import { ScrollRegion } from '@/components/playground/ScrollRegion';
 import { Note } from '@/components/playground/Note';
 import { NumberField } from '@/components/playground/NumberField';
@@ -49,11 +55,7 @@ function ExampleLabel({ version }: { version: Version }) {
 }
 
 function Res({ ok, okText = 'Pass', failText = 'Fail' }: { ok: boolean; okText?: string; failText?: string }) {
-  return (
-    <span className="ap2pg__res" data-ok={String(ok)}>
-      {ok ? okText : failText}
-    </span>
-  );
+  return <Mark tone={ok ? 'ok' : 'fail'}>{ok ? okText : failText}</Mark>;
 }
 
 function TextField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -75,7 +77,7 @@ function ConstraintTable({ results, caption }: { results: ConstraintResult[]; ca
   return (
     <ScrollRegion label={caption}>
       <table>
-        <caption className="ap2pg__note" style={{ textAlign: 'left' }}>
+        <caption className="ap2pg__note">
           {caption}
         </caption>
         <thead>
@@ -89,7 +91,7 @@ function ConstraintTable({ results, caption }: { results: ConstraintResult[]; ca
           {results.map((r, i) => (
             <tr key={`${r.type}-${i}`}>
               <td>
-                <code>{r.type}</code>
+                <Code>{r.type}</Code>
                 {!r.known && <div className="ap2pg__note">Unrecognized</div>}
               </td>
               <td>
@@ -117,7 +119,7 @@ function VerifierCard({ result }: { result: VerifyResult }) {
   return (
     <div className="ap2pg__section">
       <h4>
-        {ROLE_NAME[result.role]}: {result.error ? <code>{result.error}</code> : 'accepted'}
+        {ROLE_NAME[result.role]}: {result.error ? <Code>{result.error}</Code> : 'accepted'}
       </h4>
       <ScrollRegion label={`${ROLE_NAME[result.role]} checks table`}>
         <table>
@@ -135,15 +137,17 @@ function VerifierCard({ result }: { result: VerifyResult }) {
               <tr key={c.id}>
                 <td>{c.label}</td>
                 <td>
-                  <code>{c.binding}</code>
+                  <Code>{c.binding}</Code>
                 </td>
                 <td>
                   <Res ok={c.ok} />
                 </td>
                 <td>
-                  <code>{c.code}</code>
+                  <Code>{c.code}</Code>
                 </td>
-                <td style={{ wordBreak: 'break-all' }}>{c.detail}</td>
+                <td className="ap2pg__detail">
+                  <Prose>{c.detail}</Prose>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -152,7 +156,7 @@ function VerifierCard({ result }: { result: VerifyResult }) {
       <ConstraintTable results={result.constraints} caption={`Constraints evaluated by the ${ROLE_NAME[result.role]}`} />
       {result.deferred.map((d) => (
         <Note kind="quirk" key={d.type}>
-          <code>{d.type}</code> deferred: {d.reason}
+          <Code>{d.type}</Code> deferred: {d.reason}
         </Note>
       ))}
     </div>
@@ -171,7 +175,7 @@ function CartEditor({ merchantId, lines, onMerchant, onLines }: { merchantId: st
       <Select label="Merchant" value={merchantId} options={MERCHANTS.map((m) => ({ value: m.id, label: `${m.name} (${m.id})` }))} onChange={onMerchant} />
       <div className="ap2pg__group">
         {items.map((i) => (
-          <NumberField key={i.id} label={`${i.title}, ${formatMinor(i.price)}, quantity`} value={qty(i.id)} min={0} onChange={(v) => setQty(i.id, v)} />
+          <NumberField key={i.id} stepper label={`${i.title}, ${formatMinor(i.price)}, quantity`} name={`quantity of ${i.title}`} value={qty(i.id)} min={0} onChange={(v) => setQty(i.id, v)} />
         ))}
       </div>
     </>
@@ -229,184 +233,222 @@ function V02Panel({ keys, announce }: { keys: Keys; announce: (s: string) => voi
   const req = cfg.lineRequirements[0]!;
   const setReq = (patch: Partial<typeof req>) => set({ lineRequirements: [{ ...req, ...patch }] });
 
-  return (
-    <div className="ap2pg">
-      <Segmented<Mode>
-        showLabel
-        label="Path"
-        value={cfg.mode}
-        options={[
-          { value: 'hnp', label: 'Human not present' },
-          { value: 'hp', label: 'Human present' },
-        ]}
-        onChange={(mode) => set({ mode, tamper: 'none' })}
-      />
-      <p className="ap2pg__note">
-        {hnp
-          ? 'The user signs open mandates (mandate.checkout.open.1, mandate.payment.open.1) with constraints and the agent key in cnf, then leaves. The agent later signs closed mandates (mandate.checkout.1, mandate.payment.1) as key-binding JWTs.'
-          : 'The user sees the exact checkout and signs closed mandates (mandate.checkout.1, mandate.payment.1) directly on the Trusted Surface. No constraints and no cnf are needed.'}
-      </p>
+  const outcome = busy ? (
+    <Outcome tone="busy" headline="Signing and verifying" />
+  ) : run ? (
+    <Outcome
+      tone={run.outcome.ok ? 'ok' : 'fail'}
+      headline={run.outcome.ok ? 'Accepted' : 'Rejected'}
+      code={run.outcome.ok ? undefined : run.outcome.code}
+      detail={run.outcome.ok ? 'Every binding holds and both receipts say Success.' : `Rejected at the ${run.outcome.stoppedAt}.`}
+    >
+      {stale && <p className="ap2pg__note">Settings changed since the last run.</p>}
+    </Outcome>
+  ) : (
+    <Outcome tone="idle" headline="Not signed yet" detail="Set the mandates and the checkout, then sign and verify." />
+  );
 
-      <div className="ap2pg__grid">
-        {hnp && (
-          <fieldset>
-            <legend>1. Open Checkout Mandate constraints</legend>
-            <div className="ap2pg__group">
-              <span className="ap2pg__grouplabel">checkout.allowed_merchants</span>
-              {MERCHANTS.map((m) => (
-                <Check key={m.id} label={m.name} checked={cfg.allowedMerchantIds.includes(m.id)} onChange={(on) => set({ allowedMerchantIds: toggle(cfg.allowedMerchantIds, m.id, on) })} />
-              ))}
-            </div>
-            <div className="ap2pg__group">
-              <span className="ap2pg__grouplabel">checkout.line_items: acceptable_items for requirement {req.id}</span>
-              {ALL_SKUS.map((s) => (
-                <Check key={s.id} label={<code>{s.id}</code>} checked={req.acceptableSkus.includes(s.id)} onChange={(on) => setReq({ acceptableSkus: toggle(req.acceptableSkus, s.id, on) })} />
-              ))}
-              <NumberField label="quantity" value={req.quantity} min={1} onChange={(v) => setReq({ quantity: v ?? 1 })} />
-            </div>
-          </fieldset>
-        )}
-        {hnp && (
-          <fieldset>
-            <legend>2. Open Payment Mandate constraints</legend>
-            <div className="ap2pg__group">
-              <Check label={<code>payment.amount_range</code>} checked={cfg.amountRange.enabled} onChange={(enabled) => set({ amountRange: { ...cfg.amountRange, enabled } })} />
-              <div className="ap2pg__row">
-                <NumberField label="min (minor units)" step="any" value={cfg.amountRange.min} onChange={(min) => set({ amountRange: { ...cfg.amountRange, min: min ?? undefined } })} />
-                <NumberField label="max (minor units)" step="any" value={cfg.amountRange.max} onChange={(max) => set({ amountRange: { ...cfg.amountRange, max: max ?? 0 } })} />
+  useRunReport(
+    run && {
+      specVersion: 'v0.2',
+      path: run.config.mode === 'hnp' ? 'human not present' : 'human present',
+      tamper: cfg.tamper,
+      outcome: run.outcome,
+      steps: run.steps.map((st) => ({ id: st.id, status: st.status, actor: st.actor, text: st.text })),
+      dispute: dispute.map((d) => ({ check: d.label, ok: d.ok, detail: d.detail })),
+    },
+  );
+
+  return (
+    <Bench
+      controlsLabel="Mandates, checkout and failure injection"
+      run={{ label: busy ? 'Signing' : 'Sign and verify', onClick: () => void execute(), disabled: busy }}
+      status={busy ? { tone: 'busy', text: 'Signing' } : run ? { tone: run.outcome.ok ? 'ok' : 'fail', text: run.outcome.ok ? 'Accepted' : 'Rejected' } : null}
+      controls={
+        <>
+          <ControlSet title="Path" summary={hnp ? 'Human not present' : 'Human present'} defaultOpen>
+            <Segmented<Mode>
+              label="Path"
+              value={cfg.mode}
+              options={[
+                { value: 'hnp', label: 'Human not present' },
+                { value: 'hp', label: 'Human present' },
+              ]}
+              onChange={(mode) => set({ mode, tamper: 'none' })}
+            />
+            <p className="ap2pg__note">
+              {hnp
+                ? 'The user signs open mandates (mandate.checkout.open.1, mandate.payment.open.1) with constraints and the agent key in cnf, then leaves. The agent later signs closed mandates (mandate.checkout.1, mandate.payment.1) as key-binding JWTs.'
+                : 'The user sees the exact checkout and signs closed mandates (mandate.checkout.1, mandate.payment.1) directly on the Trusted Surface. No constraints and no cnf are needed.'}
+            </p>
+          </ControlSet>
+          {hnp && (
+            <ControlSet title="1. Open Checkout Mandate constraints" summary={`${cfg.allowedMerchantIds.length} merchants, ${req.acceptableSkus.length} items`}>
+              <div className="ap2pg__group" role="group" aria-label="checkout.allowed_merchants">
+                <Code className="ap2pg__grouplabel">checkout.allowed_merchants</Code>
+                {MERCHANTS.map((m) => (
+                  <Check key={m.id} label={m.name} checked={cfg.allowedMerchantIds.includes(m.id)} onChange={(on) => set({ allowedMerchantIds: toggle(cfg.allowedMerchantIds, m.id, on) })} />
+                ))}
               </div>
-              <button type="button" className="btn btn--ghost" onClick={() => set({ amountRange: { enabled: true, min: 10.0, max: 100.5 } })}>
-                Load the doc example (max 100.50, min 10.00)
-              </button>
-            </div>
-            <div className="ap2pg__group">
-              <Check label={<code>payment.budget</code>} checked={cfg.budget.enabled} onChange={(enabled) => set({ budget: { ...cfg.budget, enabled } })} />
-              <div className="ap2pg__row">
-                <NumberField label="max" step="any" value={cfg.budget.max} onChange={(max) => set({ budget: { ...cfg.budget, max: max ?? 0 } })} />
-                <NumberField label="spent before (minor units)" value={cfg.budget.spentMinor} min={0} onChange={(v) => set({ budget: { ...cfg.budget, spentMinor: v ?? 0 } })} />
+              <div className="ap2pg__group" role="group" aria-label={`checkout.line_items: acceptable_items for requirement ${req.id}`}>
+                <span className="ap2pg__grouplabel">
+                  <Code>checkout.line_items</Code>: <Code>acceptable_items</Code> for requirement <Code>{req.id}</Code>
+                </span>
+                {ALL_SKUS.map((sk) => (
+                  <Check key={sk.id} label={<Code>{sk.id}</Code>} checked={req.acceptableSkus.includes(sk.id)} onChange={(on) => setReq({ acceptableSkus: toggle(req.acceptableSkus, sk.id, on) })} />
+                ))}
+                <NumberField stepper label="quantity" name="the required quantity" value={req.quantity} min={1} onChange={(v) => setReq({ quantity: v ?? 1 })} />
               </div>
-              <Select
-                label="Read max as"
-                value={cfg.budgetUnit}
-                options={[
-                  { value: 'minor', label: 'minor units (cents)' },
-                  { value: 'major', label: 'major units (dollars)' },
-                ]}
-                onChange={(budgetUnit) => set({ budgetUnit })}
-              />
-            </div>
-            <div className="ap2pg__group">
-              <Check label={<code>payment.agent_recurrence</code>} checked={cfg.recurrence.enabled} onChange={(enabled) => set({ recurrence: { ...cfg.recurrence, enabled } })} />
-              <div className="ap2pg__row">
-                <Select<Frequency> label="frequency" value={cfg.recurrence.frequency} options={FREQUENCIES.map((f) => ({ value: f, label: f }))} onChange={(frequency) => set({ recurrence: { ...cfg.recurrence, frequency } })} />
-                <NumberField label="max_occurrences" value={cfg.recurrence.max_occurrences} min={1} onChange={(v) => set({ recurrence: { ...cfg.recurrence, max_occurrences: v ?? undefined } })} />
-                <NumberField label="earlier occurrences" value={cfg.recurrence.occurrences} min={0} onChange={(v) => set({ recurrence: { ...cfg.recurrence, occurrences: v ?? 0 } })} />
-                <NumberField
-                  label="days since the last one (blank for none)"
-                  value={daysSinceLast}
-                  min={0}
-                  step="any"
-                  onChange={(v) => {
-                    setDaysSinceLast(v ?? undefined);
-                    setStale(true);
-                  }}
+            </ControlSet>
+          )}
+          {hnp && (
+            <ControlSet
+              title="2. Open Payment Mandate constraints"
+              summary={[cfg.amountRange.enabled && 'amount_range', cfg.budget.enabled && 'budget', cfg.recurrence.enabled && 'recurrence', cfg.executionWindow.enabled && 'execution_date'].filter(Boolean).join(', ') || 'Payees and instruments'}
+            >
+              <div className="ap2pg__group">
+                <Check label={<Code>payment.amount_range</Code>} checked={cfg.amountRange.enabled} onChange={(enabled) => set({ amountRange: { ...cfg.amountRange, enabled } })} />
+                <div className="ap2pg__row">
+                  <NumberField label="min (minor units)" step="any" value={cfg.amountRange.min} onChange={(min) => set({ amountRange: { ...cfg.amountRange, min: min ?? undefined } })} />
+                  <NumberField label="max (minor units)" step="any" value={cfg.amountRange.max} onChange={(max) => set({ amountRange: { ...cfg.amountRange, max: max ?? 0 } })} />
+                </div>
+                <button type="button" className="btn btn--ghost btn--sm ap2pg__inline" onClick={() => set({ amountRange: { enabled: true, min: 10.0, max: 100.5 } })}>
+                  Load the doc example (max 100.50, min 10.00)
+                </button>
+              </div>
+              <div className="ap2pg__group">
+                <Check label={<Code>payment.budget</Code>} checked={cfg.budget.enabled} onChange={(enabled) => set({ budget: { ...cfg.budget, enabled } })} />
+                <div className="ap2pg__row">
+                  <NumberField label="max" step="any" value={cfg.budget.max} onChange={(max) => set({ budget: { ...cfg.budget, max: max ?? 0 } })} />
+                  <NumberField label="spent before (minor units)" value={cfg.budget.spentMinor} min={0} onChange={(v) => set({ budget: { ...cfg.budget, spentMinor: v ?? 0 } })} />
+                </div>
+                <Select
+                  label="Read max as"
+                  value={cfg.budgetUnit}
+                  options={[
+                    { value: 'minor', label: 'minor units (cents)' },
+                    { value: 'major', label: 'major units (dollars)' },
+                  ]}
+                  onChange={(budgetUnit) => set({ budgetUnit })}
                 />
               </div>
-            </div>
-            <div className="ap2pg__group">
-              <Check label={<code>payment.execution_date</code>} checked={cfg.executionWindow.enabled} onChange={(enabled) => set({ executionWindow: { ...cfg.executionWindow, enabled } })} />
-              <div className="ap2pg__row">
-                <TextField label="not_before" value={cfg.executionWindow.not_before ?? ''} onChange={(v) => set({ executionWindow: { ...cfg.executionWindow, not_before: v || undefined } })} />
-                <TextField label="not_after" value={cfg.executionWindow.not_after ?? ''} onChange={(v) => set({ executionWindow: { ...cfg.executionWindow, not_after: v || undefined } })} />
+              <div className="ap2pg__group">
+                <Check label={<Code>payment.agent_recurrence</Code>} checked={cfg.recurrence.enabled} onChange={(enabled) => set({ recurrence: { ...cfg.recurrence, enabled } })} />
+                <div className="ap2pg__row">
+                  <Select<Frequency> label="frequency" value={cfg.recurrence.frequency} options={FREQUENCIES.map((f) => ({ value: f, label: f }))} onChange={(frequency) => set({ recurrence: { ...cfg.recurrence, frequency } })} />
+                  <NumberField label="max_occurrences" value={cfg.recurrence.max_occurrences} min={1} onChange={(v) => set({ recurrence: { ...cfg.recurrence, max_occurrences: v ?? undefined } })} />
+                  <NumberField label="earlier occurrences" value={cfg.recurrence.occurrences} min={0} onChange={(v) => set({ recurrence: { ...cfg.recurrence, occurrences: v ?? 0 } })} />
+                  <NumberField
+                    label="days since the last one (blank for none)"
+                    value={daysSinceLast}
+                    min={0}
+                    step="any"
+                    onChange={(v) => {
+                      setDaysSinceLast(v ?? undefined);
+                      setStale(true);
+                    }}
+                  />
+                </div>
               </div>
+              <div className="ap2pg__group">
+                <Check label={<Code>payment.execution_date</Code>} checked={cfg.executionWindow.enabled} onChange={(enabled) => set({ executionWindow: { ...cfg.executionWindow, enabled } })} />
+                <div className="ap2pg__row">
+                  <TextField label="not_before" value={cfg.executionWindow.not_before ?? ''} onChange={(v) => set({ executionWindow: { ...cfg.executionWindow, not_before: v || undefined } })} />
+                  <TextField label="not_after" value={cfg.executionWindow.not_after ?? ''} onChange={(v) => set({ executionWindow: { ...cfg.executionWindow, not_after: v || undefined } })} />
+                </div>
+              </div>
+              <div className="ap2pg__group" role="group" aria-label="payment.allowed_payees">
+                <Code className="ap2pg__grouplabel">payment.allowed_payees</Code>
+                {MERCHANTS.map((m) => (
+                  <Check key={m.id} label={m.name} checked={cfg.allowedPayeeIds.includes(m.id)} onChange={(on) => set({ allowedPayeeIds: toggle(cfg.allowedPayeeIds, m.id, on) })} />
+                ))}
+              </div>
+              <div className="ap2pg__group" role="group" aria-label="payment.allowed_payment_instruments">
+                <Code className="ap2pg__grouplabel">payment.allowed_payment_instruments</Code>
+                {INSTRUMENTS.map((i) => (
+                  <Check key={i.id} label={`${i.description} (${i.type})`} checked={cfg.allowedInstrumentIds.includes(i.id)} onChange={(on) => set({ allowedInstrumentIds: toggle(cfg.allowedInstrumentIds, i.id, on) })} />
+                ))}
+              </div>
+              <Check label="Pre-set payment_instrument in the open mandate" checked={cfg.presetInstrument} onChange={(presetInstrument) => set({ presetInstrument })} />
+              <Check label="Add an unrecognized constraint" code="com.example.loyalty_tier" checked={cfg.unknownConstraint} onChange={(unknownConstraint) => set({ unknownConstraint })} />
+              <p className="ap2pg__note">
+                <Code>payment.reference</Code> is always added: its <Code>conditional_transaction_id</Code> is the digest of the open Checkout Mandate.
+              </p>
+              <NumberField stepper label="Open mandate lifetime, minutes (exp)" name="the open mandate lifetime" value={Math.round(cfg.openTtlSeconds / 60)} min={1} onChange={(v) => set({ openTtlSeconds: (v ?? 60) * 60 })} />
+              <Select
+                label="Disclosures the agent presents"
+                value={cfg.disclosurePolicy}
+                options={[
+                  { value: 'minimal', label: 'Only what this checkout needs (spec rule)' },
+                  { value: 'all', label: 'Every element' },
+                ]}
+                onChange={(disclosurePolicy) => set({ disclosurePolicy })}
+              />
+            </ControlSet>
+          )}
+          <ControlSet title={`${hnp ? '3.' : '1.'} Checkout the agent assembles`} summary={`${formatMinor(preview.amount, CURRENCY)} at ${merchantById(cfg.merchantId)?.name ?? cfg.merchantId}`}>
+            <div className="ap2pg__presets" role="group" aria-label="Checkout presets">
+              <button type="button" className="btn btn--sm" onClick={() => preset('within')}>
+                Within constraints
+              </button>
+              <button type="button" className="btn btn--sm" onClick={() => preset('over')}>
+                Breaks amount_range
+              </button>
+              <button type="button" className="btn btn--sm" onClick={() => preset('merchant')}>
+                Breaks allowed_merchants
+              </button>
+              <button type="button" className="btn btn--sm" onClick={() => preset('item')}>
+                Extra item (breaks line_items)
+              </button>
             </div>
-            <div className="ap2pg__group">
-              <span className="ap2pg__grouplabel">payment.allowed_payees</span>
-              {MERCHANTS.map((m) => (
-                <Check key={m.id} label={m.name} checked={cfg.allowedPayeeIds.includes(m.id)} onChange={(on) => set({ allowedPayeeIds: toggle(cfg.allowedPayeeIds, m.id, on) })} />
-              ))}
-              <span className="ap2pg__grouplabel">payment.allowed_payment_instruments</span>
-              {INSTRUMENTS.map((i) => (
-                <Check key={i.id} label={`${i.description} (${i.type})`} checked={cfg.allowedInstrumentIds.includes(i.id)} onChange={(on) => set({ allowedInstrumentIds: toggle(cfg.allowedInstrumentIds, i.id, on) })} />
-              ))}
-            </div>
-            <Check label="Pre-set payment_instrument in the open mandate" checked={cfg.presetInstrument} onChange={(presetInstrument) => set({ presetInstrument })} />
-            <Check label={<>Add an unrecognized constraint (<code>com.example.loyalty_tier</code>)</>} checked={cfg.unknownConstraint} onChange={(unknownConstraint) => set({ unknownConstraint })} />
+            <CartEditor merchantId={cfg.merchantId} lines={cfg.lines} onMerchant={(merchantId) => set({ merchantId, lines: [{ sku: CATALOG[merchantId]?.[0]?.id ?? '', quantity: 1 }] })} onLines={(lines) => set({ lines })} />
+            <Select label="Payment instrument" value={cfg.instrumentId} options={INSTRUMENTS.map((i) => ({ value: i.id, label: `${i.description} (${i.type})` }))} onChange={(instrumentId) => set({ instrumentId })} />
             <p className="ap2pg__note">
-              <code>payment.reference</code> is always added: its <code>conditional_transaction_id</code> is the digest of the open Checkout Mandate.
+              Checkout total: {formatMinor(preview.amount, CURRENCY)} ({preview.amount} minor units) at {merchantById(cfg.merchantId)?.name}.
             </p>
-            <NumberField label="Open mandate lifetime, minutes (exp)" value={Math.round(cfg.openTtlSeconds / 60)} min={1} onChange={(v) => set({ openTtlSeconds: (v ?? 60) * 60 })} />
-            <Select
-              label="Disclosures the agent presents"
-              value={cfg.disclosurePolicy}
-              options={[
-                { value: 'minimal', label: 'Only what this checkout needs (spec rule)' },
-                { value: 'all', label: 'Every element' },
-              ]}
-              onChange={(disclosurePolicy) => set({ disclosurePolicy })}
+          </ControlSet>
+          <ControlSet title={`${hnp ? '4.' : '2.'} Failure injection`} summary={tamper.label}>
+            <ChoiceCards<TamperId>
+              label="Tamper"
+              value={tamper.id}
+              options={tampers.map((t) => ({ value: t.id, title: t.label, detail: t.who, icon: faultIcon(t.id) }))}
+              onChange={(t) => set({ tamper: t })}
             />
-          </fieldset>
-        )}
-        <fieldset>
-          <legend>{hnp ? '3.' : '1.'} Checkout the agent assembles</legend>
-          <div className="ap2pg__row">
-            <button type="button" className="btn" onClick={() => preset('within')}>
-              Within constraints
-            </button>
-            <button type="button" className="btn" onClick={() => preset('over')}>
-              Breaks amount_range
-            </button>
-            <button type="button" className="btn" onClick={() => preset('merchant')}>
-              Breaks allowed_merchants
-            </button>
-            <button type="button" className="btn" onClick={() => preset('item')}>
-              Extra item (breaks line_items)
-            </button>
-          </div>
-          <CartEditor merchantId={cfg.merchantId} lines={cfg.lines} onMerchant={(merchantId) => set({ merchantId, lines: [{ sku: CATALOG[merchantId]?.[0]?.id ?? '', quantity: 1 }] })} onLines={(lines) => set({ lines })} />
-          <Select label="Payment instrument" value={cfg.instrumentId} options={INSTRUMENTS.map((i) => ({ value: i.id, label: `${i.description} (${i.type})` }))} onChange={(instrumentId) => set({ instrumentId })} />
-          <p className="ap2pg__note">
-            Checkout total: {formatMinor(preview.amount, CURRENCY)} ({preview.amount} minor units) at {merchantById(cfg.merchantId)?.name}.
-          </p>
-        </fieldset>
-      </div>
-
-      {hnp && (
-        <details open>
-          <summary>Constraint evaluator (live, before signing)</summary>
-          <p className="ap2pg__note">Every element revealed. The signed run below applies the same rules to the disclosed open mandates.</p>
-          <ConstraintTable results={preview.checkoutResults} caption="Open Checkout Mandate constraints against this checkout" />
-          <ConstraintTable results={preview.paymentResults} caption="Open Payment Mandate constraints against this payment" />
-        </details>
-      )}
-
-      <fieldset>
-        <legend>{hnp ? '4.' : '2.'} Failure injection</legend>
-        <Select<TamperId> label="Tamper" value={tamper.id} options={tampers.map((t) => ({ value: t.id, label: t.label }))} onChange={(t) => set({ tamper: t })} />
-        <p className="ap2pg__note">
-          Who: {tamper.who}. Expected: {tamper.expect}
-        </p>
-      </fieldset>
-
-      <div className="ap2pg__row">
-        <button type="button" className="btn" onClick={execute} disabled={busy}>
-          {busy ? 'Signing and verifying' : 'Sign and verify'}
-        </button>
-        {stale && run && <span className="ap2pg__note">Settings changed since the last run.</span>}
-      </div>
-
-      <Note kind="simplification">
-        One ephemeral key stands for the user or agent provider (the Trusted Agent Provider model). No user credential, OpenID4VP request or Digital Credentials API call is made.
-      </Note>
-      {hnp && (
-        <Note kind="simplification">
-          The Delegate SD-JWT draft defines how the open and closed mandates form one chain. Here they travel as two serialized SD-JWT strings, and <code>conditional_transaction_id</code> hashes the
-          issuer-signed JWT of the open Checkout Mandate, because the spec does not fix which bytes are hashed.
-        </Note>
-      )}
-
-      {run && <V02Results run={run} dispute={dispute} />}
-    </div>
+            <p className="ap2pg__note">
+              Who: {tamper.who}. Expected: {tamper.expect}
+            </p>
+          </ControlSet>
+          <button type="button" className="btn btn--primary ap2pg__run" onClick={() => void execute()} disabled={busy}>
+            {busy ? 'Signing and verifying' : 'Sign and verify'}
+          </button>
+        </>
+      }
+      outcome={outcome}
+      result={
+        <>
+          {hnp && (
+            <details open className="disclosure ap2pg__eval">
+              <summary>Constraint evaluator (live, before signing)</summary>
+              <div className="ap2pg__section">
+                <p className="ap2pg__note">Every element revealed. The signed run below applies the same rules to the disclosed open mandates.</p>
+                <ConstraintTable results={preview.checkoutResults} caption="Open Checkout Mandate constraints against this checkout" />
+                <ConstraintTable results={preview.paymentResults} caption="Open Payment Mandate constraints against this payment" />
+              </div>
+            </details>
+          )}
+          {run && <V02Results run={run} dispute={dispute} />}
+          <Note kind="simplification">
+            One ephemeral key stands for the user or agent provider (the Trusted Agent Provider model). No user credential, OpenID4VP request or Digital Credentials API call is made.
+          </Note>
+          {hnp && (
+            <Note kind="simplification">
+              The Delegate SD-JWT draft defines how the open and closed mandates form one chain. Here they travel as two serialized SD-JWT strings, and <Code>conditional_transaction_id</Code> hashes the
+              issuer-signed JWT of the open Checkout Mandate, because the spec does not fix which bytes are hashed.
+            </Note>
+          )}
+        </>
+      }
+    />
   );
 }
 
@@ -415,10 +457,6 @@ function V02Results({ run, dispute }: { run: V02Run; dispute: DisputeCheck[] }) 
   const r = run.results;
   return (
     <div className="ap2pg__section">
-      <p className="ap2pg__outcome" data-ok={String(run.outcome.ok)}>
-        {run.outcome.ok ? 'Accepted: every binding holds and both receipts say Success.' : `Rejected at the ${run.outcome.stoppedAt}: `}
-        {!run.outcome.ok && <code>{run.outcome.code}</code>}
-      </p>
       <h3>Flow ({run.config.mode === 'hnp' ? 'human not present' : 'human present'})</h3>
       <ol className="ap2pg__steps">
         {run.steps.map((s, i) => (
@@ -442,7 +480,7 @@ function V02Results({ run, dispute }: { run: V02Run; dispute: DisputeCheck[] }) 
       <ul>
         {dispute.map((d) => (
           <li key={d.label}>
-            <Res ok={d.ok} /> {d.label} <code style={{ wordBreak: 'break-all' }}>{d.detail}</code>
+            <Res ok={d.ok} /> {d.label} <Code blob>{d.detail}</Code>
           </li>
         ))}
       </ul>
@@ -469,8 +507,8 @@ function V02Results({ run, dispute }: { run: V02Run; dispute: DisputeCheck[] }) 
         </pre>
       </details>
       <Note kind="quirk">
-        The JSON Schemas name the field <code>status</code> with values <code>Success</code> and <code>Error</code>; the Mandate Receipt prose in agent_authorization.md names it <code>result</code> with{' '}
-        <code>success</code> and <code>error</code> (issue #374). Both forms are shown; neither is chosen as correct.
+        The JSON Schemas name the field <Code>status</Code> with values <Code>Success</Code> and <Code>Error</Code>; the Mandate Receipt prose in agent_authorization.md names it <Code>result</Code> with{' '}
+        <Code>success</Code> and <Code>error</Code> (issue #374). Both forms are shown; neither is chosen as correct.
       </Note>
     </div>
   );
@@ -531,106 +569,138 @@ function V01Panel({ keys, announce }: { keys: Keys; announce: (s: string) => voi
   const t = V01_TAMPERS.find((x) => x.id === tamper)!;
   const v: Version = 'v0.1';
 
+  useRunReport(
+    run && {
+      specVersion: 'v0.1',
+      humanPresent,
+      tamper,
+      accepted: run.verify.ok,
+      checks: [...run.verify.checks, ...run.verify.intent].map((c) => ({ check: c.label, ok: c.ok, detail: c.detail })),
+    },
+  );
+
+  const outcome = busy ? (
+    <Outcome tone="busy" headline="Signing and verifying" />
+  ) : run ? (
+    <Outcome tone={run.verify.ok ? 'ok' : 'fail'} headline={run.verify.ok ? 'Accepted' : 'Rejected'} detail={run.verify.ok ? undefined : 'v0.1 defines no error code for this.'} />
+  ) : (
+    <Outcome tone="idle" headline="Not signed yet" detail="Set the intent and the cart, then sign and verify." />
+  );
+
   return (
-    <div className="ap2pg">
+    <>
       <p className="ap2pg__note">
-        v0.1 (2025-09-16) had three mandates: IntentMandate, CartMandate (merchant-signed through <code>merchant_authorization</code>, which carries <code>cart_hash</code>) and PaymentMandate (user-signed
-        through <code>user_authorization</code>). v0.2 replaced them with Checkout and Payment Mandates, each open or closed.
+        v0.1 (2025-09-16) had three mandates: IntentMandate, CartMandate (merchant-signed through <Code>merchant_authorization</Code>, which carries <Code>cart_hash</Code>) and PaymentMandate (user-signed
+        through <Code>user_authorization</Code>). v0.2 replaced them with Checkout and Payment Mandates, each open or closed.
       </p>
-      <Segmented
-        showLabel
-        label="Path"
-        value={humanPresent ? 'hp' : 'hnp'}
-        options={[
-          { value: 'hnp', label: 'Human not present' },
-          { value: 'hp', label: 'Human present' },
-        ]}
-        onChange={(x) => setHumanPresent(x === 'hp')}
-      />
-      <div className="ap2pg__grid">
-        <fieldset>
-          <legend>IntentMandate</legend>
-          <TextField label="natural_language_description" value={description} onChange={setDescription} />
-          <div className="ap2pg__group">
-            <span className="ap2pg__grouplabel">merchants (none checked means any)</span>
-            {MERCHANTS.map((m) => (
-              <Check key={m.id} label={m.name} checked={merchantNames.includes(m.name)} onChange={(on) => setMerchantNames(toggle(merchantNames, m.name, on))} />
-            ))}
-          </div>
-          <div className="ap2pg__group">
-            <span className="ap2pg__grouplabel">skus (none checked means any)</span>
-            {ALL_SKUS.map((s) => (
-              <Check key={s.id} label={<code>{s.id}</code>} checked={skus.includes(s.id)} onChange={(on) => setSkus(toggle(skus, s.id, on))} />
-            ))}
-          </div>
-          <Check label="requires_refundability" checked={refundable} onChange={setRefundable} />
-          <Check label="user_cart_confirmation_required" checked={confirm} onChange={setConfirm} />
-          <NumberField label="intent_expiry, hours from now" value={expiryHours} min={1} onChange={(v) => setExpiryHours(v ?? undefined)} />
-        </fieldset>
-        <fieldset>
-          <legend>Cart</legend>
-          <CartEditor
-            merchantId={merchantId}
-            lines={lines}
-            onMerchant={(id) => {
-              setMerchantId(id);
-              setLines([{ sku: CATALOG[id]?.[0]?.id ?? '', quantity: 1 }]);
-            }}
-            onLines={setLines}
-          />
-          <Select<V01Tamper> label="Tamper" value={tamper} options={V01_TAMPERS.map((x) => ({ value: x.id, label: x.label }))} onChange={setTamper} />
-          <p className="ap2pg__note">Expected: {t.expect}</p>
-        </fieldset>
-      </div>
-      <div className="ap2pg__row">
-        <button type="button" className="btn" onClick={execute} disabled={busy}>
-          {busy ? 'Signing and verifying' : 'Sign and verify (v0.1)'}
-        </button>
-      </div>
-      <Note kind="simplification">
-        v0.1 describes <code>user_authorization</code> as a verifiable presentation, for example an SD-JWT VC with a key-binding JWT whose <code>transaction_data</code> holds the two hashes. Here it is
-        one ES256 JWT with <code>aud</code>, <code>nonce</code>, <code>iat</code> and <code>transaction_data</code>. &quot;Canonical JSON&quot; for <code>cart_hash</code> is read as JSON with sorted keys.
-      </Note>
-      <Note kind="quirk">
-        v0.1 amounts are W3C Payment Request floats in major units (<code>value</code>), while v0.2 uses integer minor units. v0.1 defines no machine-checkable constraints and no error codes, so the intent
-        checks below are this simulation&apos;s reading of the field descriptions.
-      </Note>
-      {run && (
-        <div className="ap2pg__section">
-          <p className="ap2pg__outcome" data-ok={String(run.verify.ok)}>
-            {run.verify.ok ? 'Accepted.' : 'Rejected (v0.1 defines no error code for this).'}
-          </p>
-          <ScrollRegion label="Verifier checks table">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Check</th>
-                  <th scope="col">Result</th>
-                  <th scope="col">Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...run.verify.checks, ...run.verify.intent].map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.label}</td>
-                    <td>
-                      <Res ok={c.ok} />
-                    </td>
-                    <td style={{ wordBreak: 'break-all' }}>{c.detail}</td>
-                  </tr>
+      <Bench
+        controlsLabel="Intent, cart and failure injection"
+        run={{ label: busy ? 'Signing' : 'Sign and verify', onClick: () => void execute(), disabled: busy }}
+        status={busy ? { tone: 'busy', text: 'Signing' } : run ? { tone: run.verify.ok ? 'ok' : 'fail', text: run.verify.ok ? 'Accepted' : 'Rejected' } : null}
+        controls={
+          <>
+            <ControlSet title="Path" summary={humanPresent ? 'Human present' : 'Human not present'} defaultOpen>
+              <Segmented
+                label="Path"
+                value={humanPresent ? 'hp' : 'hnp'}
+                options={[
+                  { value: 'hnp', label: 'Human not present' },
+                  { value: 'hp', label: 'Human present' },
+                ]}
+                onChange={(x) => setHumanPresent(x === 'hp')}
+              />
+            </ControlSet>
+            <ControlSet title="IntentMandate" summary={description}>
+              <TextField label="natural_language_description" value={description} onChange={setDescription} />
+              <div className="ap2pg__group" role="group" aria-label="merchants (none checked means any)">
+                <span className="ap2pg__grouplabel">
+                  <Code>merchants</Code> (none checked means any)
+                </span>
+                {MERCHANTS.map((m) => (
+                  <Check key={m.id} label={m.name} checked={merchantNames.includes(m.name)} onChange={(on) => setMerchantNames(toggle(merchantNames, m.name, on))} />
                 ))}
-              </tbody>
-            </table>
-          </ScrollRegion>
-          {humanPresent && <p className="ap2pg__note">Human present: the user confirms the cart, so intent checks are shown but do not decide the outcome.</p>}
-          <Wire title="IntentMandate (ap2.mandates.IntentMandate)" raw={pretty(run.intent)} decoded={run.intent} version={v} />
-          <Wire title="CartMandate merchant_authorization (JWT)" raw={run.cart.merchant_authorization ?? ''} decoded={peekJwt(run.cart.merchant_authorization ?? '')} version={v} />
-          <Wire title="CartMandate (ap2.mandates.CartMandate)" raw={pretty(run.cart)} decoded={run.cart} version={v} />
-          <Wire title="PaymentMandate user_authorization (JWT)" raw={run.payment.user_authorization ?? ''} decoded={peekJwt(run.payment.user_authorization ?? '')} version={v} />
-          <Wire title="PaymentMandate (ap2.mandates.PaymentMandate)" raw={pretty(run.payment)} decoded={run.payment} version={v} />
-        </div>
-      )}
-    </div>
+              </div>
+              <div className="ap2pg__group" role="group" aria-label="skus (none checked means any)">
+                <span className="ap2pg__grouplabel">
+                  <Code>skus</Code> (none checked means any)
+                </span>
+                {ALL_SKUS.map((s) => (
+                  <Check key={s.id} label={<Code>{s.id}</Code>} checked={skus.includes(s.id)} onChange={(on) => setSkus(toggle(skus, s.id, on))} />
+                ))}
+              </div>
+              <Check label={<Code>requires_refundability</Code>} checked={refundable} onChange={setRefundable} />
+              <Check label={<Code>user_cart_confirmation_required</Code>} checked={confirm} onChange={setConfirm} />
+              <NumberField stepper label="intent_expiry, hours from now" name="the intent expiry in hours" value={expiryHours} min={1} onChange={(n) => setExpiryHours(n ?? undefined)} />
+            </ControlSet>
+            <ControlSet title="Cart" summary={merchantById(merchantId)?.name}>
+              <CartEditor
+                merchantId={merchantId}
+                lines={lines}
+                onMerchant={(id) => {
+                  setMerchantId(id);
+                  setLines([{ sku: CATALOG[id]?.[0]?.id ?? '', quantity: 1 }]);
+                }}
+                onLines={setLines}
+              />
+            </ControlSet>
+            <ControlSet title="Failure injection" summary={t.label}>
+              <ChoiceCards<V01Tamper> label="Tamper" value={tamper} options={V01_TAMPERS.map((x) => ({ value: x.id, title: x.label, icon: faultIcon(x.id) }))} onChange={setTamper} />
+              <p className="ap2pg__note">Expected: {t.expect}</p>
+            </ControlSet>
+            <button type="button" className="btn btn--primary ap2pg__run" onClick={() => void execute()} disabled={busy}>
+              {busy ? 'Signing and verifying' : 'Sign and verify (v0.1)'}
+            </button>
+          </>
+        }
+        outcome={outcome}
+        result={
+          <>
+            {run && (
+              <div className="ap2pg__section">
+                <ScrollRegion label="Verifier checks table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Check</th>
+                        <th scope="col">Result</th>
+                        <th scope="col">Detail</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...run.verify.checks, ...run.verify.intent].map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.label}</td>
+                          <td>
+                            <Res ok={c.ok} />
+                          </td>
+                          <td className="ap2pg__detail">
+                            <Prose>{c.detail}</Prose>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </ScrollRegion>
+                {humanPresent && <p className="ap2pg__note">Human present: the user confirms the cart, so intent checks are shown but do not decide the outcome.</p>}
+                <Wire title="IntentMandate (ap2.mandates.IntentMandate)" raw={pretty(run.intent)} decoded={run.intent} version={v} />
+                <Wire title="CartMandate merchant_authorization (JWT)" raw={run.cart.merchant_authorization ?? ''} decoded={peekJwt(run.cart.merchant_authorization ?? '')} version={v} />
+                <Wire title="CartMandate (ap2.mandates.CartMandate)" raw={pretty(run.cart)} decoded={run.cart} version={v} />
+                <Wire title="PaymentMandate user_authorization (JWT)" raw={run.payment.user_authorization ?? ''} decoded={peekJwt(run.payment.user_authorization ?? '')} version={v} />
+                <Wire title="PaymentMandate (ap2.mandates.PaymentMandate)" raw={pretty(run.payment)} decoded={run.payment} version={v} />
+              </div>
+            )}
+            <Note kind="simplification">
+              v0.1 describes <Code>user_authorization</Code> as a verifiable presentation, for example an SD-JWT VC with a key-binding JWT whose <Code>transaction_data</Code> holds the two hashes. Here it is one
+              ES256 JWT with <Code>aud</Code>, <Code>nonce</Code>, <Code>iat</Code> and <Code>transaction_data</Code>. &quot;Canonical JSON&quot; for <Code>cart_hash</Code> is read as JSON with sorted keys.
+            </Note>
+            <Note kind="quirk">
+              v0.1 amounts are W3C Payment Request floats in major units (<Code>value</Code>), while v0.2 uses integer minor units. v0.1 defines no machine-checkable constraints and no error codes, so the intent
+              checks below are this simulation&apos;s reading of the field descriptions.
+            </Note>
+          </>
+        }
+      />
+    </>
   );
 }
 
@@ -657,7 +727,7 @@ export default function Playground() {
 
   return (
     <div className="ap2pg">
-      <div className="ap2pg__row">
+      <div className="ap2pg__head">
         <Segmented<Version>
           showLabel
           label="Spec version"
@@ -666,17 +736,17 @@ export default function Playground() {
             { value: 'v0.2', label: 'v0.2 (2026-04-28)' },
             { value: 'v0.1', label: 'v0.1 (2025-09-16)' },
           ]}
-          onChange={(v) => {
-            setVersion(v);
-            setMessage(`Showing spec version ${v}.`);
+          onChange={(nv) => {
+            setVersion(nv);
+            setMessage(`Showing spec version ${nv}.`);
           }}
         />
+        <p className="ap2pg__note">
+          Five ES256 (P-256) keys were generated in this browser for this session: user_sk, agent_sk, other_agent_sk, merchant_sk and processor_sk. Private keys are non-extractable and never stored.
+          Merchants, items and instruments are fixtures on <Code>.example</Code> domains. Agent public key x: <Code>{keys.agent.publicJwk.x.slice(0, 12)}</Code>
+        </p>
       </div>
-      <p className="ap2pg__note">
-        Five ES256 (P-256) keys were generated in this browser for this session: user_sk, agent_sk, other_agent_sk, merchant_sk and processor_sk. Private keys are non-extractable and never stored.
-        Merchants, items and instruments are fixtures on <code>.example</code> domains. Agent public key x: <code>{keys.agent.publicJwk.x.slice(0, 12)}</code>
-      </p>
-      <p aria-live="polite" role="status" className="ap2pg__note">
+      <p aria-live="polite" role="status" className="sr-only">
         {message}
       </p>
       {version === 'v0.2' ? <V02Panel keys={keys} announce={setMessage} /> : <V01Panel keys={keys} announce={setMessage} />}
