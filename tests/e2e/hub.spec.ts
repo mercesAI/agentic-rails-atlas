@@ -10,8 +10,10 @@ const PAGES = [
   { path: '/timeline/', h1: 'Timeline' },
   { path: '/personas/', h1: 'Personas' },
   { path: '/personas/consumer/', h1: 'Delegating consumer' },
+  { path: '/personas/researcher/', h1: 'Academic researcher' },
   { path: '/orbit/', h1: 'Orbit' },
   { path: '/orbit/erc-3643/', h1: 'ERC-3643' },
+  { path: '/scenarios/', h1: 'Scenarios' },
   { path: '/learn/', h1: 'Learn' },
   { path: '/notes/', h1: 'Notes' },
   { path: '/whats-new/', h1: "What's new" },
@@ -57,6 +59,30 @@ test('persona heatmap uses text values', async ({ page }) => {
   expect(await cells.count()).toBeGreaterThan(19 * 4);
   const texts = await cells.allInnerTexts();
   for (const t of texts) expect(['High', 'Medium', 'Low', 'None', 'No data yet']).toContain(t.trim());
+  // The legend names only the levels the matrix shows.
+  const shown = new Set(texts.map((t) => t.trim()));
+  const legend = (await page.locator('.hm-legend strong').allInnerTexts()).map((t) => t.trim());
+  expect(new Set(legend)).toEqual(shown);
+});
+
+test('a persona page jumps to each seat from its seat strip, collapsed seats included', async ({ page }) => {
+  await page.goto('/personas/researcher/');
+  const links = page.getByRole('navigation', { name: 'Seats on each protocol' }).getByRole('link');
+  await expect(links).toHaveCount(8);
+  for (const href of await links.evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''))) {
+    await expect(page.locator(href), href).toHaveCount(1);
+  }
+  await expect(page.locator('.seat-none li')).toHaveCount(8);
+});
+
+test('scenario cards are one link each, and their protocol chips stay clickable above it', async ({ page }) => {
+  await page.goto('/scenarios/');
+  const card = page.locator('.scn-card').first();
+  await expect(card.locator('.card__link')).toHaveAttribute('href', /^\/scenarios\/[a-z0-9-]+\/$/);
+  const chip = card.locator('.scn-card__chips a').first();
+  const href = await chip.getAttribute('href');
+  await chip.click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
 });
 
 test('orbit cards link to mini pages or external primary sources', async ({ page }) => {
@@ -107,6 +133,8 @@ test('a learn quiz gate opens its quiz in its own row and moves focus to the qui
   await expect(panel).toBeVisible();
   await expect(gate.getByRole('button', { name: 'Close quiz' })).toHaveAttribute('aria-controls', (await panel.getAttribute('id')) ?? 'missing');
   await expect(panel.locator('h4')).toBeFocused();
+  // The panel rises in; measure where it settles.
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const row = await gate.locator('.learn-gate__row').boundingBox();
   const box = await panel.boundingBox();
   expect(Math.abs(box!.y - (row!.y + row!.height))).toBeLessThan(4);
