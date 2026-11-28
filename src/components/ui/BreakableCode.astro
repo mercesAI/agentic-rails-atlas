@@ -1,0 +1,11 @@
+---
+/**
+ * Inline code for MDX content (pass it as `components={{ code: BreakableCode }}`): the same <code> element, with
+ * break opportunities between the parts of a long identifier (lib/break-points.ts). For inline code only: content
+ * that renders through it has no fenced code blocks.
+ */
+import { breakHtml } from '../../lib/break-points';
+
+const html = Astro.slots.has('default') ? breakHtml(await Astro.slots.render('default')) : '';
+---
+<code {...Astro.props}><Fragment set:html={html} /></code>

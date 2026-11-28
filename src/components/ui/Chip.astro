@@ -3,6 +3,7 @@
  * Small label chip. Rails use a ring glyph whose border style encodes the rail
  * (solid card, dashed crypto, dotted bank, double rail-agnostic or multi-rail); families use the family hue.
  * A chip with href is a link and answers hover and press; a chip without is a static label.
+ * A chip stays on one line; on a phone, one wider than its column wraps at its spaces, never inside a word.
  */
 import type { Family, Rail } from '../../lib/schemas';
 
@@ -36,6 +37,12 @@ const Tag = href ? 'a' : 'span';
     border: 1px solid var(--border); border-radius: var(--radius-pill);
     text-decoration: none; white-space: nowrap;
     transition: var(--tr-ui);
+  }
+  /* Phones: a chip wider than its column wraps at its spaces (never inside a word) instead of widening the page.
+     In a table cell it stays whole: the table scrolls sideways. */
+  @media (max-width: 559.98px) {
+    .chip { white-space: normal; text-wrap: balance; }
+    :global(td) .chip, :global(th) .chip { white-space: nowrap; }
   }
   a.chip:hover { color: var(--fg); border-color: var(--border-strong); background: var(--surface-hover); translate: 0 -1px; }
   a.chip:active { translate: 0 0; scale: 0.96; }

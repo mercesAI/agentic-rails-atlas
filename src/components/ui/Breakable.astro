@@ -1,0 +1,22 @@
+---
+/**
+ * Plain text whose long identifiers (paths, dotted names, snake_case fields) may wrap between their parts
+ * (lib/break-points.ts), so a narrow column neither scrolls sideways nor splits a name inside a part. A short
+ * hyphenated token with a digit (a date, ERC-8004, draft-01) stays on one line, as in KeepIds.astro.
+ * With `code`, the text renders as inline code.
+ */
+import { breakParts } from '../../lib/break-points';
+
+export interface Props {
+  text: string;
+  code?: boolean;
+}
+const { text, code = false } = Astro.props;
+/** Hyphenated tokens up to this length stay whole; a longer one may still wrap at its hyphens. */
+const KEEP_MAX = 20;
+const pieces = breakParts(text).map((piece) =>
+  piece.split(/(\S+-\S+)/).map((s, j) => ({ s, keep: j % 2 === 1 && /\d/.test(s) && s.length <= KEEP_MAX })),
+);
+const Wrap = code ? 'code' : Fragment;
+---
+<Wrap>{pieces.map((segs, i) => <>{i > 0 && <wbr />}{segs.map((x) => (x.keep ? <span class="keep-id">{x.s}</span> : x.s))}</>)}</Wrap>

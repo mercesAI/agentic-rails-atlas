@@ -8,6 +8,8 @@ import Cite from '../../components/ui/Cite.astro';
 import Callout from '../../components/ui/Callout.astro';
 import Mode from '../../components/ui/Mode.astro';
 import ExternalLink from '../../components/ui/ExternalLink.astro';
+import Breakable from '../../components/ui/Breakable.astro';
+import BreakableCode from '../../components/ui/BreakableCode.astro';
 import SourceList from '../../components/protocol/SourceList.astro';
 import { getClaimsMap, getOrbitEntries, getProtocols, getSourcesMap, scanCiteIds } from '../../lib/content';
 import { claimIdsToSourceIds, dedupe, setPageSources } from '../../lib/citations';
@@ -33,13 +35,13 @@ const category = ORBIT_CATEGORY_LABELS[item.category as OrbitCategoryId] ?? item
 ---
 <Page title={item.name} seoTitle={`${item.name}: how it relates to agent payment protocols | ${SITE_NAME}`} ogType="article" eyebrow={`Orbit: ${category}`} lede={item.oneLiner} lastVerified={item.lastVerified} jsonLd={[articleLd({ path: `/orbit/${item.slug}/`, headline: item.name, description: trimDescription(item.oneLiner), dateModified: item.lastVerified, about: item.name }), breadcrumbLd([{ name: 'Orbit', path: '/orbit/' }, { name: item.name, path: `/orbit/${item.slug}/` }])]}>
   <dl class="orbit-facts">
-    <dt>Steward</dt><dd>{item.steward}</dd>
-    <dt>Status</dt><dd>{item.status}</dd>
-    {item.latestVersion && <><dt>Latest version</dt><dd>{item.latestVersion.label} (<time datetime={item.latestVersion.date}>{item.latestVersion.date}</time>)</dd></>}
+    <dt>Steward</dt><dd><Breakable text={item.steward} /></dd>
+    <dt>Status</dt><dd><Breakable text={item.status} /></dd>
+    {item.latestVersion && <><dt>Latest version</dt><dd><Breakable text={item.latestVersion.label} /> (<time class="keep-id" datetime={item.latestVersion.date}>{item.latestVersion.date}</time>)</dd></>}
     {primary && <><dt>Primary source</dt><dd><ExternalLink href={primary.url}>{primary.title}</ExternalLink></dd></>}
   </dl>
 
-  <Content components={{ Cite, Callout, Mode }} />
+  <Content components={{ Cite, Callout, Mode, code: BreakableCode }} />
 
   <h2 id="relations">Relations at a glance</h2>
   {item.relations.length === 0 ? (

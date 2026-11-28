@@ -1,0 +1,108 @@
+/**
+ * Break opportunities inside long identifiers. A path, a dotted name or a snake_case field that is longer than a
+ * phone column has no place to wrap, so it widens the page, and overflow-wrap would split it inside a part. These
+ * helpers mark the places between its parts instead, at the strongest separator the identifier has: slashes, then
+ * dots, then colons, then underscores (a part that is still very long splits at the next kind). A break goes after
+ * a separator that another part follows, never inside the separators a word starts with, and only in words of
+ * BREAK_MIN characters or more; ordinary words, short names, versions and sentence punctuation stay as they are.
+ * Used by ui/ExternalLink.astro (paths in link text), ui/Breakable.astro, ui/TextWithCode.astro and
+ * ui/BreakableCode.astro.
+ */
+
+/** Words shorter than this never get a break opportunity: they fit a 320 px column on their own line. */
+export const BREAK_MIN = 16;
+/** A part at least this long splits again at the next, weaker kind of separator. */
+const PART_MAX = 24;
+
+/** Link text: paths only. */
+export const PATH_SEPARATORS: ReadonlySet<string> = new Set(['/']);
+/** Identifiers: paths, dotted names, colon-separated ids and snake_case fields. */
+export const ID_SEPARATORS: ReadonlySet<string> = new Set(['/', '.', ':', '_']);
+/** Strongest first. */
+const STRENGTH = ['/', '.', ':', '_'];
+
+/** A part of an identifier starts here: a letter, a digit or an opening bracket, brace or sigil. */
+const PART_START = /[\p{L}\p{N}{([<@~$*]/u;
+
+/** Offsets in `word` after which a break opportunity goes (none for a short word). */
+function cutPoints(word: string, separators: ReadonlySet<string>, min: number): number[] {
+  if (word.length < min) return [];
+  // Never inside the separators a word starts with ("/." of "/.well-known"): only after its first letter or digit.
+  const first = word.search(/[\p{L}\p{N}]/u);
+  if (first < 0) return [];
+  const kinds = STRENGTH.filter((s) => separators.has(s));
+  const cuts: number[] = [];
+  const split = (from: number, to: number, level: number): void => {
+    for (let k = level; k < kinds.length; k++) {
+      const local: number[] = [];
+      for (let i = Math.max(from, first + 1); i < to - 1; i++) {
+        if (word[i] === kinds[k] && PART_START.test(word[i + 1]!)) local.push(i + 1);
+      }
+      if (local.length === 0) continue;
+      let start = from;
+      for (const end of [...local, to]) {
+        if (end - start >= PART_MAX) split(start, end, k + 1);
+        start = end;
+      }
+      cuts.push(...local);
+      return;
+    }
+  };
+  split(0, word.length, 0);
+  return cuts.sort((a, b) => a - b);
+}
+
+/** A stretch of plain text, or a long identifier split into its parts. */
+export type Run = { text: string } | { parts: string[] };
+
+/** Splits `text` into plain runs and long identifiers; joining every run and part gives `text` back unchanged. */
+export function identifierRuns(text: string, separators: ReadonlySet<string> = ID_SEPARATORS, min = BREAK_MIN): Run[] {
+  const runs: Run[] = [];
+  let last = 0;
+  for (const m of text.matchAll(/\S+/g)) {
+    const word = m[0];
+    const cuts = cutPoints(word, separators, min);
+    if (cuts.length === 0) continue;
+    if (m.index > last) runs.push({ text: text.slice(last, m.index) });
+    const parts: string[] = [];
+    let start = 0;
+    for (const cut of cuts) {
+      parts.push(word.slice(start, cut));
+      start = cut;
+    }
+    parts.push(word.slice(start));
+    runs.push({ parts });
+    last = m.index + word.length;
+  }
+  if (last < text.length || runs.length === 0) runs.push({ text: text.slice(last) });
+  return runs;
+}
+
+/** The pieces of `text` with a break opportunity between consecutive pieces; joined, they give `text` back. */
+export function breakParts(text: string, separators: ReadonlySet<string> = ID_SEPARATORS, min = BREAK_MIN): string[] {
+  const pieces: string[] = [];
+  let open = '';
+  for (const run of identifierRuns(text, separators, min)) {
+    if ('text' in run) {
+      open += run.text;
+      continue;
+    }
+    const [head = '', ...rest] = run.parts;
+    pieces.push(open + head);
+    open = rest.pop() ?? '';
+    pieces.push(...rest);
+  }
+  pieces.push(open);
+  return pieces;
+}
+
+/**
+ * The same break opportunities in an HTML fragment (rendered slot content): <wbr> goes into the text between tags,
+ * never into a tag or an attribute, and entities hold none of the separators, so they stay whole.
+ */
+export function breakHtml(html: string, separators: ReadonlySet<string> = ID_SEPARATORS, min = BREAK_MIN): string {
+  return html
+    .split(/(<[^>]*>)/)
+    .map((chunk) => (chunk.startsWith('<') ? chunk : breakParts(chunk, separators, min).join('<wbr>')))
+    .join('');
+}

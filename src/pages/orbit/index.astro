@@ -12,6 +12,7 @@ import Cite from '../../components/ui/Cite.astro';
 import Callout from '../../components/ui/Callout.astro';
 import Mode from '../../components/ui/Mode.astro';
 import ExternalLink from '../../components/ui/ExternalLink.astro';
+import BreakableCode from '../../components/ui/BreakableCode.astro';
 import SourceList from '../../components/protocol/SourceList.astro';
 import { getClaimsMap, getOrbitEntries, getProtocols, getSourcesMap, scanCiteIds } from '../../lib/content';
 import { claimIdsToSourceIds, dedupe, setPageSources } from '../../lib/citations';
@@ -34,7 +35,8 @@ const order = dedupe(
 ).filter((id) => id.startsWith('src-'));
 setPageSources(order, { page, sources, claims });
 const starred = items.filter((i) => i.starred).length;
-const components = { Cite, Callout, Mode };
+// Inline code in the card bodies may wrap between the parts of a long identifier.
+const components = { Cite, Callout, Mode, code: BreakableCode };
 ---
 <Page
   title="Orbit"

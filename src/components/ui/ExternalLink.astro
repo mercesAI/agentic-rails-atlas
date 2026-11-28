@@ -3,15 +3,20 @@
  * External link. The arrow glyph is drawn by CSS (one mask image shared by every link) and carries
  * " (external link)" as its text alternative, so screen readers still hear it while no link carries markup
  * of its own for either. No icon library.
+ * Path-like link text (a repository name such as owner/repo, a file path) may wrap after its slashes
+ * (lib/break-points.ts), so a long one never widens a phone page.
  */
+import { breakHtml, PATH_SEPARATORS } from '../../lib/break-points';
+
 export interface Props {
   href: string;
   class?: string;
   title?: string;
 }
 const { href, class: className, title } = Astro.props;
+const label = Astro.slots.has('default') ? breakHtml(await Astro.slots.render('default'), PATH_SEPARATORS) : '';
 ---
-<a href={href} class:list={['ext', className]} rel="noopener noreferrer external" title={title}><slot /></a>
+<a href={href} class:list={['ext', className]} rel="noopener noreferrer external" title={title}><Fragment set:html={label} /></a>
 
 <style is:global>
   .ext::after {

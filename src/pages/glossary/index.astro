@@ -10,6 +10,7 @@ import { breadcrumbLd, definedTermSetLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import SourceList from '../../components/protocol/SourceList.astro';
 import Cite from '../../components/ui/Cite.astro';
+import TextWithCode from '../../components/ui/TextWithCode.astro';
 import { getGlossary } from '../../lib/content';
 import { loadProtocolInfos, registerSources } from '../../components/crosscut/lib/load';
 import { isFullTerm, letterOf, openStubs, searchText, sortTerms, type GlossaryStub } from '../../components/crosscut/lib/glossary';
@@ -78,8 +79,8 @@ const letterId = (l: string) => (l === '#' ? 'letter-digits' : `letter-${l.toLow
               <h3><a href={`#${t.id}`} style="color:inherit;text-decoration:none">{t.term}</a></h3>
               {t.aliases.length > 0 && <p class="cc-gl-aliases">Also: {t.aliases.join(', ')}</p>}
               <dl class="cc-gl-defs">
-                <div><dt>Plain</dt><dd>{t.plain} <Cite ids={t.sources.join(' ')} /></dd></div>
-                <div><dt>STE</dt><dd>{t.ste}</dd></div>
+                <div><dt>Plain</dt><dd><TextWithCode text={t.plain} /> <Cite ids={t.sources.join(' ')} /></dd></div>
+                <div><dt>STE</dt><dd><TextWithCode text={t.ste} /></dd></div>
               </dl>
               {t.protocols.length > 0 && (
                 <p class="cc-gl-meta">

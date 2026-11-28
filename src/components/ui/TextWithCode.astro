@@ -1,0 +1,13 @@
+---
+/**
+ * Plain text in which `backtick` spans render as inline code instead of showing the backticks (as the glossary
+ * tooltips render them), with break opportunities in long identifiers (Breakable.astro).
+ */
+import Breakable from './Breakable.astro';
+
+export interface Props {
+  text: string;
+}
+const pieces = Astro.props.text.split('`');
+---
+{pieces.map((p, i) => (p ? <Breakable text={p} code={i % 2 === 1} /> : null))}

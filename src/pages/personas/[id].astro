@@ -4,6 +4,7 @@ import Page from '../../layouts/Page.astro';
 import { breadcrumbLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import Cite from '../../components/ui/Cite.astro';
+import Breakable from '../../components/ui/Breakable.astro';
 import Monogram from '../../components/ui/Monogram.astro';
 import SourceList from '../../components/protocol/SourceList.astro';
 import { PERSONA_MARK_LABELS } from '../../components/protocol/labels';
@@ -47,12 +48,12 @@ const next = personas[index + 1];
     <section class="hub-section" aria-labelledby="role-h">
       <h2 id="role-h">Role</h2>
       <div class="persona-page__cols">
-        <div><h3>Goals</h3><ul>{persona.goals.map((g) => <li>{g}</li>)}</ul></div>
-        <div><h3>Pains</h3><ul>{persona.pains.map((g) => <li>{g}</li>)}</ul></div>
-        <div><h3>Decisions they own</h3><ul>{persona.decisions.map((g) => <li>{g}</li>)}</ul></div>
+        <div><h3>Goals</h3><ul>{persona.goals.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
+        <div><h3>Pains</h3><ul>{persona.pains.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
+        <div><h3>Decisions they own</h3><ul>{persona.decisions.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
       </div>
       <h3>Vocabulary</h3>
-      <ul class="vocab">{persona.vocabulary.map((v) => <li>{v}</li>)}</ul>
+      <ul class="vocab">{persona.vocabulary.map((v) => <li><Breakable text={v} /></li>)}</ul>
     </section>
 
     <section class="hub-section" aria-labelledby="seats-h">
@@ -70,13 +71,13 @@ const next = personas[index + 1];
             <>
               <p>{s.card.role} <Cite ids={s.card.sources.join(' ')} /></p>
               <div class="seat__cols">
-                <div><h4>Goals</h4><ul>{s.card.goals.map((g) => <li>{g}</li>)}</ul></div>
-                <div><h4>Pains</h4><ul>{s.card.pains.map((g) => <li>{g}</li>)}</ul></div>
-                <div><h4>Implements</h4><ul>{s.card.implements.map((g) => <li>{g}</li>)}</ul></div>
-                <div><h4>Must trust</h4><ul>{s.card.mustTrust.map((g) => <li>{g}</li>)}</ul></div>
-                <div><h4>Questions they ask</h4><ul>{s.card.questions.map((g) => <li>{g}</li>)}</ul></div>
-                <div><h4>First three steps</h4><ol>{s.card.firstSteps.map((g) => <li>{g}</li>)}</ol></div>
-                <div><h4>Metrics they care about</h4><ul>{s.card.metrics.map((g) => <li>{g}</li>)}</ul></div>
+                <div><h4>Goals</h4><ul>{s.card.goals.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
+                <div><h4>Pains</h4><ul>{s.card.pains.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
+                <div><h4>Implements</h4><ul>{s.card.implements.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
+                <div><h4>Must trust</h4><ul>{s.card.mustTrust.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
+                <div><h4>Questions they ask</h4><ul>{s.card.questions.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
+                <div><h4>First three steps</h4><ol>{s.card.firstSteps.map((g) => <li><Breakable text={g} /></li>)}</ol></div>
+                <div><h4>Metrics they care about</h4><ul>{s.card.metrics.map((g) => <li><Breakable text={g} /></li>)}</ul></div>
               </div>
               <p class="seat__story"><strong>A day in the life.</strong> {s.card.story}</p>
             </>
@@ -88,7 +89,7 @@ const next = personas[index + 1];
             <div>
               <h4 class="hub-small">Steps in the responsibility table</h4>
               <ul class="seat__steps">
-                {s.steps.map((r) => <li><span class="seat__mark">{PERSONA_MARK_LABELS[r.mark] ?? r.mark}</span><span>{r.step}</span></li>)}
+                {s.steps.map((r) => <li><span class="seat__mark">{PERSONA_MARK_LABELS[r.mark] ?? r.mark}</span><span><Breakable text={r.step} /></span></li>)}
               </ul>
             </div>
           )}
