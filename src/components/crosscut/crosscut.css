@@ -576,6 +576,43 @@
   .cc-figure--lead { grid-row: auto; grid-column: 1 / -1; }
 }
 
+/* ================================================================ 404 */
+.nf { display: grid; gap: var(--space-8); align-items: center; }
+@media (min-width: 900px) {
+  .nf { grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); }
+}
+.nf__text { display: grid; gap: var(--space-4); justify-items: start; }
+.nf__h { margin-top: var(--space-4); font-size: var(--text-lg); }
+/* The header's search field, as a larger button that opens the palette. */
+.nf-search {
+  display: inline-flex; align-items: center; gap: 0.7rem; width: min(100%, 26rem); min-height: 3rem; padding: 0 0.6rem 0 1rem;
+  font: inherit; font-size: var(--text-base); color: var(--fg-muted);
+  background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius-md); box-shadow: var(--elev-1);
+  cursor: pointer; transition: var(--tr-ui);
+}
+.nf-search:hover { color: var(--fg); border-color: var(--fg-subtle); box-shadow: var(--elev-2); }
+.nf-search:active { scale: 0.98; }
+.nf-search__icon { flex: none; transition: rotate var(--dur-base) var(--ease-enter); }
+.nf-search:hover .nf-search__icon { rotate: -12deg; }
+.nf-search__label { flex: 1; text-align: left; }
+:root:not(.js) .nf-search { display: none; }
+.nf-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.nf-links { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.nf-chart { justify-self: center; width: 100%; max-width: 24rem; height: auto; overflow: visible; }
+.nf-chart__ring { fill: none; stroke: var(--border-strong); stroke-width: 1.25; }
+.nf-chart__ring:nth-child(2) { stroke-dasharray: 2 5; }
+.nf-chart__core { fill: var(--fg-subtle); }
+.nf-chart__dot { fill: var(--family-fill, var(--fg-subtle)); stroke: var(--bg); stroke-width: 2.5; }
+.nf-chart__hollow { fill: var(--bg); stroke: var(--fg-muted); stroke-width: 1.5; stroke-dasharray: 4 3.5; }
+.nf-chart__label { font-family: var(--font-mono); font-size: 15px; font-weight: 700; fill: var(--fg-muted); }
+/* The lost dot drifts slowly off the chart and back; under reduced motion it stays still. */
+@media (prefers-reduced-motion: no-preference) {
+  .nf-chart__lost { animation: rise-in 6s var(--ease-in-out) infinite alternate; }
+}
+@media (max-width: 899.98px) {
+  .nf-chart { max-width: 18rem; }
+}
+
 /* ================================================================ legends */
 .cc-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0 0 var(--space-4); padding: 0; list-style: none; font-size: var(--text-sm); line-height: 1.4; color: var(--fg-muted); }
 .cc-legend li { display: flex; align-items: center; gap: 0.55rem; }
