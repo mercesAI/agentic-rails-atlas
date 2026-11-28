@@ -484,7 +484,8 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
       </ol>
 
       <p className="fp__meta">
-        Spec version {flow.specVersion} ({flow.specVersionDate}).
+        Spec version {flow.specVersion}
+        {flow.specVersion.includes(flow.specVersionDate) ? '' : ` (${flow.specVersionDate})`}.
         {flowSourceNums.length > 0 && (
           <>
             {' '}

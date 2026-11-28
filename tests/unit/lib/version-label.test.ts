@@ -18,6 +18,11 @@ describe('versionParts', () => {
     expect(versionParts('v2026-08-25 (dated release)', '2026-08-25').showDate).toBe(false);
   });
 
+  it('says when the rest of the label states the date', () => {
+    expect(versionParts('x402 v2.0; ERC-8004 Draft (text of 2026-01-25)', '2026-01-25')).toMatchObject({ showDate: true, dateInRest: true });
+    expect(versionParts('Spec v2.0 (x402Version 2); SDK @x402/core 2.32.0 on 2026-11-20', '2025-12-09').dateInRest).toBe(false);
+  });
+
   it('turns a trailing verb into the label of the date', () => {
     const v = versionParts('Unversioned specification (sample code last changed 2025-10-28); launched', '2025-10-14');
     expect(v).toMatchObject({ head: 'Unversioned specification', rest: 'sample code last changed 2025-10-28', dateLabel: 'Launched' });

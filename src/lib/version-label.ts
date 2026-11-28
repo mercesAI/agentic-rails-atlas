@@ -18,6 +18,11 @@ export interface VersionParts {
   dateLabel: string;
   /** False when the head already contains the date, so it need not be shown twice. */
   showDate: boolean;
+  /**
+   * True when the rest of the label states the date: a page that shows the rest in full beside the head need not show
+   * the date field as well (one that folds the rest away keeps the field).
+   */
+  dateInRest: boolean;
 }
 
 const TRAILING_VERB = /[;,]\s*(launched|released|published|posted)\s*$/i;
@@ -55,5 +60,5 @@ export function versionParts(label: string, date: string): VersionParts {
     if (close > 0) rest = `${rest.slice(1, close)}${rest.slice(close + 1)}`.trim();
   }
   rest = rest.replace(/^[;,.]\s*/, '').trim();
-  return { head, rest, date, dateLabel, showDate: !head.includes(date) };
+  return { head, rest, date, dateLabel, showDate: !head.includes(date), dateInRest: rest.includes(date) };
 }

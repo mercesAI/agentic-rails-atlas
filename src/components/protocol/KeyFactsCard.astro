@@ -27,6 +27,8 @@ const age = Number.isFinite(days) && meta.lastVerified <= BUILD_DATE ? freshness
 const MONTHS = 24;
 const activity = monthlyActivity(eventDates, BUILD_DATE, MONTHS);
 const LONG_REST = 70;
+// The date field is left out when the head states the date, or when the rest states it and shows in full here.
+const showDate = v.showDate && !(v.dateInRest && v.rest.length <= LONG_REST);
 ---
 <section class="facts" aria-labelledby="facts-h" data-facts data-family={meta.family}>
   <h2 id="facts-h" class="sr-only">Key facts</h2>
@@ -45,7 +47,7 @@ const LONG_REST = 70;
       <dt>Latest version</dt>
       <dd>
         <DatedText class="facts__value" text={v.head} />
-        {v.showDate && <span class="facts__sub">{v.dateLabel} <time datetime={v.date}>{v.date}</time></span>}
+        {showDate && <span class="facts__sub">{v.dateLabel} <time datetime={v.date}>{v.date}</time></span>}
         {v.rest && (
           v.rest.length > LONG_REST ? (
             <details class="disclosure facts__more">

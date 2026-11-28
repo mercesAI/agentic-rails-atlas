@@ -32,5 +32,5 @@ export function dateSpan(dates: readonly string[]): { from: string; to: string }
  */
 export function versionFields(label: string, date: string): VersionParts {
   const v = versionParts(label, date);
-  return { ...v, showDate: v.showDate && !v.rest.includes(date) };
+  return { ...v, showDate: v.showDate && !v.dateInRest };
 }
