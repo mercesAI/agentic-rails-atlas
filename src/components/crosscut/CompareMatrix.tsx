@@ -166,9 +166,11 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
   const hint =
     view.fits || (view.right.length === 0 && view.left.length === 0)
       ? ''
-      : view.right.length > 0
-        ? `Scroll sideways for ${joinNames(view.right)}.`
-        : `Scroll back for ${joinNames(view.left)}.`;
+      : view.right.length > 4
+        ? `Scroll sideways for ${view.right.length} more protocols.`
+        : view.right.length > 0
+          ? `Scroll sideways for ${joinNames(view.right)}.`
+          : `Scroll back for ${joinNames(view.left)}.`;
 
   return (
     <div className="cc-mx__controls">

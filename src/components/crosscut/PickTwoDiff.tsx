@@ -82,6 +82,8 @@ export default function PickTwoDiff({ protocols, covered, initial, tableId }: Pi
   const [a, setA] = useState(covered[0] ?? '');
   const [b, setB] = useState(covered[1] ?? covered[0] ?? '');
   const [hideSame, setHideSame] = useState(false);
+  /** Details under each value: shown from 641 px, folded on phones until the reader asks for them. */
+  const [details, setDetails] = useState(true);
   const [sum, setSum] = useState(initial);
   const built = useRef(`${covered[0]}|${covered[1]}`);
   const pa = protocols.find((p) => p.slug === a);
@@ -102,6 +104,17 @@ export default function PickTwoDiff({ protocols, covered, initial, tableId }: Pi
     if (!table) return;
     for (const row of table.querySelectorAll<HTMLElement>('tbody tr[data-dim]')) row.hidden = hideSame && row.dataset.status === 'same';
   }, [hideSame, sum, tableId]);
+
+  // Phones start with the details folded (the table marks that with data-details="auto"); a press decides for good.
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 640px)').matches) setDetails(false);
+  }, []);
+  const toggleDetails = () => {
+    const next = !details;
+    setDetails(next);
+    const table = document.getElementById(tableId);
+    if (table) table.dataset.details = next ? 'on' : 'off';
+  };
 
   if (covered.length < 2) {
     return <p className="cc-note">The comparison needs two protocols with compare data. More protocols are in progress.</p>;
@@ -150,9 +163,14 @@ export default function PickTwoDiff({ protocols, covered, initial, tableId }: Pi
           Swap
         </button>
         {select(`${uid}-b`, 'Second protocol', b, setB)}
-        <ToggleChip pressed={hideSame} onToggle={() => setHideSame(!hideSame)} disabled={sum.same === 0 && !hideSame} count={sum.same}>
-          Hide identical rows
-        </ToggleChip>
+        <span className="cc-diff__chips">
+          <ToggleChip pressed={details} onToggle={toggleDetails}>
+            Details
+          </ToggleChip>
+          <ToggleChip pressed={hideSame} onToggle={() => setHideSame(!hideSame)} disabled={sum.same === 0 && !hideSame} count={sum.same}>
+            Hide identical rows
+          </ToggleChip>
+        </span>
       </div>
       <p className="cc-count" aria-live="polite">
         {a === b

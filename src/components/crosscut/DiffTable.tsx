@@ -33,7 +33,7 @@ function Who({ p }: { p: ProtocolInfo }) {
 export default function DiffTable({ a, b, dimensions, cells, numbers, tableId, captionId }: DiffTableProps) {
   const rows = diffProtocols(dimensions, indexCells(cells), a.slug, b.slug);
   return (
-    <table id={tableId} className="cc-table cc-diff-table" role="table">
+    <table id={tableId} className="cc-table cc-diff-table" role="table" data-details="auto">
       <caption id={captionId} className="sr-only">
         {a.short} compared with {b.short}, one row per dimension
       </caption>
