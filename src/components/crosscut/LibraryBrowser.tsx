@@ -1,5 +1,5 @@
 /**
- * Library (ATLAS_PROMPT.md 4.5): every resource and publication with filters (kind, protocol, type, theme, year,
+ * Library: every resource and publication with filters (kind, protocol, type, theme, year,
  * badge), search and client-side exports of the current selection as BibTeX, RIS or CSV. Grey literature is marked.
  *
  * The first page of entries is static HTML (LibraryList, rendered on the server and passed in as children), so the

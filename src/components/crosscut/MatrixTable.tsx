@@ -1,5 +1,5 @@
 /**
- * The compare matrix table (ATLAS_PROMPT.md 4.5, Appendix A), rendered on the server only: dimensions as rows,
+ * The compare matrix table, rendered on the server only: dimensions as rows,
  * protocols as columns, every cell with its value, detail, confidence and citation marker. The page renders it
  * once as static HTML; the CompareMatrix island filters it in place and PickTwoDiff copies its cells, so no
  * cell travels to the browser twice. Protocols without cells read "in progress".

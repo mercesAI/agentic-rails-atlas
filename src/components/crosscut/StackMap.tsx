@@ -1,5 +1,5 @@
 /**
- * Stack map (ATLAS_PROMPT.md 4.5), rendered on the server only as one real table drawn like the diagram: layers as
+ * Stack map, rendered on the server only as one real table drawn like the diagram: layers as
  * rows (their names in a sticky first column), protocols as columns (monogram and name in the header). Each covered
  * cell is a block that links to the protocol page: solid and tinted for the primary layer, dashed for a secondary
  * one. A connector joins a protocol's blocks; it is dashed where the span skips a layer.

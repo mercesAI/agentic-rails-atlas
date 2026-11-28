@@ -1,5 +1,5 @@
 /**
- * Compare matrix controls (ATLAS_PROMPT.md 4.5, Appendix A): filters by dimension group, protocol and text, a
+ * Compare matrix controls: filters by dimension group, protocol and text, a
  * details switch, and a line that says which protocol columns are out of view. The matrix itself is static HTML
  * (MatrixTable, rendered on the server into the frame `frameId`); this island filters it in place, so the page
  * carries every cell once and none in the island's props.

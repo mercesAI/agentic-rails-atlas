@@ -1,5 +1,5 @@
 /**
- * Controls map (ATLAS_PROMPT.md 4.5): the 14 controls by protocol. The grid itself is static HTML (ControlsGrid,
+ * Controls map: the 14 controls by protocol. The grid itself is static HTML (ControlsGrid,
  * passed in as children), tinted by support level with a mark and the word in every cell. This island adds the
  * filters (highlight a support level, show or hide protocols) and the detail panel: beside the grid from 1200 px,
  * a sheet at the bottom of the screen below that, shown only while a cell is selected. The panel gives the cell's
