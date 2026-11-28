@@ -1,10 +1,14 @@
 ---
-/** Section S: Quiz and Flashcards islands, built from verified claims only (the writers' rule). */
+/**
+ * Section S: Quiz and Flashcards islands, built from verified claims only (the writers' rule). The lead counts the
+ * questions (with a time estimate) and the cards, and its Start link goes to the first question.
+ */
 import Section from '../Section.astro';
 import InProgress from '../InProgress.astro';
 import Quiz from '../../islands/Quiz';
 import Flashcards from '../../islands/Flashcards';
 import type { ProtocolPageContext } from '../lib/load';
+import { countLabel, questionDomId, quizMinutes } from '../lib/quiz';
 
 export interface Props {
   ctx: ProtocolPageContext;
@@ -12,8 +16,20 @@ export interface Props {
 const { ctx } = Astro.props;
 const quiz = ctx.loaded.sidecars.quiz;
 const cards = ctx.loaded.sidecars.flashcards;
+const parts = [
+  quiz ? `${countLabel(quiz.questions.length, 'question')}, about ${countLabel(quizMinutes(quiz.questions.length), 'minute')}` : '',
+  cards ? countLabel(cards.cards.length, 'flashcard') : '',
+].filter(Boolean);
+const lead = parts.length ? `${parts.join(', then ')}. Answers stay in this browser.` : '';
+const first = quiz?.questions[0];
 ---
-<Section id="s-self-test">
+<Section id="s-self-test" class="psec--build">
+  {lead && (
+    <div class="self-test-lead">
+      <p class="section-lede">{lead}</p>
+      {first && <a class="btn btn--primary btn--lg self-test-lead__start no-print" href={`#${questionDomId(ctx.slug, first.id)}`}>Start the quiz<span class="btn__arrow btn__arrow--down" aria-hidden="true">{'↓'}</span></a>}
+    </div>
+  )}
   <h3 id="s-self-test-quiz">Quiz</h3>
   {quiz ? <Quiz client:visible slug={ctx.slug} questions={quiz.questions} /> : <InProgress file={`${ctx.contentPath}quiz.json`} />}
   <h3 id="s-self-test-cards">Flashcards</h3>

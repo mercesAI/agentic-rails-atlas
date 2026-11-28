@@ -1,17 +1,29 @@
 ---
-/** Section Q: questions as details elements; misconceptions are labeled. */
+/**
+ * Section Q: questions as disclosures in one list. A chevron turns as an answer opens (its height eases open);
+ * questions that answer a common misconception carry a "Misconception" tag at the end of the row, so every
+ * question starts at the same place.
+ */
+import Breakable from '../ui/Breakable.astro';
 import Cite from '../ui/Cite.astro';
+import DatedText from '../ui/DatedText.astro';
 
 export interface Props {
   items: { q: string; a: string; misconception?: boolean; claimIds: string[] }[];
 }
 const { items } = Astro.props;
+/** Splits text at YYYY-MM-DD dates: odd entries are dates. */
+const DATE_SPLIT = /(\d{4}-\d{2}-\d{2})/;
+const pieces = (text: string) => text.split(DATE_SPLIT);
 ---
 <div class="faq">
   {items.map((it) => (
-    <details class="faq__item" data-misconception={it.misconception ? 'true' : undefined}>
-      <summary>{it.misconception && <span class="faq__tag">Misconception</span>}{it.q}</summary>
-      <div class="faq__a"><p>{it.a} <Cite ids={it.claimIds.join(' ')} /></p></div>
+    <details class="disclosure faq__item" data-misconception={it.misconception ? 'true' : undefined}>
+      <summary>
+        <span class="faq__q">{pieces(it.q).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))}</span>
+        {it.misconception && <span class="faq__tag">Misconception</span>}
+      </summary>
+      <div class="faq__a"><p>{pieces(it.a).map((x, j) => (j % 2 === 1 ? <DatedText text={x} /> : <Breakable text={x} />))} <Cite ids={it.claimIds.join(' ')} /></p></div>
     </details>
   ))}
 </div>

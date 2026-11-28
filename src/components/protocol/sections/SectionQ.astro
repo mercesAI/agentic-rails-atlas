@@ -1,14 +1,21 @@
 ---
+/** Section Q: FAQ disclosures. The lead counts the questions and the misconceptions among them. */
 import Section from '../Section.astro';
 import Faq from '../Faq.astro';
 import type { ProtocolPageContext } from '../lib/load';
+import { countLabel } from '../lib/quiz';
 
 export interface Props {
   ctx: ProtocolPageContext;
 }
 const { ctx } = Astro.props;
 const data = ctx.loaded.sidecars.faq;
+const myths = data ? data.items.filter((it) => it.misconception).length : 0;
+const lead = data
+  ? `${countLabel(data.items.length, 'question')}${myths ? `, ${myths} of them about a common misconception` : ''}.`
+  : '';
 ---
-<Section id="q-faq" missing={data ? null : `${ctx.contentPath}faq.json`}>
+<Section id="q-faq" class="psec--build" missing={data ? null : `${ctx.contentPath}faq.json`}>
+  {data && <p class="section-lede">{lead}</p>}
   {data && <Faq items={data.items} />}
 </Section>

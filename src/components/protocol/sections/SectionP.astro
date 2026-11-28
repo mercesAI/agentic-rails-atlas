@@ -1,8 +1,12 @@
 ---
-/** Section P: text after the "Compare and compose" marker, an optional compare.mdx (rendered first when present), plus relations and compare data. */
+/**
+ * Section P: text after the "Compare and compose" marker, an optional compare.mdx (rendered first when present), plus
+ * relations and compare data. The lead line counts the neighbors, the relations and the compare dimensions.
+ */
 import Section from '../Section.astro';
 import CompareCompose from '../CompareCompose.astro';
 import type { ProtocolPageContext } from '../lib/load';
+import { countLabel, listJoin } from '../lib/quiz';
 
 export interface Props {
   ctx: ProtocolPageContext;
@@ -10,8 +14,15 @@ export interface Props {
 }
 const { ctx, html } = Astro.props;
 const hasCompareMdx = Astro.slots.has('default');
+const neighbors = new Set(ctx.relations.map((r) => (r.from === ctx.slug ? r.to : r.from)));
+const parts = [
+  neighbors.size ? `${countLabel(neighbors.size, 'related protocol')} (${countLabel(ctx.relations.length, 'recorded relation')})` : '',
+  ctx.compareCells.length ? `${countLabel(ctx.compareCells.length, 'dimension')} in the compare matrix` : '',
+].filter(Boolean);
+const lead = parts.length ? `${listJoin(parts)}.` : '';
 ---
-<Section id="p-compare">
+<Section id="p-compare" class="psec--build">
+  {lead && <p class="section-lede">{lead.charAt(0).toUpperCase() + lead.slice(1)}</p>}
   {hasCompareMdx ? (
     <CompareCompose slug={ctx.slug} name={ctx.meta.name} relations={ctx.relations} cells={ctx.compareCells} dimensions={ctx.compareDimensions} protocols={ctx.protocols}>
       <slot />
