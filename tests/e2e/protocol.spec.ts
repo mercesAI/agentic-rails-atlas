@@ -282,6 +282,36 @@ test.describe('folded lists on /p/x402/', () => {
   });
 });
 
+test.describe('fragments on /p/x402/', () => {
+  test.skip(!slugs.includes('x402'), 'x402 content missing');
+
+  test('a link to one question of the self-test lands on it and opens the quiz there', async ({ page }) => {
+    await page.goto('/p/x402/');
+    const third = page.locator('#s-self-test .quiz__item').nth(2);
+    const id = await third.getAttribute('id');
+    expect(id).toMatch(/^quiz-x402-/);
+    await page.goto('about:blank');
+    await page.goto(`/p/x402/#${id}`);
+    const target = page.locator(`[id="${id}"]`);
+    await expect(target).toBeVisible();
+    await expect(target).toBeInViewport();
+    // Once the island is ready, the question is the current one and the first one steps aside.
+    await expect(page.locator('#s-self-test .quiz')).toHaveAttribute('data-ready', '');
+    await expect(target).toHaveAttribute('data-current', 'true');
+    await expect(page.locator('#s-self-test .quiz__item:visible')).toHaveCount(1);
+  });
+
+  test('a malformed fragment breaks nothing on the page', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto('/p/x402/#50%');
+    await page.locator('#s-self-test').scrollIntoViewIfNeeded();
+    await expect(page.locator('#s-self-test .quiz')).toHaveAttribute('data-ready', '');
+    await expect(page.locator('#s-self-test .quiz__item')).toHaveCount(10);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('diagrams stay readable', () => {
   test.skip(!slugs.includes('ap2'), 'ap2 content missing');
 

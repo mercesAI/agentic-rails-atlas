@@ -28,6 +28,7 @@
  * Safe to call on every astro:page-load; returns a cleanup function.
  */
 import { getJSON, setJSON } from '../../../lib/storage';
+import { fragmentId } from '../../../lib/url-fragment';
 import { scrollOffsetFor } from '../../../lib/shortcuts';
 import { parseNumberRuns } from '../../../lib/cite-format';
 import { listedSources, loadCitationPayload } from '../../../lib/citation-data';
@@ -604,7 +605,7 @@ export function initProtocolReader(): () => void {
       e.preventDefault();
       return;
     }
-    const id = decodeURIComponent(a.hash.slice(1));
+    const id = fragmentId(a.hash);
     const target = id ? document.getElementById(id) : null;
     if (!target || !root.contains(target)) return;
     if (sheet?.open && sheet.contains(a)) sheet.close();
@@ -635,7 +636,7 @@ export function initProtocolReader(): () => void {
   cleanups.push(() => document.removeEventListener('click', onLinkClick, true));
 
   if (location.hash) {
-    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const target = document.getElementById(fragmentId(location.hash));
     if (target && root.contains(target)) settle(target, 3500, true);
   }
 

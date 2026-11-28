@@ -8,8 +8,13 @@
 
 /* ---------------------------------------------------------------- views */
 /* One question at a time (the default) or all of them. Without scripting nothing can switch or check, so every
-   question shows and the controls that need the script are not shown. */
-:root.js .quiz[data-view='one'] .quiz__item:not([data-current]) { display: none; }
+   question shows and the controls that need the script are not shown. Until the island is ready, a question a link
+   points to (#quiz-<slug>-<id>) shows as well, in the same place as the first and over it, so a fresh load scrolls to
+   it and nothing moves when the island makes it the current one (Quiz.tsx sets data-ready). */
+:root.js .quiz[data-view='one']:not([data-ready]) .quiz__item:not([data-current], :target),
+:root.js .quiz[data-view='one'][data-ready] .quiz__item:not([data-current]) { display: none; }
+:root.js .quiz[data-view='one']:not([data-ready]) .quiz__item { grid-area: 1 / 1; }
+:root.js .quiz[data-view='one']:not([data-ready]) .quiz__item:target { position: relative; z-index: 1; }
 :root:not(.js) :is(.quiz__view, .quiz__steps, .quiz__check) { display: none; }
 
 /* ---------------------------------------------------------------- progress */

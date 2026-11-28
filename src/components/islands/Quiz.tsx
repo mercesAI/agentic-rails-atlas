@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { getJSON, setJSON } from '../../lib/storage';
+import { fragmentId } from '../../lib/url-fragment';
 import {
   allAnswered,
   missedQuestions,
@@ -116,6 +117,8 @@ export default function Quiz({ slug, questions }: Props) {
   const [said, setSaid] = useState('');
   const [view, setView] = useState<'one' | 'all'>('one');
   const [current, setCurrent] = useState(0);
+  /** Set once the island has read the fragment: from then on only the current question shows (quiz.css). */
+  const [ready, setReady] = useState(false);
   const [focusTarget, setFocusTarget] = useState<'result' | number | null>(null);
   const resultRef = useRef<HTMLParagraphElement>(null);
   const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -124,8 +127,10 @@ export default function Quiz({ slug, questions }: Props) {
   useEffect(() => {
     setStored(normalizeStored(getJSON<unknown>(key, null), questions));
     // A link to one question (#quiz-<slug>-<id>) opens the quiz at that question.
-    const at = questions.findIndex((q) => `#${questionDomId(slug, q.id)}` === decodeURIComponent(location.hash));
+    const target = fragmentId(location.hash);
+    const at = questions.findIndex((q) => questionDomId(slug, q.id) === target);
     if (at > 0) setCurrent(at);
+    setReady(true);
   }, [key, questions, slug]);
 
   // Focus moves once the element it goes to is shown.
@@ -182,7 +187,7 @@ export default function Quiz({ slug, questions }: Props) {
   const one = view === 'one';
 
   return (
-    <div className="quiz" id={`quiz-${slug}`} data-view={view} data-submitted={stored.submitted ? '' : undefined}>
+    <div className="quiz" id={`quiz-${slug}`} data-view={view} data-ready={ready ? '' : undefined} data-submitted={stored.submitted ? '' : undefined}>
       <div className="quiz__head">
         <p className="quiz__status">
           {stored.submitted ? (

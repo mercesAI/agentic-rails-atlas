@@ -7,6 +7,8 @@
  * print always shows every event (protocol-lists.css hides filtered events on screens only).
  * Safe to call on every astro:page-load; returns a cleanup function.
  */
+import { fragmentId } from '../../../lib/url-fragment';
+
 const OUT = 'data-tl-out';
 
 const events = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`;
@@ -55,7 +57,7 @@ export function initTimelineFilter(doc: Document = document): () => void {
   // A link to an event the filter hides (the "Latest" link, a deep link) shows every event first.
   const reveal = (hash: string) => {
     if (!current || !hash.startsWith('#m-ev-')) return;
-    const target = doc.getElementById(decodeURIComponent(hash.slice(1)));
+    const target = doc.getElementById(fragmentId(hash));
     if (target?.hasAttribute(OUT)) apply('');
   };
   const onLink = (e: MouseEvent) => {
