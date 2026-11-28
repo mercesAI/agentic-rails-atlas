@@ -6,12 +6,12 @@
  * (its bench layout or its default run): mount it, wait for the first run, read the height of .pg__body.
  */
 export const RESERVE: Readonly<Record<string, { narrow: number; wide: number }>> = {
-  x402: { narrow: 6410, wide: 4210 },
+  x402: { narrow: 6420, wide: 4220 },
   ucp: { narrow: 3160, wide: 1690 },
   ap2: { narrow: 2310, wide: 1150 },
   'erc-8004': { narrow: 1970, wide: 1410 },
   'mastercard-agent-pay': { narrow: 1300, wide: 1020 },
   'openai-acp': { narrow: 2360, wide: 960 },
   'stripe-mpp': { narrow: 3010, wide: 1760 },
-  'visa-tap': { narrow: 3870, wide: 2250 },
+  'visa-tap': { narrow: 3910, wide: 2250 },
 };

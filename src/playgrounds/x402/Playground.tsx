@@ -9,7 +9,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { Address } from '@/components/playground/Address';
 import { Bench, ControlSet } from '@/components/playground/Bench';
 import { ChoiceCards } from '@/components/playground/ChoiceCards';
-import { Code } from '@/components/playground/Code';
+import { Breakable, Code, Prose } from '@/components/playground/Code';
 import { useRunReport } from '@/components/playground/frame';
 import type { IconName } from '@/components/playground/icons';
 import { Note } from '@/components/playground/Note';
@@ -346,8 +346,9 @@ export default function Playground() {
       )}
       {result?.balances && result.signing && (
         <p className="x4-balances">
-          Payer balance {formatAtomic(result.balances.payerBefore)} to {formatAtomic(result.balances.payerAfter)} {FIXTURE_TOKEN.symbol}; payTo <Code blob>{FIXTURE_PAY_TO}</Code> holds{' '}
-          {formatAtomic(result.balances.payToAfter)} {FIXTURE_TOKEN.symbol}.
+          {/* As the payer's address above: shortened in the middle only where the line is too narrow, with a copy button. */}
+          Payer balance {formatAtomic(result.balances.payerBefore)} to {formatAtomic(result.balances.payerAfter)} {FIXTURE_TOKEN.symbol}; payTo{' '}
+          <Address value={FIXTURE_PAY_TO} id="x4-payto" what="payTo address" /> holds {formatAtomic(result.balances.payToAfter)} {FIXTURE_TOKEN.symbol}.
         </p>
       )}
     </section>
@@ -486,13 +487,19 @@ function StepItem({ step, index }: { step: Step; index: number }) {
       </span>
       <div className="x4-step__body">
         <p className="x4-step__title">
-          <span className="x4-step__n">{step.n}.</span> <Mark tone={STATUS_TONE[step.status]}>{STATUS_TEXT[step.status]}</Mark> <strong>{step.title}</strong>
+          <span className="x4-step__n">{step.n}.</span> <Mark tone={STATUS_TONE[step.status]}>{STATUS_TEXT[step.status]}</Mark>{' '}
+          {/* A reason code such as invalid_exact_evm_payload_recipient_mismatch wraps after its underscores. */}
+          <strong>
+            <Breakable>{step.title}</Breakable>
+          </strong>
         </p>
         <p className="x4-step__route">
           {ACTOR_LABEL[step.from]}
           {step.from === step.to ? ' (local step)' : ` to ${ACTOR_LABEL[step.to]}`}
         </p>
-        <p className="x4-step__detail">{step.detail}</p>
+        <p className="x4-step__detail">
+          <Prose>{step.detail}</Prose>
+        </p>
         {step.simplification && (
           <Note kind="simplification" tag={false}>
             {step.simplification}
@@ -542,8 +549,9 @@ function CheckList({ checks }: { checks: Check[] }) {
       {checks.map((c, i) => (
         <li key={`${c.label}-${i}`}>
           <Mark tone={c.ok ? 'ok' : 'fail'}>{c.ok ? 'Pass' : 'Fail'}</Mark>
+          {/* Addresses and digests in a check may wrap; identifiers wrap between their parts (Code.tsx). */}
           <span>
-            {c.label}: {c.detail}
+            <Prose>{`${c.label}: ${c.detail}`}</Prose>
           </span>
         </li>
       ))}
