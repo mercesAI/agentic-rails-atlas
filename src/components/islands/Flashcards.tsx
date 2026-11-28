@@ -198,9 +198,6 @@ export default function Flashcards({ slug, cards }: Props) {
             </button>
           </div>
           <div className="fc__actions">
-            <button type="button" className="fc__nav" aria-label="Previous card" onClick={() => go(-1)}>
-              <Arrow back />
-            </button>
             <button type="button" className="btn btn--primary fc__flip" onClick={flip}>
               Flip
             </button>
@@ -210,15 +207,20 @@ export default function Flashcards({ slug, cards }: Props) {
             <button type="button" className="btn fc__rate" onClick={() => rate(false)}>
               Again
             </button>
+          </div>
+          <div className="fc__travel">
+            <button type="button" className="fc__nav" aria-label="Previous card" onClick={() => go(-1)}>
+              <Arrow back />
+            </button>
+            <ol className="fc__dots" aria-hidden="true">
+              {deck.map((c, i) => (
+                <li key={c.id} className="fc__dot" data-known={known.has(c.id) ? 'true' : undefined} data-current={i === safeIndex ? 'true' : undefined} />
+              ))}
+            </ol>
             <button type="button" className="fc__nav" aria-label="Next card" onClick={() => go(1)}>
               <Arrow />
             </button>
           </div>
-          <ol className="fc__dots" aria-hidden="true">
-            {deck.map((c, i) => (
-              <li key={c.id} className="fc__dot" data-known={known.has(c.id) ? 'true' : undefined} data-current={i === safeIndex ? 'true' : undefined} />
-            ))}
-          </ol>
         </>
       ) : (
         <p className="fc__done">Every card is marked known.</p>

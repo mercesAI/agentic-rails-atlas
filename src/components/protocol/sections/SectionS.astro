@@ -1,14 +1,14 @@
 ---
 /**
  * Section S: Quiz and Flashcards islands, built from verified claims only (the writers' rule). The lead counts the
- * questions (with a time estimate) and the cards, and its Start link goes to the first question.
+ * questions (with a time estimate) and the cards, and its Start link goes to the quiz.
  */
 import Section from '../Section.astro';
 import InProgress from '../InProgress.astro';
 import Quiz from '../../islands/Quiz';
 import Flashcards from '../../islands/Flashcards';
 import type { ProtocolPageContext } from '../lib/load';
-import { countLabel, questionDomId, quizMinutes } from '../lib/quiz';
+import { countLabel, quizMinutes } from '../lib/quiz';
 
 export interface Props {
   ctx: ProtocolPageContext;
@@ -21,13 +21,12 @@ const parts = [
   cards ? countLabel(cards.cards.length, 'flashcard') : '',
 ].filter(Boolean);
 const lead = parts.length ? `${parts.join(', then ')}. Answers stay in this browser.` : '';
-const first = quiz?.questions[0];
 ---
 <Section id="s-self-test" class="psec--build">
   {lead && (
     <div class="self-test-lead">
       <p class="section-lede">{lead}</p>
-      {first && <a class="btn btn--primary btn--lg self-test-lead__start no-print" href={`#${questionDomId(ctx.slug, first.id)}`}>Start the quiz<span class="btn__arrow btn__arrow--down" aria-hidden="true">{'↓'}</span></a>}
+      {quiz && <a class="btn btn--primary btn--lg self-test-lead__start no-print" href={`#quiz-${ctx.slug}`}>Start the quiz<span class="btn__arrow btn__arrow--down" aria-hidden="true">{'↓'}</span></a>}
     </div>
   )}
   <h3 id="s-self-test-quiz">Quiz</h3>

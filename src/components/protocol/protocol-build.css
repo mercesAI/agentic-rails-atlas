@@ -122,8 +122,12 @@
 .nb__tile { flex: none; width: 3.25rem; height: 2.5rem; border-radius: var(--radius-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .nb__titles { display: grid; gap: 0.15rem; min-width: 0; }
 .psec .nb__name { margin: 0; font-size: var(--text-lg); line-height: 1.2; letter-spacing: -0.01em; }
-.nb__name a { color: var(--fg); text-decoration: none; transition: color var(--dur-fast) var(--ease-out); }
-.nb__name a:hover { color: var(--family-ink, var(--link-hover)); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.nb__link {
+  color: var(--fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  transition: color var(--dur-fast) var(--ease-out), text-decoration-color var(--dur-fast) var(--ease-out);
+}
+.nb__link:hover { color: var(--family-ink, var(--link-hover)); text-decoration-color: currentColor; }
 .nb__family { font-size: var(--text-sm); color: var(--fg-muted); }
 .nb__types { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .nb__note { display: grid; gap: var(--space-1); }
@@ -239,9 +243,13 @@
 .oq__read[data-level='amber'] { --c: var(--fresh-amber); }
 .oq__read[data-level='amber'] .oq__dot { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
 .oq__read[data-level='red'] { --c: var(--fresh-red); }
+/* Phones: the number sits beside the question, and the text below runs the card's full width. */
 @media (max-width: 559.98px) {
-  .oq__item { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-4); }
-  .psec .oq__q { margin-top: 0; }
+  .oq__item { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; padding: var(--space-4); }
+  .oq__body { display: contents; }
+  .oq__no { width: 2.25rem; height: 2.25rem; }
+  .psec .oq__q { grid-column: 2; margin: 0; }
+  .oq__body > :not(.oq__q) { grid-column: 1 / -1; }
 }
 
 /* ---------------------------------------------------------------- S: self-test lead and flashcards */
@@ -302,6 +310,8 @@
 
 .fc__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-3); }
 .fc__flip { min-width: 7.5rem; }
+/* Moving between cards: the arrows on either side of the progress dots. */
+.fc__travel { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
 .fc__nav {
   display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; color: var(--fg);
   background: var(--surface); border: 1px solid var(--control-border); border-radius: 50%; cursor: pointer; transition: var(--tr-ui);
@@ -309,7 +319,7 @@
 .fc__nav:hover { background: var(--surface-hover); border-color: var(--fg-subtle); }
 .fc__nav:active { scale: 0.94; }
 .fc__arrow { width: 1.1rem; height: 1.1rem; }
-.fc__dots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.fc__dots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 5px; min-width: 0; }
 .fc__dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--control-border); transition: background-color var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-enter); }
 .fc__dot[data-known] { background: var(--confidence-verified); box-shadow: none; }
 .fc__dot[data-current] { scale: 1.5; box-shadow: inset 0 0 0 1.5px var(--fg); }

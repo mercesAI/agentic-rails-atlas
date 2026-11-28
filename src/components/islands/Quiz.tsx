@@ -102,31 +102,51 @@ function ScoreRing({ correct, total }: { correct: number; total: number }) {
 }
 
 /**
- * Ten multiple-choice questions with explanations, all on one list (a print and screen reader friendly layout).
- * Each question is a card: "Question 5 of 10" above the question, options as large cards with a lettered ring;
- * after "Check answers" the right answer and a wrong pick carry a tint, an icon and a text mark, the explanation
- * eases in, and a result card shows the score ring and links back to the missed questions.
+ * Ten multiple-choice questions with explanations. By default one question shows at a time, with Previous and
+ * Next; "Show all questions" lists them all (without scripting every question shows). Each question is a card:
+ * "Question 5 of 10" above the question, options as large cards with a lettered ring. After "Check answers" the
+ * right answer and a wrong pick carry a tint, an icon and a text mark, the explanation eases in, and a result card
+ * shows the score ring and links back to the missed questions.
  * Answers and scores are stored in atlas:quiz:<slug>. Also placed on /learn/ (the same markup and class hooks).
  */
 export default function Quiz({ slug, questions }: Props) {
   const key = quizKey(slug);
   const [stored, setStored] = useState<QuizStored>({ answers: {}, submitted: false });
   const [message, setMessage] = useState('');
-  const [justSubmitted, setJustSubmitted] = useState(false);
+  const [said, setSaid] = useState('');
+  const [view, setView] = useState<'one' | 'all'>('one');
+  const [current, setCurrent] = useState(0);
+  const [focusTarget, setFocusTarget] = useState<'result' | number | null>(null);
   const resultRef = useRef<HTMLParagraphElement>(null);
+  const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const total = questions.length;
 
   useEffect(() => {
     setStored(normalizeStored(getJSON<unknown>(key, null), questions));
-  }, [key, questions]);
+    // A link to one question (#quiz-<slug>-<id>) opens the quiz at that question.
+    const at = questions.findIndex((q) => `#${questionDomId(slug, q.id)}` === decodeURIComponent(location.hash));
+    if (at > 0) setCurrent(at);
+  }, [key, questions, slug]);
 
+  // Focus moves once the element it goes to is shown.
   useEffect(() => {
-    if (justSubmitted && stored.submitted) resultRef.current?.focus();
-  }, [justSubmitted, stored.submitted]);
+    if (focusTarget === null) return;
+    if (focusTarget === 'result') resultRef.current?.focus();
+    else cardRefs.current[focusTarget]?.focus();
+    setFocusTarget(null);
+  }, [focusTarget]);
 
   const save = (next: QuizStored) => {
     setStored(next);
     setJSON(key, next);
     document.dispatchEvent(new CustomEvent('atlas:quiz', { detail: { slug } }));
+  };
+
+  const goTo = (i: number, focus = false) => {
+    const n = Math.max(0, Math.min(total - 1, i));
+    setCurrent(n);
+    setSaid(`Question ${n + 1} of ${total}`);
+    if (focus) setFocusTarget(n);
   };
 
   const choose = (id: string, i: number) => {
@@ -138,46 +158,56 @@ export default function Quiz({ slug, questions }: Props) {
 
   const submit = () => {
     if (!allAnswered(questions, stored.answers)) {
-      const missing = questions.length - scoreQuiz(questions, stored.answers).answered;
-      setMessage(`Answer every question first (${missing} left).`);
+      const s = scoreQuiz(questions, stored.answers);
+      setMessage(`Answer every question first (${total - s.answered} left).`);
+      // One question at a time: the first question still open comes up.
+      const open = s.perQuestion.findIndex((p) => p.chosen === null);
+      if (view === 'one' && open >= 0) goTo(open, true);
       return;
     }
     const next = submitQuiz(questions, stored.answers, stored, today());
     save(next);
-    setJustSubmitted(true);
+    setFocusTarget('result');
     setMessage(`You scored ${next.score} of ${next.total}.`);
   };
 
   const retake = () => {
     save({ answers: {}, submitted: false, best: stored.best, date: stored.date });
-    setJustSubmitted(false);
     setMessage('Answers cleared. Your best score is kept.');
+    goTo(0, true);
   };
 
   const score = scoreQuiz(questions, stored.answers);
-  const total = questions.length;
   const missed = stored.submitted ? missedQuestions(questions, stored.answers) : [];
+  const one = view === 'one';
 
   return (
-    <div className="quiz" data-submitted={stored.submitted ? '' : undefined}>
+    <div className="quiz" id={`quiz-${slug}`} data-view={view} data-submitted={stored.submitted ? '' : undefined}>
       <div className="quiz__head">
         <p className="quiz__status">
           {stored.submitted ? (
-            <>
-              <strong>Score {score.correct} of {total}</strong>
-            </>
+            <strong>
+              Score {score.correct} of {total}
+            </strong>
           ) : (
             <>
-              <strong>{score.answered} of {total}</strong> answered
+              <strong>
+                {score.answered} of {total}
+              </strong>{' '}
+              answered
             </>
           )}
           {typeof stored.best === 'number' && <span className="quiz__best">Best {stored.best} of {total}</span>}
         </p>
+        <button type="button" className="toggle-chip quiz__view" aria-pressed={!one} onClick={() => setView(one ? 'all' : 'one')}>
+          <span className="toggle-chip__check" aria-hidden="true" />
+          Show all questions
+        </button>
         <ol className="quiz__ticks" aria-hidden="true">
           {questions.map((q, qi) => {
             const p = score.perQuestion[qi];
             const state = stored.submitted ? (p?.correct ? 'right' : 'wrong') : p?.chosen !== null && p?.chosen !== undefined ? 'answered' : undefined;
-            return <li key={q.id} className="quiz__tick" data-state={state} />;
+            return <li key={q.id} className="quiz__tick" data-state={state} data-current={one && qi === current ? 'true' : undefined} />;
           })}
         </ol>
       </div>
@@ -188,7 +218,17 @@ export default function Quiz({ slug, questions }: Props) {
           const short = q.options.every((o) => o.length <= SHORT_OPTION);
           const verdict = stored.submitted ? (result?.correct ? 'right' : 'wrong') : undefined;
           return (
-            <li key={q.id} id={questionDomId(slug, q.id)} className="quiz__item" data-result={verdict}>
+            <li
+              key={q.id}
+              id={questionDomId(slug, q.id)}
+              ref={(el) => {
+                cardRefs.current[qi] = el;
+              }}
+              className="quiz__item"
+              data-result={verdict}
+              data-current={qi === current ? 'true' : undefined}
+              tabIndex={-1}
+            >
               <fieldset>
                 <legend>
                   <span className="quiz__qn">
@@ -242,7 +282,30 @@ export default function Quiz({ slug, questions }: Props) {
           );
         })}
       </ol>
-      {stored.submitted ? (
+      <div className="quiz__actions">
+        {one && (
+          <span className="quiz__steps">
+            <button type="button" className="btn quiz__step" aria-disabled={current === 0} onClick={() => current > 0 && goTo(current - 1)}>
+              <span className="quiz__step-arrow" aria-hidden="true">
+                {'←'}
+              </span>
+              Previous<span className="sr-only"> question</span>
+            </button>
+            <button type="button" className="btn quiz__step" aria-disabled={current === total - 1} onClick={() => current < total - 1 && goTo(current + 1)}>
+              Next<span className="sr-only"> question</span>
+              <span className="quiz__step-arrow" aria-hidden="true">
+                {'→'}
+              </span>
+            </button>
+          </span>
+        )}
+        {!stored.submitted && (
+          <button type="button" className="btn btn--primary quiz__check" onClick={submit}>
+            Check answers
+          </button>
+        )}
+      </div>
+      {stored.submitted && (
         <div className="quiz__result">
           <ScoreRing correct={score.correct} total={total} />
           <div className="quiz__result-body">
@@ -263,13 +326,23 @@ export default function Quiz({ slug, questions }: Props) {
               <>
                 <p className="quiz__result-lead">Go back to the ones you missed:</p>
                 <ul className="quiz__missed">
-                  {missed.map((q) => (
-                    <li key={q.id}>
-                      <a href={`#${questionDomId(slug, q.id)}`}>
-                        <span className="quiz__missed-n">Question {questions.indexOf(q) + 1}</span> <Rich text={q.question} />
-                      </a>
-                    </li>
-                  ))}
+                  {missed.map((q) => {
+                    const i = questions.indexOf(q);
+                    return (
+                      <li key={q.id}>
+                        <a
+                          href={`#${questionDomId(slug, q.id)}`}
+                          onClick={(e) => {
+                            if (!one) return;
+                            e.preventDefault();
+                            goTo(i, true);
+                          }}
+                        >
+                          <span className="quiz__missed-n">Question {i + 1}</span> <Rich text={q.question} />
+                        </a>
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             ) : (
@@ -282,15 +355,12 @@ export default function Quiz({ slug, questions }: Props) {
             </div>
           </div>
         </div>
-      ) : (
-        <div className="quiz__actions">
-          <button type="button" className="btn btn--primary" onClick={submit}>
-            Check answers
-          </button>
-        </div>
       )}
       <p className="quiz__message" role="status">
         {message}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {said}
       </p>
     </div>
   );
