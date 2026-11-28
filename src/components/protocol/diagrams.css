@@ -384,6 +384,8 @@
   font-size: var(--text-sm); line-height: 1.6; white-space: pre;
   background: transparent; border-radius: 0; box-shadow: none;
 }
+/* The code takes the frame's 14 px as it is (the global 0.92em of code would compound to 12.9 px inside the pre). */
+.fp__payload-frame pre code { font-size: inherit; }
 .fp__payload-frame pre:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-md); }
 .fp__payload-kind {
   position: absolute; z-index: 1; top: 0.5rem; right: 0.6rem; padding: 0.1rem 0.5rem; pointer-events: none;
@@ -443,6 +445,20 @@
   .fp__toolbar .fp__play { min-width: 6.5rem; flex: 1; }
   .fp__track { height: 2.75rem; }
   .fp__payload-frame { height: 15rem; }
+}
+
+/* A narrow player shows its text over the payload, so the room of the tallest step would leave a gap under a short
+   one. At rest it takes the current step's room: the copies that size the tallest step are out of the layout and the
+   payload frame fits its payload (up to the frame height, then it scrolls). From Play until the reader steps by hand
+   (data-hold, FlowPlayer.tsx) it keeps the full height, so autoplay never moves the page. */
+@container (max-width: 55.99rem) {
+  .fp:not([data-hold]) .fp__ghost { display: none; }
+  .fp:not([data-hold]) .fp__payload-frame { height: auto; min-height: 4.5rem; }
+  .fp:not([data-hold]) .fp__payload-frame pre { height: auto; max-height: 18rem; }
+  .fp:not([data-hold]) .fp__payload-empty { height: auto; min-height: 4.5rem; }
+}
+@container (max-width: 34rem) {
+  .fp:not([data-hold]) .fp__payload-frame pre { max-height: 15rem; }
 }
 
 /* ---------------------------------------------------------------- state machine */

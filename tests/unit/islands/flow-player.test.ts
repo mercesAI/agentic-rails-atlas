@@ -105,6 +105,18 @@ describe('flow player step logic', () => {
   it('handles a one-step flow without playing', () => {
     expect(playerReducer(initialPlayerState, { type: 'play' }, 1).playing).toBe(false);
   });
+
+  it('holds the tallest step from Play until the reader steps by hand', () => {
+    let s = run(initialPlayerState, { type: 'play' });
+    expect(s.hold).toBe(true);
+    for (let i = 0; i < 10; i += 1) s = run(s, { type: 'tick' });
+    // Autoplay ran to the end and stopped: the height is still held, so nothing below moves on its own.
+    expect(s).toMatchObject({ index: 5, playing: false, hold: true });
+    s = run(s, { type: 'play' }, { type: 'pause' }, { type: 'speed', speed: 2 });
+    expect(s.hold).toBe(true);
+    for (const type of ['next', 'prev', 'first', 'last'] as const) expect(run(s, { type }).hold).toBe(false);
+    expect(run(s, { type: 'goto', index: 2 }).hold).toBe(false);
+  });
 });
 
 

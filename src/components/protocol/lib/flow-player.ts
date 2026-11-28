@@ -16,6 +16,11 @@ export interface PlayerState {
   index: number;
   playing: boolean;
   speed: Speed;
+  /**
+   * The player keeps the room of its tallest step: set by Play, kept while it plays and after it stops or is paused,
+   * cleared when the reader steps by hand. A narrow player takes only the current step's room otherwise (diagrams.css).
+   */
+  hold: boolean;
 }
 
 export type PlayerAction =
@@ -30,7 +35,7 @@ export type PlayerAction =
   | { type: 'goto'; index: number }
   | { type: 'speed'; speed: number };
 
-export const initialPlayerState: PlayerState = { index: 0, playing: false, speed: 1 };
+export const initialPlayerState: PlayerState = { index: 0, playing: false, speed: 1, hold: false };
 
 /** Steps in ascending `n` order (flows are authored in order, but never trust it). */
 export function orderSteps(steps: readonly FlowStep[]): FlowStep[] {
@@ -55,28 +60,28 @@ export function stepDelay(speed: number): number {
 
 /**
  * Reducer. Playing past the last step stops; pressing play on the last step
- * restarts from the first. Manual stepping pauses playback.
+ * restarts from the first. Manual stepping pauses playback and lets go of the held height.
  */
 export function playerReducer(state: PlayerState, action: PlayerAction, length: number): PlayerState {
   const last = Math.max(length - 1, 0);
   switch (action.type) {
     case 'play':
       if (length <= 1) return { ...state, playing: false };
-      return { ...state, playing: true, index: state.index >= last ? 0 : state.index };
+      return { ...state, playing: true, hold: true, index: state.index >= last ? 0 : state.index };
     case 'pause':
       return { ...state, playing: false };
     case 'toggle':
       return playerReducer(state, { type: state.playing ? 'pause' : 'play' }, length);
     case 'next':
-      return { ...state, playing: false, index: clampIndex(state.index + 1, length) };
+      return { ...state, playing: false, hold: false, index: clampIndex(state.index + 1, length) };
     case 'prev':
-      return { ...state, playing: false, index: clampIndex(state.index - 1, length) };
+      return { ...state, playing: false, hold: false, index: clampIndex(state.index - 1, length) };
     case 'first':
-      return { ...state, playing: false, index: 0 };
+      return { ...state, playing: false, hold: false, index: 0 };
     case 'last':
-      return { ...state, playing: false, index: last };
+      return { ...state, playing: false, hold: false, index: last };
     case 'goto':
-      return { ...state, playing: false, index: clampIndex(action.index, length) };
+      return { ...state, playing: false, hold: false, index: clampIndex(action.index, length) };
     case 'tick': {
       if (!state.playing) return state;
       if (state.index >= last) return { ...state, playing: false };

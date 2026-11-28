@@ -101,9 +101,10 @@ const GLYPH = {
  * Interactive sequence player for a Flow (ARCHITECTURE.md Section 6).
  * Play, pause, step, speed, payload view, trust-boundary highlight, failure
  * branches toggle, spec links, keyboard (arrows, space, Home, End), aria-live.
- * The player keeps one height while it steps: every step's text is laid out in the same grid cell (the hidden copies
+ * The player keeps one height while it plays: every step's text is laid out in the same grid cell (the hidden copies
  * only size it), the payload sits in a fixed frame, and the trust-boundary line keeps its row on every step. So the
- * page under it never moves while it plays.
+ * page under it never moves while it plays. A narrow player (text over payload) holds that height only from Play until
+ * the reader steps by hand (state.hold); at rest it takes the current step's room, so a short step leaves no gap.
  */
 type Payload = NonNullable<Flow['steps'][number]['payload']>;
 
@@ -316,6 +317,8 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
       ref={rootRef}
       data-reduced-motion={reduced ? 'true' : undefined}
       data-playing={state.playing ? 'true' : undefined}
+      // From Play until the reader steps by hand, a narrow player keeps the room of its tallest step (diagrams.css).
+      data-hold={state.hold ? '' : undefined}
       data-payload={showPayload && hasPayloads ? '' : undefined}
     >
       <div className="fp__toolbar" role="toolbar" aria-label={`Flow player controls: ${flow.title}`}>
