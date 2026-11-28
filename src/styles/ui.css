@@ -102,7 +102,12 @@ kbd {
 .segmented__btn:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .segmented__btn:active { scale: 0.95; }
 .segmented__btn[aria-checked='true'], .segmented__btn[aria-pressed='true'] { color: var(--seg-thumb-fg); background: transparent; font-weight: 600; }
-.segmented__btn:focus-visible { outline-offset: -1px; z-index: 1; }
+/* Focus sits on the selected option in a radio group, so the ring is drawn outside the thumb, over the track
+   (the global 2 px outline at 2 px offset), never on the thumb's own fill. */
+.segmented__btn:focus-visible { z-index: 1; }
+/* Quiet: a raised neutral thumb with a ring, for a control that sits beside the page's own actions (the theme switch). */
+.segmented--quiet { --seg-thumb: var(--surface-raised); --seg-thumb-fg: var(--fg); }
+.segmented--quiet::before { box-shadow: var(--elev-1), 0 0 0 1px var(--control-border); }
 .segmented--icons .segmented__btn { width: 2.125rem; padding: 0; }
 .segmented--icons .segmented__btn svg { transition: rotate var(--dur-base) var(--ease-enter); }
 .segmented--icons .segmented__btn:hover svg { rotate: 18deg; }

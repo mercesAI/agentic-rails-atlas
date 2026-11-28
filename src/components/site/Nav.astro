@@ -1,13 +1,14 @@
 ---
 /**
  * Site header. One row from 1100 px: brand, main navigation (Protocols and More open rich menus),
- * theme switch and search. Below 1100 px the navigation and the theme switch move into a sheet
+ * search, then the theme switch. Below 1100 px the navigation and the theme switch move into a sheet
  * behind the menu button; search stays in the bar. Behavior lives in lib/client/nav.ts.
  */
 import { getProtocols } from '../../lib/content';
 import { SITE_NAME } from '../../lib/constants';
 import Monogram from '../ui/Monogram.astro';
 import ThemeToggle from '../islands/ThemeToggle';
+import SearchButton from './SearchButton.astro';
 import { PRIMARY_LINKS, MORE_LINKS, isCurrent } from './nav-links';
 import { groupByFamily, shortName } from './protocol-groups';
 
@@ -95,6 +96,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
           </li>
         </ul>
       </nav>
+      <SearchButton class="search-btn--panel" />
       <div class="site-header__controls">
         <span class="site-header__controls-label" aria-hidden="true">Theme</span>
         <ThemeToggle client:load />
@@ -102,11 +104,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
     </div>
 
     <div class="site-header__tools">
-      <button type="button" class="search-btn" data-open-palette aria-keyshortcuts="/ Control+K Meta+K">
-        <svg class="search-btn__icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-        <span class="search-btn__label">Search</span>
-        <kbd class="search-btn__kbd" aria-hidden="true">/</kbd>
-      </button>
+      <SearchButton class="search-btn--bar" />
       <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav-panel" data-menu-toggle>
         <span class="menu-btn__bars" aria-hidden="true"></span>
         <span class="menu-btn__label" data-menu-label>Menu</span>
