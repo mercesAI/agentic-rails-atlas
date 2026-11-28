@@ -2,10 +2,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   allAnswered,
+  answeredIds,
+  camelPieces,
+  countLabel,
+  listJoin,
+  missedQuestions,
   normalizeStored,
+  questionDomId,
   quizKey,
+  quizMinutes,
   scoreQuiz,
   submitQuiz,
+  textRuns,
   type QuizQuestion,
 } from '../../../src/components/protocol/lib/quiz';
 
@@ -61,5 +69,69 @@ describe('quiz scoring', () => {
     expect(n.answers).toEqual({ q1: 1 });
     expect(n.submitted).toBe(true);
     expect(n.score).toBe(1);
+  });
+});
+
+describe('quiz review helpers', () => {
+  it('lists the answered and the missed questions in quiz order', () => {
+    expect([...answeredIds(questions, { q1: 1, q3: 2 })]).toEqual(['q1', 'q3']);
+    expect(missedQuestions(questions, { q1: 1, q2: 0, q3: 0 }).map((q) => q.id)).toEqual(['q2']);
+    expect(missedQuestions(questions, {}).map((q) => q.id)).toEqual(['q1', 'q2', 'q3']);
+  });
+
+  it('gives each question a stable element id', () => {
+    expect(questionDomId('x402', 'x402-q1')).toBe('quiz-x402-x402-q1');
+  });
+});
+
+describe('section lead lines', () => {
+  it('counts with the right noun form', () => {
+    expect(countLabel(1, 'snippet')).toBe('1 snippet');
+    expect(countLabel(5, 'snippet')).toBe('5 snippets');
+    expect(countLabel(0, 'local lab')).toBe('0 local labs');
+    expect(countLabel(2, 'entry', 'entries')).toBe('2 entries');
+  });
+
+  it('joins lists in plain English', () => {
+    expect(listJoin([])).toBe('');
+    expect(listJoin(['TypeScript'])).toBe('TypeScript');
+    expect(listJoin(['TypeScript', 'Python'])).toBe('TypeScript and Python');
+    expect(listJoin(['Bash', 'Python', 'TypeScript'])).toBe('Bash, Python and TypeScript');
+  });
+
+  it('estimates the quiz time from the number of questions', () => {
+    expect(quizMinutes(10)).toBe(3);
+    expect(quizMinutes(1)).toBe(1);
+    expect(quizMinutes(0)).toBe(1);
+  });
+});
+
+describe('quiz text runs', () => {
+  const join = (runs: ReturnType<typeof textRuns>) => runs.map((r) => ('date' in r ? r.date : r.pieces.join(''))).join('');
+
+  it('keeps the text unchanged when joined', () => {
+    const text = 'Merged on 2026-11-12 into feat/auth-capture-card, see invalid_exact_evm_payload_recipient_mismatch.';
+    expect(join(textRuns(text))).toBe(text);
+  });
+
+  it('marks dates and breaks long identifiers between their parts', () => {
+    const runs = textRuns('Since 2026-11-19 the reason is invalid_exact_evm_payload_recipient_mismatch');
+    expect(runs[1]).toEqual({ date: '2026-11-19' });
+    const last = runs[2];
+    expect(last && 'pieces' in last && last.pieces.length).toBeGreaterThan(1);
+    expect(last && 'pieces' in last && last.pieces.every((p) => !/^_/.test(p))).toBe(true);
+  });
+
+  it('leaves short text whole', () => {
+    expect(textRuns('X-PAYMENT')).toEqual([{ pieces: ['X-PAYMENT'] }]);
+  });
+});
+
+describe('camelCase break points', () => {
+  it('splits long camelCase words between their words only', () => {
+    expect(camelPieces('the agenticPaymentContainer field')).toEqual(['the agentic', 'Payment', 'Container field']);
+    expect(camelPieces('wrapFetch')).toEqual(['wrapFetch']);
+    expect(camelPieces('PAYMENT-SIGNATURE')).toEqual(['PAYMENT-SIGNATURE']);
+    expect(camelPieces('x402Support and TREXImplementationAuthority').join('')).toBe('x402Support and TREXImplementationAuthority');
   });
 });

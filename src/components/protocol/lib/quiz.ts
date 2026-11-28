@@ -95,8 +95,26 @@ export type TextRun = { date: string } | { pieces: string[] };
 export function textRuns(text: string): TextRun[] {
   return text
     .split(/(\d{4}-\d{2}-\d{2})/)
-    .map((part, i): TextRun => (i % 2 === 1 ? { date: part } : { pieces: breakParts(part) }))
+    .map((part, i): TextRun => (i % 2 === 1 ? { date: part } : { pieces: breakParts(part).flatMap(camelPieces) }))
     .filter((run) => 'date' in run || run.pieces.join('') !== '');
+}
+
+/** A camelCase identifier at least this long (agenticPaymentContainer) may wrap between its words on a phone. */
+const CAMEL_MIN = 20;
+
+/** Splits `piece` before each inner capital of its long camelCase words; joined, the parts give `piece` back. */
+export function camelPieces(piece: string): string[] {
+  const out: string[] = [];
+  let last = 0;
+  for (const word of piece.matchAll(new RegExp(`[A-Za-z0-9]{${CAMEL_MIN},}`, 'g'))) {
+    for (const hump of word[0].matchAll(/[a-z0-9](?=[A-Z][a-z])/g)) {
+      const at = (word.index ?? 0) + (hump.index ?? 0) + 1;
+      out.push(piece.slice(last, at));
+      last = at;
+    }
+  }
+  out.push(piece.slice(last));
+  return out;
 }
 
 // ---------------------------------------------------------------- lead lines of sections N to T

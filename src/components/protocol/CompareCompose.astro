@@ -15,6 +15,7 @@ import Monogram from '../ui/Monogram.astro';
 import type { CompareCell, ProtocolMeta, Relation } from '../../lib/schemas';
 import { getOrbitEntries, getScenarioEntries } from '../../lib/content';
 import { FAMILY_LABELS } from '../../lib/taxonomy';
+import { breakHtml } from '../../lib/break-points';
 import { shortName, stackOrder } from '../site/protocol-groups';
 import { RELATION_LABELS } from './labels';
 
@@ -62,12 +63,18 @@ const direction = (r: Relation) => `${shortOf(r.from)} to ${shortOf(r.to)}`;
 const dimOrder = [...dimensions.keys()];
 const sortedCells = [...cells].sort((a, b) => dimOrder.indexOf(a.dimension) - dimOrder.indexOf(b.dimension));
 const scenarios = (await getScenarioEntries()).filter((s) => s.data.protocols.includes(slug as never)).sort((a, b) => a.data.order - b.data.order);
-const hasSlot = Astro.slots.has('default');
 /** Splits text at YYYY-MM-DD dates: odd entries are dates. */
 const DATE_SPLIT = /(\d{4}-\d{2}-\d{2})/;
 const pieces = (text: string) => text.split(DATE_SPLIT);
+/**
+ * The written comparison with its YYYY-MM-DD dates as <time>, which never breaks at its hyphens, and break
+ * opportunities between the parts of long identifiers (dev.ucp.common.payment.ap2_mandate wraps at its dots on a
+ * phone instead of inside a word). Text between tags only; tags and attributes are left alone.
+ */
+const timeDates = (h: string) => h.replace(/(^|>)([^<]+)/g, (_m, open: string, text: string) => open + text.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, '<time datetime="$1">$1</time>'));
+const written = breakHtml(timeDates(Astro.slots.has('default') ? await Astro.slots.render('default') : html));
 ---
-{hasSlot ? <div class="prose compare-text"><slot /></div> : html.trim() ? <div class="prose compare-text" set:html={html} /> : <p class="in-progress"><span class="in-progress__mark" aria-hidden="true"></span><span>The written comparison is in progress.</span></p>}
+{written.trim() ? <div class="prose compare-text" set:html={written} /> : <p class="in-progress"><span class="in-progress__mark" aria-hidden="true"></span><span>The written comparison is in progress.</span></p>}
 <h3 id="p-compare-relations">Relations to other protocols</h3>
 {neighbors.length === 0 ? (
   <p>No relation is recorded yet.</p>
