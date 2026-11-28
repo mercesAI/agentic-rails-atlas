@@ -9,6 +9,7 @@
 import Monogram from '../ui/Monogram.astro';
 import StatusDot from '../ui/StatusDot.astro';
 import Chip from '../ui/Chip.astro';
+import DatedText from '../ui/DatedText.astro';
 import KeyFactsCard from './KeyFactsCard.astro';
 import { FAMILY_LABELS, LAYER_LABELS, type ProtocolMeta } from '../../lib/schemas';
 import { splitFirstSentence } from '../../lib/sentence';
@@ -43,11 +44,11 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
       {note && (
         note.rest ? (
           <details class="disclosure proto-header__note">
-            <summary><span class="proto-header__note-first">{note.first}</span> <span class="proto-header__note-more">Read the full status note</span></summary>
-            <p>{note.rest}</p>
+            <summary><DatedText class="proto-header__note-first" text={note.first} /> <span class="proto-header__note-more">Read the full status note</span></summary>
+            <p><DatedText text={note.rest} /></p>
           </details>
         ) : (
-          <p class="proto-header__note"><span class="proto-header__note-first">{note.first}</span></p>
+          <p class="proto-header__note"><DatedText class="proto-header__note-first" text={note.first} /></p>
         )
       )}
     </div>
