@@ -1,11 +1,15 @@
 /* Site chrome: header, nav and its menus, phone sheet, footer, command palette, citation drawer, progress ring. */
 
 /* ---------------------------------------------------------------- header */
+/* Fixed, not sticky: the root's scroll-padding-top keeps jump targets clear of the header, and a focused control in
+   a sticky header would count as hidden behind that padding, so focusing Protocols, Search, a theme button or Menu
+   halfway down a page would scroll the page up by half a screen. The body keeps the header's room at the top. */
 .site-header {
-  position: sticky; top: 0; z-index: 40; isolation: isolate;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 40; isolation: isolate;
   border-bottom: 1px solid transparent;
   transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
+body { padding-top: calc(var(--header-h) + 1px); }
 /* The blur sits on a layer of its own: a backdrop-filter on the header would trap the fixed phone sheet inside it.
    Wherever both are declared, -webkit-backdrop-filter comes first: the CSS build keeps only the later declaration of
    the pair, and Chrome reads only the standard one. */

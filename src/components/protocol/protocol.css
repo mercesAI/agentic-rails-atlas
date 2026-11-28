@@ -112,9 +112,14 @@
   }
 }
 
-/* Under 1024 px the section bar sticks under the site header: jumps land below both. */
+/* Under 1024 px the section bar sticks under the site header: jumps land below both. The root keeps only the
+   header's height as scroll padding, so focus on the bar's own button (it returns there when the sheet closes) never
+   counts as hidden and never scrolls the page; everything else on the page adds the bar's height as its scroll
+   margin, so a jump target or a focused control still lands below the bar. */
 @media (max-width: 1023.98px) {
-  :root.js:has(.proto-bar) { scroll-padding-top: calc(var(--header-h) + 4.25rem); }
+  :root.js:has(.proto-bar) { scroll-padding-top: var(--header-h); }
+  :root.js .proto :where(*) { scroll-margin-top: 4.25rem; }
+  :root.js .proto :where(.proto-bar, .proto-bar *, .toc-sheet, .toc-sheet *) { scroll-margin-top: 0; }
 }
 /* Without scripting the section bar cannot open its sheet, so it is not shown: under 1024 px the contents list stands
    under the masthead instead, a plain list of the twenty section links in columns. Read progress, the read dots and

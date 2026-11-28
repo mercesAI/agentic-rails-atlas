@@ -413,8 +413,8 @@ export function initProtocolReader(): () => void {
     const vh = window.innerHeight || html.clientHeight;
     const probe = vh * 0.3;
     const now = performance.now();
-    // The sticky header (and the section bar on small screens) covers the top of the viewport.
-    const covered = (parseFloat(getComputedStyle(html).scrollPaddingTop) || 0) + 24;
+    // The header (and the section bar on small screens) covers the top of the viewport: the scroll offset of a section.
+    const covered = (sections[0] ? scrollOffsetFor(sections[0]) : parseFloat(getComputedStyle(html).scrollPaddingTop) || 0) + 24;
     // Visual order, not DOM order: STE mode moves section D above C with CSS order, so the
     // section in view is the visible one whose top is closest to the probe from above.
     let active = '';
