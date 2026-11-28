@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ElementType, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ElementType, type ReactNode, type RefObject } from 'react';
 import { cx } from './cx';
 import { useFrame } from './frame';
 import { Icon, TONE_ICON } from './icons';
@@ -66,16 +66,26 @@ export interface BenchProps {
 /**
  * The playground workbench. From 45rem wide: controls on the left (sticky under the site header, scrolling on
  * their own when taller than the screen) and the result on the right with the outcome pinned at its top. Narrower:
- * one column, control sets fold into disclosures, and an action bar (the main action, Reset and the last outcome)
- * stays at the bottom of the screen while the bench is in view.
+ * one column, control sets fold into disclosures, and once the controls have scrolled away an action bar (the main
+ * action, Reset and the last outcome) stays at the bottom of the screen while the rest of the bench is in view.
  */
 export function Bench({ controls, outcome, result, run, status, controlsLabel = 'Settings', layout = 'split', className }: BenchProps) {
   const ref = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const outcomeRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const narrow = useNarrow(ref);
   const { reset } = useFrame();
   const hasOutcome = Boolean(outcome);
+  // The action bar shows once the controls (with their own run button) have left the screen, so it never covers them.
+  const [barShown, setBarShown] = useState(false);
+  useEffect(() => {
+    const el = controlsRef.current;
+    if (!narrow || !el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setBarShown(entry ? !entry.isIntersecting && entry.boundingClientRect.top < 0 : false));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [narrow]);
   // Sticky parts of the result (a lane header) sit under the pinned outcome: its height is --pg-outcome-h.
   useLayoutEffect(() => {
     const box = outcomeRef.current;
@@ -89,7 +99,7 @@ export function Bench({ controls, outcome, result, run, status, controlsLabel = 
     <BenchContext.Provider value={{ narrow }}>
       <div className={cx('pg-bench', layout === 'stack' && 'pg-bench--stack', className)} ref={ref}>
         <div className="pg-bench__grid">
-          <div className="pg-bench__controls" role="group" aria-label={controlsLabel}>
+          <div className="pg-bench__controls" role="group" aria-label={controlsLabel} ref={controlsRef}>
             {controls}
           </div>
           <div className="pg-bench__result" ref={resultRef}>
@@ -102,7 +112,7 @@ export function Bench({ controls, outcome, result, run, status, controlsLabel = 
           </div>
         </div>
         {narrow ? (
-          <div className="pg-bar" data-print="hide">
+          <div className="pg-bar" data-print="hide" data-shown={barShown || undefined}>
             {status ? (
               <button
                 type="button"

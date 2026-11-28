@@ -152,6 +152,15 @@
   border-top: 1px solid var(--border);
   box-shadow: 0 -8px 20px -12px rgb(0 0 0 / 0.35);
 }
+/* Hidden (and out of the accessibility tree) while the controls are on screen; it rises in once they scroll away.
+   Movement only, no fade, so its text keeps full contrast in every frame. */
+.pg-bar:not([data-shown]) { visibility: hidden; translate: 0 110%; }
+.pg-bar { transition: translate var(--dur-base) var(--ease-enter), visibility 0s linear var(--dur-base); }
+.pg-bar[data-shown] { transition-delay: 0s; }
+/* Keyboard focus that moves under the action bar scrolls the target clear of it. */
+@container pg (max-width: 44.99rem) {
+  .pg-bench__result :where(a[href], button, input, select, textarea, summary, [tabindex]) { scroll-margin-bottom: 5rem; }
+}
 .pg-bar__status {
   display: inline-flex; flex: 1 1 auto; align-items: center; gap: 0.4rem; min-width: 4.5rem; min-height: 2.75rem; padding: 0 0.5rem;
   font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--fg); text-align: left;

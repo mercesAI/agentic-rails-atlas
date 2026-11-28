@@ -25,7 +25,9 @@ test.describe('playground accessibility', () => {
       test.setTimeout(120_000);
       await page.goto(`/p/${slug}/`);
       const section = page.locator('#o-playground');
-      await section.scrollIntoViewIfNeeded();
+      // Scan where a contents jump lands: the section heading under the site header. (Scrolled "into view if needed",
+      // a section taller than the screen stops at its middle, with controls under the fixed header.)
+      await section.evaluate((el) => el.scrollIntoView({ block: 'start' }));
       const body = section.locator('.pg__body');
       test.skip((await body.count()) === 0, 'no playground on this page yet');
       // The frame hydrates when visible, then loads the playground module; until then the body is busy.
