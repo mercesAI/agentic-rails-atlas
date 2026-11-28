@@ -72,7 +72,9 @@ kbd {
 }
 
 /* ---------------------------------------------------------------- segmented control with a sliding thumb */
-/* Set --seg-n (options) and --seg-i (selected index) on .segmented; options share one width. */
+/* Every segmented control sets --seg-n (its number of options) and --seg-i (the selected index, from 0) on .segmented:
+   the thumb takes its width and place from them, and the default (3 options, the first selected) fits only a
+   three-way switch at rest. Options share one width. */
 .segmented {
   --seg-n: 3;
   --seg-i: 0;
@@ -218,6 +220,17 @@ kbd {
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+/* ---------------------------------------------------------------- busy */
+/* A 2 px bar over a list or panel that is loading: set data-busy while it loads. A light sweeps along the bar; under
+   reduced motion the bar stays still, lit at its start, so the state still shows. Hidden in print. */
+.busy-bar { height: 2px; border-radius: 1px; overflow: hidden; opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
+.busy-bar[data-busy] { opacity: 1; background: linear-gradient(to right, transparent, var(--accent), transparent) 0 0 / 40% 100% no-repeat, var(--border); }
+@media (prefers-reduced-motion: no-preference) {
+  .busy-bar[data-busy] { animation: busy-sweep 1.1s var(--ease-in-out) infinite; }
+}
+@keyframes busy-sweep { from { background-position: -40% 0, 0 0; } to { background-position: 140% 0, 0 0; } }
+@media print { .busy-bar { display: none; } }
 
 /* ---------------------------------------------------------------- one short staggered reveal */
 /* Movement only (no fade), so text keeps its full contrast at every frame. */

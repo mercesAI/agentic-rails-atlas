@@ -207,7 +207,7 @@ export default function LibraryBrowser({ total, kinds, facets, dataUrl, protocol
       <p className="sr-only" role="status">
         {status}
       </p>
-      <div className="cc-busy" data-busy={busy ? '' : undefined} aria-hidden="true" />
+      <div className="busy-bar cc-busy" data-busy={busy ? '' : undefined} aria-hidden="true" />
       <h2 className="sr-only">Matching entries</h2>
       {count === 0 && (
         <div className="card cc-empty">
