@@ -381,9 +381,14 @@
 
 
 /* ---------------------------------------------------------------- print */
+/* Print shows everything folded on screen (answers, the rest of a context, relation notes, the matrix column): the
+   disclosures of these sections print open. Controls that act only on screen are left out. */
 @media print {
-  .fc, .notes-section { display: none !important; }
-  .faq__item { break-inside: avoid; }
+  .psec--build details::details-content { content-visibility: visible; block-size: auto; overflow: visible; }
+  .fc, .notes-section, .code-card__copy, .self-test-lead__start { display: none !important; }
+  .faq__item, .oq__item, .nb, .code-card__bar { break-inside: avoid; }
+  .code-card, .nb, .oq__item, .faq { box-shadow: none; border: 1px solid #999; }
+  .nb__more > summary, .oq__toggle { display: none; }
 }
 
 /* Code blocks on protocol pages sit on the elevated surface: github-light keyword red
