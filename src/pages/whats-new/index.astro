@@ -2,94 +2,164 @@
 /**
  * /whats-new/: build-time snapshot of spec repository releases and commits
  * (src/generated/github/*.json, written by `pnpm data`) plus timeline events
- * from the last 90 days.
+ * from the last 90 days, one section per day. The newest 30 days show first;
+ * older days fold behind "Show older". Lane chips (./_client.ts) filter the days.
  */
 import Page from '../../layouts/Page.astro';
 import { breadcrumbLd } from '../../lib/seo';
-import { SITE_NAME } from '../../lib/constants';
+import { BUILD_DATE, SITE_NAME } from '../../lib/constants';
 import Cite from '../../components/ui/Cite.astro';
 import ConfidenceBadge from '../../components/ui/ConfidenceBadge.astro';
 import ExternalLink from '../../components/ui/ExternalLink.astro';
 import SourceList from '../../components/protocol/SourceList.astro';
-import { loadTimeline } from '../../components/hub/lib/build';
-import { KIND_LABELS } from '../../components/hub/lib/timeline';
-import { recentEvents, repoActivity, windowStart, WINDOW_DAYS } from '../../components/hub/lib/whats-new';
+import EventText from './_EventText.astro';
+import { KIND_LABELS, plural, type HubEvent } from '../../components/hub/lib/timeline';
+import {
+  FRESH_DAYS,
+  WINDOW_DAYS,
+  filterStatus,
+  groupByDay,
+  laneCounts,
+  recentEvents,
+  repoActivity,
+  splitDays,
+  windowStart,
+} from '../../components/hub/lib/whats-new';
 import { dedupe, setPageSources } from '../../lib/citations';
-import { BUILD_DATE } from '../../lib/constants';
-import '../../components/hub/hub.css';
+import { timelinePage } from '../timeline/_data';
 import '../../components/hub/timeline.css';
 
 const page = Astro.url.pathname;
 const since = windowStart(BUILD_DATE);
+const freshStart = windowStart(BUILD_DATE, FRESH_DAYS);
 const snapshots = Object.values(import.meta.glob<{ default: unknown }>('../../generated/github/*.json', { eager: true })).map((m) => m.default);
 const repos = repoActivity(snapshots, since);
 const active = repos.filter((r) => r.recent);
 const quiet = repos.filter((r) => !r.recent);
 const fetched = repos.map((r) => r.fetchedAt).filter(Boolean).sort().at(-1) ?? '';
 
-const timeline = await loadTimeline();
+const { data: timeline, lanes } = await timelinePage();
 const { recent, upcoming } = recentEvents(timeline.events, since, BUILD_DATE);
 setPageSources(dedupe([...recent, ...upcoming].flatMap((e) => e.sources.map((s) => s.id))), { page, sources: timeline.sources });
-const laneLabel = new Map(timeline.lanes.map((l) => [l.id, l.label]));
+const laneOf = new Map(lanes.map((l) => [l.id, l]));
+const days = groupByDay(recent);
+const { fresh, older } = splitDays(days, freshStart);
+const olderEvents = older.reduce((n, d) => n + d.events.length, 0);
+// Chips and the status line count the window's events; the lane filter also applies to the events dated later.
+const counts = laneCounts(recent);
+const chipLanes = lanes.filter((l) => counts[l.id] || upcoming.some((e) => e.lane === l.id));
+type Ev = HubEvent;
 ---
 <Page
   title="What's new"
+  header="tool"
   seoTitle={`What's new in agent payment protocols: spec releases and events from the last 90 days | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: "What's new", path: '/whats-new/' }])]}
-  eyebrow="Changes"
   lede={`Spec repository activity and timeline events from the last ${WINDOW_DAYS} days: ${since} to ${BUILD_DATE}. This is a snapshot taken when the site was built, not a live feed.`}
   prose={false}
 >
-  <div class="hub">
-    <section class="hub-section" aria-labelledby="events-h">
-      <h2 id="events-h">Timeline events since {since}</h2>
+  <Fragment slot="stats">
+    <span class="tl-stat"><b>{recent.length}</b> events</span>
+    <span class="tl-stat"><b>{days.length}</b> days with events</span>
+    <span class="tl-stat"><b>{chipLanes.length}</b> lanes</span>
+    <span class="tl-stat"><b>{active.length}</b> of {repos.length} repositories active</span>
+    <nav class="wn-jump" aria-label="On this page">
+      <a href="#events-h">Events</a>
+      <a href="#repos-h">Repositories</a>
+      <a href="#sources">Sources</a>
+    </nav>
+  </Fragment>
+  <div class="wn" data-wn>
+    <section class="wn-section" aria-labelledby="events-h">
+      <div class="wn-section__head">
+        <h2 id="events-h">Timeline events since <time datetime={since}>{since}</time></h2>
+        <p class="wn-section__lede">
+          Newest first, one section per day; the last {FRESH_DAYS} days show here and older days fold below. <a href="/timeline/">Open the full timeline</a>
+        </p>
+      </div>
       {recent.length === 0 ? (
-        <p class="hub-muted">No dated events in this window.</p>
+        <p class="wn-muted">No dated events in this window.</p>
       ) : (
-        <ol class="tl-detail__list">
-          {recent.map((e) => (
-            <li class="tl-event" data-family={timeline.lanes.find((l) => l.id === e.lane)?.family}>
-              <div class="tl-event__head">
-                <time datetime={e.date} class="tl-event__date">{e.date}</time>
-                <span class="tl-event__lane">{laneLabel.get(e.lane) ?? e.lane}</span>
-                <span>{KIND_LABELS[e.kind] ?? e.kind}</span>
-                <ConfidenceBadge confidence={e.confidence} />
-              </div>
-              <p class="tl-event__title">{e.title} <Cite ids={e.sources.map((s) => s.id).join(' ')} /></p>
-              {e.detail && <p class="tl-event__detail">{e.detail}</p>}
-            </li>
-          ))}
-        </ol>
-      )}
-      {upcoming.length > 0 && (
         <>
-          <h3>Dated after the build</h3>
-          <p class="hub-small">Scheduled or effective dates later than {BUILD_DATE}.</p>
-          <ol class="tl-detail__list">
-            {upcoming.map((e) => (
-              <li class="tl-event" data-family={timeline.lanes.find((l) => l.id === e.lane)?.family}>
-                <div class="tl-event__head">
-                  <time datetime={e.date} class="tl-event__date">{e.date}</time>
-                  <span class="tl-event__lane">{laneLabel.get(e.lane) ?? e.lane}</span>
-                  <ConfidenceBadge confidence={e.confidence} />
+          <div class="wn-filter" data-print="hide">
+            <div class="tl-chips" role="group" aria-labelledby="wn-f-lanes">
+              <span class="tl-chips__label" id="wn-f-lanes">Lanes</span>
+              <div class="tl-chips__list">
+                {chipLanes.map((l) => (
+                  <button type="button" class="toggle-chip tl-chip" data-family={l.family} data-group={l.group} data-wn-lane={l.id} aria-pressed="false">
+                    <span class="toggle-chip__check" aria-hidden="true"></span>
+                    {l.short}
+                    <span class="toggle-chip__count"><span class="sr-only">, </span>{counts[l.id] ?? 0}<span class="sr-only"> {counts[l.id] === 1 ? 'event' : 'events'}</span></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div class="wn-filter__foot">
+              <p class="wn-status" role="status" data-wn-status>{filterStatus(recent.length, recent.length, 0)}</p>
+              <button type="button" class="btn btn--ghost btn--sm" data-wn-reset hidden>Show every lane</button>
+            </div>
+          </div>
+          {(() => {
+            const card = (e: Ev, later: boolean) => {
+              const lane = laneOf.get(e.lane);
+              return (
+                <li class="tl-event" data-family={lane?.family} data-group={lane?.group} data-wn-event={later ? 'later' : ''} data-lane={e.lane}>
+                  <div class="tl-event__head">
+                    {later && <time datetime={e.date} class="tl-event__date">{e.date}</time>}
+                    <span class="tl-event__lane">{lane?.short ?? e.lane}</span>
+                    <span class="tl-event__kind">{KIND_LABELS[e.kind] ?? e.kind}</span>
+                    <ConfidenceBadge confidence={e.confidence} />
+                  </div>
+                  <p class="tl-event__title"><EventText text={e.title} /> <Cite ids={e.sources.map((s) => s.id).join(' ')} /></p>
+                  {e.detail && <p class="tl-event__detail"><EventText text={e.detail} /></p>}
+                </li>
+              );
+            };
+            const day = (d: { date: string; events: Ev[] }) => (
+              <section class="wn-day" id={`day-${d.date}`} aria-labelledby={`day-${d.date}-h`} data-wn-group>
+                <div class="wn-day__rail">
+                  <h3 class="wn-day__date" id={`day-${d.date}-h`}><time datetime={d.date}>{d.date}</time></h3>
+                  <p class="wn-day__n" data-wn-count>{plural(d.events.length, 'event')}</p>
                 </div>
-                <p class="tl-event__title">{e.title} <Cite ids={e.sources.map((s) => s.id).join(' ')} /></p>
-              </li>
-            ))}
-          </ol>
+                <ol class="wn-day__events">{d.events.map((e) => card(e, false))}</ol>
+              </section>
+            );
+            return (
+              <>
+                <div class="wn-days" data-no-copy-link>{fresh.map(day)}</div>
+                {older.length > 0 && (
+                  <details class="wn-older disclosure" data-wn-older>
+                    <summary>
+                      <span class="wn-older__show">Show older</span><span class="wn-older__hide">Hide older</span>
+                      <span class="wn-older__n" data-wn-older-count>({olderEvents})</span>
+                    </summary>
+                    <div class="wn-days" data-no-copy-link>{older.map(day)}</div>
+                  </details>
+                )}
+                {upcoming.length > 0 && (
+                  <section class="wn-upcoming" aria-labelledby="upcoming-h" data-wn-group data-no-copy-link>
+                    <h3 id="upcoming-h">Dated after the build</h3>
+                    <p class="wn-muted">Scheduled or effective dates later than <time datetime={BUILD_DATE}>{BUILD_DATE}</time>.</p>
+                    <ol class="wn-day__events">{upcoming.map((e) => card(e, true))}</ol>
+                  </section>
+                )}
+              </>
+            );
+          })()}
         </>
       )}
-      <p><a href="/timeline/">Open the full timeline</a></p>
     </section>
 
-    <section class="hub-section" aria-labelledby="repos-h">
-      <h2 id="repos-h">Spec repositories</h2>
-      <p class="hub-muted">
-        Latest release and latest commit on the default branch for {repos.length} repositories, read from the GitHub API
-        {fetched && <> on <time datetime={fetched}>{fetched}</time></>}. A "new" mark means the date falls on or after {since}.
-      </p>
+    <section class="wn-section" aria-labelledby="repos-h">
+      <div class="wn-section__head">
+        <h2 id="repos-h">Spec repositories</h2>
+        <p class="wn-section__lede">
+          Latest release and latest commit on the default branch for {repos.length} repositories, read from the GitHub API
+          {fetched && <> on <time datetime={fetched}>{fetched}</time></>}. Dates before <time datetime={since}>{since}</time>, the start of the window, are shown muted.
+        </p>
+      </div>
       {repos.length === 0 ? (
-        <p class="hub-muted">No repository snapshot is available. Run <code>pnpm data</code> to fetch one.</p>
+        <p class="wn-muted">No repository snapshot is available. Run <code>pnpm data</code> to fetch one.</p>
       ) : (
         [{ id: 'active', title: `Active in the last ${WINDOW_DAYS} days`, list: active }, { id: 'quiet', title: `Quiet for ${WINDOW_DAYS} days or more`, list: quiet }]
           .filter((g) => g.list.length > 0)
@@ -97,6 +167,7 @@ const laneLabel = new Map(timeline.lanes.map((l) => [l.id, l.label]));
             <div class="table-wrap wn-repos" role="region" aria-labelledby={`repos-${g.id}`} tabindex="0">
               <table>
                 <caption id={`repos-${g.id}`}>{g.title} ({g.list.length})</caption>
+                <colgroup><col /><col class="wn-repos__ref" /><col class="wn-repos__ref" /></colgroup>
                 <thead>
                   <tr><th scope="col">Repository</th><th scope="col">Latest release</th><th scope="col">Latest commit</th></tr>
                 </thead>
@@ -105,25 +176,23 @@ const laneLabel = new Map(timeline.lanes.map((l) => [l.id, l.label]));
                     <tr>
                       <th scope="row">
                         <ExternalLink href={r.url}>{r.repo}</ExternalLink>
-                        {r.archived && <span class="hub-small"> (archived)</span>}
-                        {r.description && <div class="hub-small">{r.description}</div>}
+                        {r.archived && <span class="wn-repos__note"> (archived)</span>}
+                        {r.description && <span class="wn-repos__desc">{r.description}</span>}
                       </th>
                       <td>
                         {r.release ? (
-                          <>
-                            <ExternalLink href={r.release.url}><code>{r.release.tag}</code></ExternalLink>{' '}
+                          <span class="wn-ref">
+                            <ExternalLink href={r.release.url}><code>{r.release.tag}</code></ExternalLink>
                             <time datetime={r.release.date} class:list={{ 'wn-old': !r.release.recent }}>{r.release.date}</time>
-                            {r.release.recent && <> <span class="wn-mark">new</span></>}
-                          </>
+                          </span>
                         ) : <span class="wn-old">No releases</span>}
                       </td>
                       <td>
                         {r.commit ? (
-                          <>
-                            <code>{r.commit.sha}</code>{' '}
+                          <span class="wn-ref">
+                            <code>{r.commit.sha}</code>
                             <time datetime={r.commit.date} class:list={{ 'wn-old': !r.commit.recent }}>{r.commit.date}</time>
-                            {r.commit.recent && <> <span class="wn-mark">new</span></>}
-                          </>
+                          </span>
                         ) : <span class="wn-old">Unknown</span>}
                       </td>
                     </tr>
@@ -134,6 +203,10 @@ const laneLabel = new Map(timeline.lanes.map((l) => [l.id, l.label]));
           ))
       )}
     </section>
-    <SourceList page={page} />
   </div>
+  <SourceList page={page} />
+  <script>
+    import { initWhatsNew } from './_client';
+    document.addEventListener('astro:page-load', initWhatsNew);
+  </script>
 </Page>

@@ -1,0 +1,21 @@
+---
+/**
+ * Event text for narrow screens, as the timeline island renders it (textPieces in components/hub/lib/timeline.ts):
+ * long identifiers may wrap between their parts, dates are <time> elements, short ids such as ERC-8004 never break,
+ * and a long word with nowhere to break scrolls in its own focusable box. The underscore keeps it out of the routes.
+ */
+import { textPieces } from '../../components/hub/lib/timeline';
+
+export interface Props {
+  text: string;
+}
+const pieces = textPieces(Astro.props.text);
+---
+{pieces.map((segs, i) => (
+  <>{i > 0 && <wbr />}{segs.map((x) => (
+    x.kind === 'date' ? <time datetime={x.s}>{x.s}</time>
+    : x.kind === 'keep' ? <span class="keep-id">{x.s}</span>
+    : x.kind === 'long' ? <span class="tl-long" tabindex="0">{x.s}</span>
+    : x.s
+  ))}</>
+))}
