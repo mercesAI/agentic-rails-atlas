@@ -1,5 +1,6 @@
 /** Glossary page logic: full terms versus stubs, sorting, filtering and letter index. */
 import type { GlossaryTerm } from '../../../lib/schemas';
+import { plainOf } from './backticks';
 
 export interface GlossaryStub {
   id: string;
@@ -37,7 +38,36 @@ export function termMatches(t: Pick<GlossaryTerm, 'term' | 'aliases' | 'plain' |
   return [t.term, ...t.aliases, t.plain].some((s) => s.toLowerCase().includes(q));
 }
 
-/** Text the client-side filter searches (lowercased, stored in a data attribute). */
+/** Text the client-side filter searches (lowercased, without code marks, stored in a data attribute). */
 export function searchText(t: Pick<GlossaryTerm, 'term' | 'aliases' | 'plain'>): string {
-  return [t.term, ...t.aliases, t.plain].join(' ').toLowerCase();
+  return [t.term, ...t.aliases, plainOf(t.plain)].join(' ').toLowerCase();
+}
+
+/**
+ * How well a term answers a search, for ranking the results (0: no match). Every word of the query must appear in
+ * the term, an alias or the plain definition; then the exact term comes first, an exact alias next, then a term
+ * that starts with the query, a word of the term that does, a term that contains it, an alias that does, a term
+ * that holds every word, and last a match in the definition only. Ties keep the alphabetical order.
+ */
+export function rankTerm(t: Pick<GlossaryTerm, 'term' | 'aliases' | 'plain'>, query: string): number {
+  return rankFrom(t.term, t.aliases, searchText(t), query);
+}
+
+/** rankTerm on what the page stores per term: the term, its aliases and the search text (searchText). */
+export function rankFrom(termText: string, aliasList: string[], hay: string, query: string): number {
+  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!q) return 1;
+  const words = q.split(' ');
+  const term = termText.toLowerCase();
+  const aliases = aliasList.map((a) => a.toLowerCase());
+  if (!words.every((w) => hay.includes(w))) return 0;
+  if (term === q) return 100;
+  if (aliases.includes(q)) return 90;
+  if (term.startsWith(q)) return 80;
+  if (term.split(/[\s/._:-]+/).some((w) => w.startsWith(q))) return 70;
+  if (term.includes(q)) return 60;
+  if (aliases.some((a) => a.startsWith(q))) return 55;
+  if (aliases.some((a) => a.includes(q))) return 50;
+  if (words.every((w) => term.includes(w))) return 40;
+  return 10;
 }
