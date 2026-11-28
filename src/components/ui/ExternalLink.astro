@@ -1,5 +1,9 @@
 ---
-/** External link with an inline glyph and screen-reader text. No icon library. */
+/**
+ * External link. The arrow glyph is drawn by CSS (one mask image shared by every link) and carries
+ * " (external link)" as its text alternative, so screen readers still hear it while no link carries markup
+ * of its own for either. No icon library.
+ */
 export interface Props {
   href: string;
   class?: string;
@@ -7,8 +11,23 @@ export interface Props {
 }
 const { href, class: className, title } = Astro.props;
 ---
-<a href={href} class:list={['ext', className]} rel="noopener noreferrer external" title={title}><slot /><svg class="ext__glyph" viewBox="0 0 12 12" width="0.7em" height="0.7em" aria-hidden="true" focusable="false"><path d="M4.5 2.5h5v5M9.5 2.5 3 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="sr-only"> (external link)</span></a>
+<a href={href} class:list={['ext', className]} rel="noopener noreferrer external" title={title}><slot /></a>
 
-<style>
-  .ext__glyph { display: inline-block; margin-left: 0.2em; vertical-align: 0.05em; opacity: 0.75; }
+<style is:global>
+  .ext::after {
+    content: '';
+    content: '' / ' (external link)';
+    display: inline-block; width: 0.7em; height: 0.7em; margin-left: 0.2em; vertical-align: 0.05em;
+    background-color: currentColor; opacity: 0.75;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5h5v5M9.5 2.5 3 9' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5h5v5M9.5 2.5 3 9' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  /* Forced colors would paint the glyph's fill as the page background: keep it in the link color. */
+  @media (forced-colors: active) {
+    .ext::after { forced-color-adjust: none; background-color: LinkText; }
+  }
+  /* Print shows the address after the link (tokens.css) in place of the glyph. */
+  @media print {
+    .ext::after { display: inline; width: auto; height: auto; margin: 0; background: none; opacity: 1; -webkit-mask: none; mask: none; }
+  }
 </style>
