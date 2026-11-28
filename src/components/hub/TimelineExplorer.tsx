@@ -581,7 +581,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
       <p className="tl-nojs">Without JavaScript the chart shows its opening view only: the filters, the event panel and the list need it.</p>
 
       {view === 'lanes' ? (
-        <div className="tl-body">
+        <div className="tl-body" data-breakout="">
           <div className="tl-main">
             <a className="tl-skip" href="#tl-panel" data-print="hide">
               Skip the lanes
