@@ -9,10 +9,11 @@
  * page's color variables apply. Until then a placeholder reserves the drawn
  * size. A figure with lazy={false} inlines its drawing. A diagram the renderer
  * could not fold keeps <id>.light.svg and <id>.dark.svg, both inlined (in a
- * template when lazy), and CSS shows the one matching the theme. Caption, a
- * "text alternative" disclosure and a "source of truth" link. When the SVG is
- * missing, shows the .mmd source in a <pre> with a "not rendered" note; never
- * fails the build. Named an island for the contract; it is not hydrated.
+ * template when lazy), and CSS shows the one matching the theme.
+ * One header row (title, then "Actual size" and "View full screen" as icon buttons named for screen readers),
+ * the canvas, and a foot with the caption, the "source of truth" link, the text alternative and the repository
+ * file behind disclosures. When the SVG is missing, shows the .mmd source in a <pre> with a "not rendered" note;
+ * never fails the build. Named an island for the contract; it is not hydrated.
  */
 import { diagramMetaById } from '../protocol/lib/load';
 import { suffixIds as suffixSvgIds } from '../../lib/diagrams/suffix-ids';
@@ -32,7 +33,9 @@ export interface Props {
   /** Repository path of the data the diagram is generated from. */
   generatedFrom?: string;
   /** Heading level for the title. */
-  level?: 3 | 4;
+  level?: 3 | 4 | 5;
+  /** Short figure coordinate shown before the title (for example "C3"), matching the section's diagram index. */
+  coord?: string;
   /**
    * Load the drawing when the figure nears the viewport (default true): it is
    * fetched as a file and inlined then, which keeps the page small and the
@@ -65,7 +68,7 @@ const title = p.title ?? meta?.title ?? p.id;
 const caption = p.caption ?? meta?.caption;
 const alt = p.alt ?? meta?.alt;
 const sot = p.sourceOfTruth ?? meta?.sourceOfTruth;
-const Level = p.level === 4 ? 'h4' : 'h3';
+const Level = p.level === 5 ? 'h5' : p.level === 4 ? 'h4' : 'h3';
 const lazy = p.lazy ?? true;
 
 const load = async (key: string, table: Record<string, () => Promise<string>>) => {
@@ -92,21 +95,34 @@ const mmd = rendered
   ? null
   : (await load(`/src/generated/mermaid/${p.id}.mmd`, MMD)) ?? (await load(`/src/content/diagrams/${p.id}.mmd`, MMD));
 const domId = `diagram-${p.id}`;
+const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boolean).join(' ');
 ---
 <figure class="diagram-figure" id={domId} data-diagram={p.id} data-rendered={rendered ? 'true' : 'false'}>
-  <Level class="diagram-figure__title" id={`${domId}-title`}>{title}</Level>
+  <div class="diagram-figure__head">
+    <Level class="diagram-figure__title" id={`${domId}-title`} data-title={title}>
+      {p.coord && <span class="diagram-figure__coord" aria-hidden="true">{p.coord}</span>}
+      <span class="diagram-figure__name">{title}</span>
+    </Level>
+    {rendered && (
+      <div class="diagram-figure__tools">
+        <button type="button" class="diagram-figure__btn" data-diagram-size aria-pressed="false" data-tip="Actual size" hidden>
+          <span class="diagram-figure__icon diagram-figure__icon--actual" aria-hidden="true"></span>
+          <span class="sr-only">Actual size: {title}</span>
+        </button>
+        <button type="button" class="diagram-figure__btn" data-diagram-fullscreen aria-haspopup="dialog" data-tip="View full screen">
+          <span class="diagram-figure__icon diagram-figure__icon--full" aria-hidden="true"></span>
+          <span class="sr-only">View full screen: {title}</span>
+        </button>
+      </div>
+    )}
+  </div>
   {rendered ? (
-    <div class="diagram-figure__tools">
-      <p class="diagram-figure__hint" data-scroll-hint hidden>Scroll to see the whole diagram</p>
-      <button type="button" class="btn btn--ghost diagram-figure__size" data-diagram-size aria-pressed="false" hidden>Actual size<span class="sr-only">: {title}</span></button>
-      <button type="button" class="btn btn--ghost diagram-figure__fs" data-diagram-fullscreen aria-haspopup="dialog">View full screen<span class="sr-only">: {title}</span></button>
-    </div>
     <div
       class="diagram-figure__canvas"
       role="region"
-      tabindex="0"
-      aria-label={`${title} (diagram preview; use View full screen to read it)`}
-      aria-describedby={caption ? `${domId}-cap` : undefined}
+      tabindex={lazy ? undefined : '0'}
+      aria-label={`${title}, diagram preview`}
+      aria-describedby={describedBy}
       data-lazy-diagram={lazy ? '' : undefined}
       data-diagram-src={src ?? undefined}
       data-eager={src && p.eager ? '' : undefined}
@@ -150,32 +166,47 @@ const domId = `diagram-${p.id}`;
       {mmd ? <pre tabindex="0"><code>{mmd}</code></pre> : <p class="diagram-figure__note">No Mermaid source found for <code>{p.id}</code>.</p>}
     </div>
   )}
+  {rendered && (
+    <p class="diagram-figure__hint" data-scroll-hint hidden>Scroll to see the whole diagram</p>
+  )}
+  <p id={`${domId}-how`} class="sr-only">View full screen opens a larger view of this diagram.</p>
   <figcaption>
     {caption && <p id={`${domId}-cap`} class="diagram-figure__caption">{caption}</p>}
-    <details class="diagram-figure__alt">
-      <summary>Text alternative</summary>
-      {alt && <p>{alt}</p>}
-      {p.altSteps && p.altSteps.length > 0 && <ol>{p.altSteps.map((s) => <li>{s}</li>)}</ol>}
-      {!alt && !(p.altSteps && p.altSteps.length) && <p>Text alternative in progress.</p>}
-    </details>
-    {p.notes && p.notes.length > 0 && (
-      <details class="diagram-figure__notes">
-        <summary>State notes ({p.notes.length})</summary>
-        <dl>
-          {p.notes.map((n) => (
-            <>
-              <dt>{n.label}</dt>
-              <dd>{n.note}</dd>
-            </>
-          ))}
-        </dl>
-      </details>
-    )}
-    <p class="diagram-figure__sot">
-      Source of truth:{' '}
-      {sot ? <a href={sot.url} rel="noopener noreferrer external">{sot.label}<span class="sr-only"> (external link)</span></a> : 'not recorded'}
-      {p.generatedFrom && <> Generated from <code>{p.generatedFrom}</code>.</>}
-    </p>
+    <div class="diagram-figure__foot">
+      <p class="diagram-figure__sot">
+        <span class="diagram-figure__sot-label">Source of truth:</span>{' '}
+        {sot ? <a href={sot.url} rel="noopener noreferrer external">{sot.label}<span class="sr-only"> (external link)</span></a> : 'not recorded'}
+      </p>
+      <div class="diagram-figure__folds">
+        <details class="disclosure diagram-figure__alt">
+          <summary>Text alternative</summary>
+          <div class="diagram-figure__fold-body">
+            {alt && <p>{alt}</p>}
+            {p.altSteps && p.altSteps.length > 0 && <ol>{p.altSteps.map((s) => <li>{s}</li>)}</ol>}
+            {!alt && !(p.altSteps && p.altSteps.length) && <p>Text alternative in progress.</p>}
+          </div>
+        </details>
+        {p.notes && p.notes.length > 0 && (
+          <details class="disclosure diagram-figure__notes">
+            <summary>State notes ({p.notes.length})</summary>
+            <dl class="diagram-figure__fold-body">
+              {p.notes.map((n) => (
+                <>
+                  <dt>{n.label}</dt>
+                  <dd>{n.note}</dd>
+                </>
+              ))}
+            </dl>
+          </details>
+        )}
+        {p.generatedFrom && (
+          <details class="disclosure diagram-figure__file">
+            <summary>Repository file</summary>
+            <p class="diagram-figure__fold-body">Generated from <code class="diagram-figure__path">{p.generatedFrom}</code>.</p>
+          </details>
+        )}
+      </div>
+    </div>
   </figcaption>
 </figure>
 
@@ -186,7 +217,8 @@ const domId = `diagram-${p.id}`;
   // Lazy diagrams: near the viewport the figure fetches its drawing (data-diagram-src) and inlines it, or swaps in
   // its <template> (two-file diagrams). Drawings are also fetched in idle time so printing and full screen have
   // them. A diagram wider than its column is shown fitted to the column as a preview (full screen is the reading
-  // view); "Actual size" switches every canvas on the page to natural size with sideways scrolling.
+  // view); "Actual size" switches every canvas on the page to natural size with sideways scrolling. A canvas is a
+  // tab stop only while it scrolls (keyboard users can then scroll it); a fitted preview is not.
   const SIZE_KEY = 'diagram-size';
   const prefersActual = () => getItem(SIZE_KEY) === 'actual';
   const updateFit = (canvas: Element) => {
@@ -201,8 +233,11 @@ const domId = `diagram-${p.id}`;
       toggle.hidden = !overflows;
       toggle.setAttribute('aria-pressed', String(overflows && !fit));
     }
+    const scrolls = !fit && canvas.scrollWidth > canvas.clientWidth + 1;
+    if (scrolls) canvas.setAttribute('tabindex', '0');
+    else canvas.removeAttribute('tabindex');
     const hint = figure?.querySelector<HTMLElement>('[data-scroll-hint]');
-    if (hint) hint.hidden = fit || !(canvas.scrollWidth > canvas.clientWidth + 1);
+    if (hint) hint.hidden = !scrolls;
   };
   const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver((entries) => entries.forEach((e) => updateFit(e.target)));
   const watch = (canvas: Element) => {
@@ -321,14 +356,21 @@ const domId = `diagram-${p.id}`;
   });
   window.addEventListener('afterprint', () => openedForPrint.splice(0).forEach((d) => (d.open = false)));
 
+  // ---------------------------------------------------------------- full-screen view
   /** The latest full-screen request; a request still waiting for its drawing opens only if it is the latest. */
   let openTicket = 0;
-  const ZOOM_MIN = 0.25;
+  const ZOOM_MIN = 0.1;
   const ZOOM_MAX = 3;
   const ZOOM_STEP = 1.25;
+  /** Room left around the drawing inside the dialog body by the fitted scales (px). */
+  const FIT_PAD = 32;
+  type Mode = 'width' | 'all' | 'manual';
   let dialog: HTMLDialogElement | null = null;
+  let mode: Mode = 'width';
+  let bodyObserver: ResizeObserver | undefined;
 
-
+  const icon = (d: string) =>
+    `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="${d}" /></svg>`;
   const ensureDialog = (): HTMLDialogElement => {
     if (dialog?.isConnected) return dialog;
     const d = document.createElement('dialog');
@@ -337,14 +379,17 @@ const domId = `diagram-${p.id}`;
     d.innerHTML = `
       <div class="diagram-dialog__bar">
         <h2 id="diagram-dialog-title" class="diagram-dialog__title"></h2>
-        <div class="diagram-dialog__tools" role="group" aria-label="Zoom">
-          <button type="button" class="btn" data-zoom="fit" aria-label="Fit the whole diagram in the window">Fit</button>
-          <button type="button" class="btn" data-zoom="out" aria-label="Zoom out">Zoom out</button>
-          <button type="button" class="btn" data-zoom="reset" aria-label="Reset zoom">Reset</button>
-          <button type="button" class="btn" data-zoom="in" aria-label="Zoom in">Zoom in</button>
-          <output class="diagram-dialog__level" aria-live="polite"></output>
-          <button type="button" class="btn" data-zoom="close">Close</button>
+        <div class="diagram-dialog__group" role="group" aria-label="Fit">
+          <button type="button" class="diagram-dialog__btn diagram-dialog__btn--text" data-zoom="width" aria-pressed="true" data-tip="Fit width">${icon('M2.5 4v12M17.5 4v12M5.5 10h9M8 7.5 5.5 10 8 12.5M12 7.5l2.5 2.5-2.5 2.5')}<span class="diagram-dialog__label">Fit width</span></button>
+          <button type="button" class="diagram-dialog__btn diagram-dialog__btn--text" data-zoom="all" aria-pressed="false" data-tip="Fit all">${icon('M7.5 3v4.5H3M12.5 3v4.5H17M7.5 17v-4.5H3M12.5 17v-4.5H17')}<span class="diagram-dialog__label">Fit all</span></button>
         </div>
+        <div class="diagram-dialog__group diagram-dialog__zoom" role="group" aria-label="Zoom">
+          <button type="button" class="diagram-dialog__btn" data-zoom="out" aria-label="Zoom out" data-tip="Zoom out">${icon('M5 10h10')}</button>
+          <button type="button" class="diagram-dialog__btn diagram-dialog__reset" data-zoom="reset" aria-label="Reset zoom" data-tip="Actual size"><span class="diagram-dialog__level" aria-hidden="true"></span></button>
+          <button type="button" class="diagram-dialog__btn" data-zoom="in" aria-label="Zoom in" data-tip="Zoom in">${icon('M5 10h10M10 5v10')}</button>
+        </div>
+        <output class="sr-only" aria-live="polite" data-zoom-live></output>
+        <button type="button" class="diagram-dialog__btn diagram-dialog__btn--text diagram-dialog__close" data-zoom="close">${icon('M5.5 5.5l9 9M14.5 5.5l-9 9')}<span class="diagram-dialog__label">Close</span></button>
       </div>
       <div class="diagram-dialog__body" role="region" tabindex="0" aria-label="Diagram, scroll to pan"></div>`;
     document.body.append(d);
@@ -354,7 +399,16 @@ const domId = `diagram-${p.id}`;
       const act = t.closest<HTMLElement>('[data-zoom]')?.dataset.zoom;
       if (act) zoom(d, act);
     });
+    // Keyboard zoom inside the dialog: plus and minus step, 0 is actual size.
+    d.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const act = e.key === '+' || e.key === '=' ? 'in' : e.key === '-' ? 'out' : e.key === '0' ? 'reset' : '';
+      if (!act) return;
+      e.preventDefault();
+      zoom(d, act);
+    });
     d.addEventListener('close', () => {
+      bodyObserver?.disconnect();
       d.querySelector('.diagram-dialog__body')?.replaceChildren();
     });
     dialog = d;
@@ -370,26 +424,37 @@ const domId = `diagram-${p.id}`;
       svg.setAttribute('width', String(Math.round(w * scale)));
       svg.setAttribute('height', String(Math.round(((vb.height / vb.width) * w) * scale)));
     });
+    const level = `${Math.round(scale * 100)}%`;
     const out = d.querySelector('.diagram-dialog__level');
-    if (out) out.textContent = `${Math.round(scale * 100)}%`;
+    if (out) out.textContent = level;
+    const live = d.querySelector('[data-zoom-live]');
+    if (live) live.textContent = `Zoom ${level}`;
+    d.querySelectorAll<HTMLElement>('[data-zoom="width"], [data-zoom="all"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.zoom === mode)));
   };
 
-  /** Largest scale (at most 100%) at which the whole diagram fits inside the dialog body. */
-  const fitScale = (d: HTMLDialogElement): number => {
+  /** Largest scale (at most 100%) at which the drawing fits the body's width, or (all) its width and height. */
+  const fitScale = (d: HTMLDialogElement, all: boolean): number => {
     const body = d.querySelector<HTMLElement>('.diagram-dialog__body');
     const svg = body?.querySelector<SVGSVGElement>('svg');
     const w = Number(svg?.dataset.naturalWidth);
     const vb = svg?.viewBox.baseVal;
     if (!body || !svg || !w || !vb?.width) return 1;
     const h = (vb.height / vb.width) * w;
-    const pad = 40;
-    return Math.min(1, (body.clientWidth - pad) / w, (body.clientHeight - pad) / h);
+    const byWidth = (body.clientWidth - FIT_PAD) / w;
+    return Math.min(1, byWidth, all ? (body.clientHeight - FIT_PAD) / h : Infinity);
   };
 
   const zoom = (d: HTMLDialogElement, act: string) => {
     if (act === 'close') return d.close();
     const cur = Number(d.dataset.scale || '1');
-    const next = act === 'in' ? cur * ZOOM_STEP : act === 'out' ? cur / ZOOM_STEP : act === 'fit' ? fitScale(d) : 1;
+    let next: number;
+    if (act === 'width' || act === 'all') {
+      mode = act;
+      next = fitScale(d, act === 'all');
+    } else {
+      mode = 'manual';
+      next = act === 'in' ? cur * ZOOM_STEP : act === 'out' ? cur / ZOOM_STEP : 1;
+    }
     applyZoom(d, Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next)));
   };
 
@@ -431,16 +496,30 @@ const domId = `diagram-${p.id}`;
     }
     if (ticket !== openTicket || dialog?.open || !canvas.querySelector('.diagram')) return;
     const d = ensureDialog();
-    const title = figure.querySelector('.diagram-figure__title')?.textContent ?? 'Diagram';
-    const titleEl = d.querySelector('.diagram-dialog__title');
-    if (titleEl) titleEl.textContent = title;
-    const body = d.querySelector('.diagram-dialog__body');
+    const titleEl = figure.querySelector<HTMLElement>('.diagram-figure__title');
+    const title = titleEl?.dataset.title ?? titleEl?.textContent?.trim() ?? 'Diagram';
+    const heading = d.querySelector<HTMLElement>('.diagram-dialog__title');
+    if (heading) {
+      heading.textContent = title;
+      heading.title = title;
+    }
+    const body = d.querySelector<HTMLElement>('.diagram-dialog__body');
     // Clone through markup and run the same id rewrite the build uses, so the
     // copy keeps its scoped theme CSS, markers and clip paths while its ids stay unique.
     if (body) body.innerHTML = [...canvas.querySelectorAll('.diagram')].map((n) => suffixIds(n.outerHTML, '-fs')).join('');
-    applyZoom(d, 1);
     d.showModal();
-    (d.querySelector('.diagram-dialog__body') as HTMLElement | null)?.focus();
+    // The default view fits the drawing's width (taller rather than smaller); a fitted view follows the window.
+    mode = 'width';
+    applyZoom(d, fitScale(d, false));
+    body?.scrollTo({ top: 0, left: 0 });
+    bodyObserver?.disconnect();
+    if (body && typeof ResizeObserver !== 'undefined') {
+      bodyObserver = new ResizeObserver(() => {
+        if (d.open && mode !== 'manual') applyZoom(d, fitScale(d, mode === 'all'));
+      });
+      bodyObserver.observe(body);
+    }
+    body?.focus();
   });
   document.addEventListener('astro:before-swap', () => {
     dialog?.close();

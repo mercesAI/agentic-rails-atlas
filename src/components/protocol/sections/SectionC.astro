@@ -1,5 +1,9 @@
 ---
-/** Section C: main flow (FlowPlayer plus generated Mermaid), state machine (explorer plus Mermaid), then meta.diagrams. */
+/**
+ * Section C: an index of the section's diagrams, the main flow (FlowPlayer plus generated Mermaid), the state machine
+ * (explorer plus Mermaid), then meta.diagrams grouped by what they show (lib/diagram-groups.ts). Every figure carries
+ * a coordinate (C1, C2, ...) in page order, the same in the index and on the figure.
+ */
 import Section from '../Section.astro';
 import InProgress from '../InProgress.astro';
 import ResolvedDiagramView from '../ResolvedDiagramView.astro';
@@ -8,7 +12,8 @@ import FlowPlayer from '../../islands/FlowPlayer';
 import { flowPlayerProps } from '../../../lib/flows/player-props';
 import StateMachineExplorer from '../../islands/StateMachineExplorer';
 import { describeFlow, describeFlowSteps, describeStateMachine, describeStateTransitions } from '../../../lib/flows/describe';
-import type { ProtocolPageContext } from '../lib/load';
+import { groupDiagrams } from '../lib/diagram-groups';
+import type { ProtocolPageContext, ResolvedDiagram } from '../lib/load';
 
 export interface Props {
   ctx: ProtocolPageContext;
@@ -21,8 +26,59 @@ const sot = (ids: string[] | undefined) => {
   return s ? { url: s.url, label: s.title } : undefined;
 };
 const flowSot = flow?.steps.find((s) => s.specRef)?.specRef;
+const extra = ctx.diagrams.filter((d) => d.id !== meta.mainFlow && d.id !== meta.stateMachine);
+const { groups, rest } = groupDiagrams(extra);
+
+const flowTitle = flow ? `Sequence diagram: ${flow.title}` : '';
+const machineTitle = machine ? `State diagram: ${machine.title}` : '';
+const titleOf = (d: ResolvedDiagram): string => d.flow?.title ?? d.machine?.title ?? d.meta?.title ?? d.id;
+/** Index entries in page order, each with its coordinate. */
+interface Entry {
+  id: string;
+  title: string;
+  coord: string;
+}
+let n = 0;
+const entry = (id: string, title: string): Entry => ({ id, title, coord: `C${++n}` });
+const lead: Entry[] = [...(flow ? [entry(flow.id, flowTitle)] : []), ...(machine ? [entry(machine.id, machineTitle)] : [])];
+const indexGroups = groups.map((g) => ({ ...g, entries: g.items.map((d) => entry(d.id, titleOf(d))) }));
+const coordOf = new Map([...lead, ...indexGroups.flatMap((g) => g.entries)].map((e) => [e.id, e.coord]));
+const total = n;
+const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
 ---
 <Section id="c-diagrams">
+  {total > 1 && (
+    <nav class="diagram-index" aria-labelledby="c-diagrams-index-h" data-wide>
+      <p class="diagram-index__lede" id="c-diagrams-index-h">
+        <span class="diagram-index__title">Diagrams in this section</span>
+        <span class="diagram-index__count">{plural(total, 'figure')}</span>
+      </p>
+      <div class="diagram-index__groups">
+        {lead.length > 0 && (
+          <div class="diagram-index__group">
+            <p class="diagram-index__h" id="c-diagrams-index-main">Main flow and lifecycle</p>
+            <ol class="diagram-index__list" aria-labelledby="c-diagrams-index-main">
+              {lead.map((e) => (
+                <li><a class="diagram-index__link" href={`#diagram-${e.id}`}><span class="diagram-index__coord" aria-hidden="true">{e.coord}</span><span>{e.title}</span></a></li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {indexGroups.map((g) => (
+          <div class="diagram-index__group">
+            <p class="diagram-index__h" id={`c-diagrams-index-${g.id}`}>
+              {g.title} <span class="diagram-index__n">{g.entries.length}</span>
+            </p>
+            <ol class="diagram-index__list" aria-labelledby={`c-diagrams-index-${g.id}`}>
+              {g.entries.map((e) => (
+                <li><a class="diagram-index__link" href={`#diagram-${e.id}`}><span class="diagram-index__coord" aria-hidden="true">{e.coord}</span><span>{e.title}</span></a></li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </nav>
+  )}
   <h3 id="c-diagrams-flow">Main flow{flow && <>: {flow.title}</>}</h3>
   {flow ? (
     <>
@@ -30,13 +86,14 @@ const flowSot = flow?.steps.find((s) => s.specRef)?.specRef;
       <FlowPlayer client:visible {...flowPlayerProps(flow, sourceIndex)} />
       <MermaidDiagram
         id={flow.id}
-        title={`Sequence diagram: ${flow.title}`}
+        title={flowTitle}
         caption={`Generated from the flow definition (spec version ${flow.specVersion}, ${flow.specVersionDate}). The player above uses the same data.`}
         alt={describeFlow(flow)}
         altSteps={describeFlowSteps(flow)}
         sourceOfTruth={flowSot ? { url: flowSot.url, label: flowSot.section ?? 'Specification' } : sot(flow.sources)}
         generatedFrom={`src/content/flows/${flow.id}.json`}
         level={4}
+        coord={coordOf.get(flow.id)}
         eager
       />
     </>
@@ -49,7 +106,7 @@ const flowSot = flow?.steps.find((s) => s.specRef)?.specRef;
       <StateMachineExplorer client:visible machine={machine} />
       <MermaidDiagram
         id={machine.id}
-        title={`State diagram: ${machine.title}`}
+        title={machineTitle}
         caption={`Generated from the state machine definition (spec version ${machine.specVersion}).`}
         alt={describeStateMachine(machine)}
         altSteps={describeStateTransitions(machine)}
@@ -57,11 +114,20 @@ const flowSot = flow?.steps.find((s) => s.specRef)?.specRef;
         sourceOfTruth={sot(machine.sources)}
         generatedFrom={`src/content/states/${machine.id}.json`}
         level={4}
+        coord={coordOf.get(machine.id)}
       />
     </>
   ) : (
     <InProgress file={`src/content/states/${meta.stateMachine}.json`} />
   )}
-  {ctx.diagrams.some((d) => d.id !== meta.mainFlow && d.id !== meta.stateMachine) && <h3 id="c-diagrams-more">More diagrams</h3>}
-  {ctx.diagrams.filter((d) => d.id !== meta.mainFlow && d.id !== meta.stateMachine).map((d) => <ResolvedDiagramView d={d} sources={ctx.sources} sourceIndex={sourceIndex} />)}
+  {extra.length > 0 && <h3 id="c-diagrams-more">More diagrams</h3>}
+  {groups.map((g) => (
+    <>
+      <h4 id={`c-diagrams-${g.id}`} class="diagram-group__h">
+        {g.title} <span class="diagram-group__n">{g.items.length}<span class="sr-only"> {g.items.length === 1 ? 'diagram' : 'diagrams'}</span></span>
+      </h4>
+      {g.items.map((d) => <ResolvedDiagramView d={d} sources={ctx.sources} sourceIndex={sourceIndex} level={5} coord={coordOf.get(d.id)} />)}
+    </>
+  ))}
+  {rest.map((d) => <ResolvedDiagramView d={d} sources={ctx.sources} sourceIndex={sourceIndex} />)}
 </Section>

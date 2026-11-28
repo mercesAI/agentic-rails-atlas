@@ -1,7 +1,9 @@
-/* Diagrams on protocol and scenario pages: the figure, the flow player and the state machine explorer,
-   plus the figure, full-screen dialog and halo rules for the rendered Mermaid SVG. */
+/* Diagrams on protocol and scenario pages: the section C index, the figure, the full-screen dialog, the flow player and
+   the state machine explorer, plus the theme-variant and halo rules for the rendered Mermaid SVG.
+   Never style the class names Mermaid uses inside its drawings (label, cross, transition, edgeLabel, messageText)
+   outside a .diagram svg scope. */
 
-/* ---------------------------------------------------------------- figure, dialog and theme variants (rendered SVG) */
+/* ---------------------------------------------------------------- theme variants and the rendered SVG */
 /* Diagrams: both theme variants are inlined; CSS shows the matching one. */
 .diagram[data-theme-variant='light'] { display: none; }
 :root[data-theme='light'] .diagram[data-theme-variant='light'] { display: block; }
@@ -24,41 +26,113 @@
 .diagram svg :is(.messageText, .edgeLabel text, .edgeLabel tspan) {
   paint-order: stroke !important; stroke: var(--diagram-surface, var(--bg)) !important; stroke-width: 4px !important; stroke-linejoin: round !important;
 }
-.diagram-figure__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.5rem; }
-.diagram-figure__hint { margin: 0; font-size: 0.875rem; color: var(--fg-muted); }
-.diagram-figure__hint[hidden] { display: none; }
-.diagram-figure__size { margin-left: auto; min-height: 2rem; font-size: 0.875rem; padding: 0.25rem 0.7rem; }
-.diagram-figure__size[hidden] { display: none; }
-.diagram-figure__size[aria-pressed='true'] { color: var(--fg); background: var(--surface-hover); }
-.diagram-figure__size[hidden] + .diagram-figure__fs, .diagram-figure__fs:first-child { margin-left: auto; }
-.diagram-figure__fs { min-height: 2rem; font-size: 0.875rem; padding: 0.25rem 0.7rem; }
-.diagram-figure__canvas { overflow-x: auto; overflow-y: hidden; }
-.diagram-figure__canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.diagram-dialog {
-  width: min(96vw, 110rem); height: min(92vh, 100rem); max-width: none; max-height: none; padding: 0; margin: auto;
-  color: var(--fg); background: var(--bg-elevated); border: 0; border-radius: var(--radius-lg); box-shadow: var(--elev-3);
+/* ---------------------------------------------------------------- section C: index and groups */
+/* The index names every figure of the section with its coordinate (C1, C2, ...), grouped as the figures below are. */
+.diagram-index {
+  margin: 0 0 var(--space-8); padding: var(--space-5) var(--space-5) var(--space-4);
+  border-radius: var(--radius-lg); background: var(--family-block, var(--surface)); box-shadow: inset 0 0 0 1px var(--family-line, var(--border));
 }
-.diagram-dialog[open] { display: flex; flex-direction: column; animation: pop-in var(--dur-base) var(--ease-enter); }
-.diagram-dialog::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
-.diagram-dialog__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); }
-.diagram-dialog__title { margin: 0; font-size: 1rem; }
-.diagram-dialog__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.diagram-dialog__level { min-width: 3.5ch; font-variant-numeric: tabular-nums; color: var(--fg-muted); font-size: 0.875rem; }
-.diagram-dialog__body { flex: 1; min-height: 0; overflow: auto; padding: 1rem; background: var(--bg); }
-/* A diagram narrower than the body (after Fit or on a small drawing) sits centered; a wider one stays left-aligned and scrolls. */
-.diagram-dialog__body .diagram { width: max-content; max-width: none; margin: 0 auto; }
-.diagram-dialog__body:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.diagram-figure__notes dl { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: 0.35rem 1rem; margin: 0.5rem 0 0; }
-.diagram-figure__notes dt { font-weight: 600; color: var(--fg); }
-.diagram-figure__notes dd { margin: 0; }
-@media (max-width: 640px) { .diagram-figure__notes dl { grid-template-columns: 1fr; gap: 0.15rem; } .diagram-figure__notes dd { margin-bottom: 0.5rem; } }
-@media print { .diagram-figure__tools, .diagram-dialog { display: none !important; } }
+.diagram-index .diagram-index__lede { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0 0 var(--space-4); max-width: none; }
+.diagram-index__title { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; letter-spacing: -0.01em; color: var(--fg); }
+.diagram-index__count { font-size: var(--text-sm); color: var(--fg-muted); }
+.diagram-index__groups { columns: 3 17rem; column-gap: var(--space-6); }
+.diagram-index__group { break-inside: avoid; margin: 0 0 var(--space-4); }
+.diagram-index .diagram-index__h {
+  display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 var(--space-2); max-width: none;
+  font-family: var(--font-heading); font-size: var(--text-sm); font-weight: 650; color: var(--fg);
+}
+.diagram-index__n { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; color: var(--fg-muted); }
+.diagram-index__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.diagram-index .diagram-index__list > li { margin: 0; max-width: none; }
+.diagram-index__list .diagram-index__link {
+  display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); align-items: baseline; gap: 0.25rem;
+  min-height: 1.75rem; padding: 0.2rem 0.4rem; margin-inline: -0.4rem; border-radius: var(--radius-sm);
+  font-size: var(--text-sm); line-height: 1.4; color: var(--fg); text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.diagram-index__list .diagram-index__link:hover { background: color-mix(in srgb, var(--family-fill, var(--accent)) 12%, transparent); color: var(--fg); }
+.diagram-index__coord, .diagram-figure__coord {
+  font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums; color: var(--family-ink, var(--fg-muted));
+}
+/* Group headings inside "More diagrams", with the count of figures. */
+.psec .diagram-group__h, .diagram-group__h {
+  display: flex; align-items: baseline; gap: 0.6rem; margin: var(--space-9) 0 0;
+  font-size: var(--text-lg); letter-spacing: -0.01em;
+}
+.diagram-group__n {
+  padding: 0.05rem 0.5rem; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; letter-spacing: 0;
+  color: var(--fg-muted); background: var(--surface); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--border);
+}
 
-/* ---------------------------------------------------------------- diagrams */
-.diagram-figure { margin: 1.25rem 0 0; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.diagram-figure__title { margin: 0 0 0.75rem !important; font-size: 1rem !important; }
-/* The canvas scrolling and the fitted width (data-fit) are set at the top of this file. */
+/* ---------------------------------------------------------------- the figure */
+/* One plate: a header row (coordinate and title, then two icon buttons), the drawing edge to edge, and a foot with the
+   caption, the source of truth and the disclosures. */
+.diagram-figure {
+  margin: var(--space-6) 0 0; padding: 0;
+  background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: var(--elev-1);
+}
+.diagram-group__h + .diagram-figure, .diagram-group__h + .resolved-diagram { margin-top: var(--space-4); }
+.diagram-figure__head { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) var(--space-3) var(--space-3) var(--space-5); }
+.diagram-figure .diagram-figure__title {
+  flex: 1; min-width: 0; margin: 0.35rem 0 0; max-width: 46rem;
+  font-family: var(--font-heading); font-size: 1.0625rem; font-weight: 600; line-height: var(--leading-snug); letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.diagram-figure__coord {
+  display: inline-block; margin-right: 0.55rem; padding: 0.1rem 0.4rem; vertical-align: 0.1em;
+  border-radius: var(--radius-sm); background: var(--family-block, var(--surface)); box-shadow: inset 0 0 0 1px var(--family-line, var(--border));
+}
+.diagram-figure__tools { display: flex; flex: none; gap: var(--space-1); margin-left: auto; }
+.diagram-figure__btn, .diagram-dialog__btn {
+  position: relative; display: inline-grid; place-items: center; min-width: 2.25rem; height: 2.25rem; padding: 0;
+  color: var(--fg-muted); background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer;
+  transition: var(--tr-ui);
+}
+.diagram-dialog__btn svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* The two figure icons are masks (no svg element in the figure but the drawing itself), in the button color. */
+.diagram-figure__icon { display: block; width: 18px; height: 18px; background-color: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.diagram-figure__icon--actual { --icon: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M2.5 5v10M17.5 5v10M5 10h10M7.5 7.5 5 10l2.5 2.5M12.5 7.5 15 10l-2.5 2.5%27/%3E%3C/svg%3E"); }
+.diagram-figure__icon--full { --icon: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5%27/%3E%3C/svg%3E"); }
+@media (forced-colors: active) { .diagram-figure__icon { forced-color-adjust: none; background-color: ButtonText; } }
+.diagram-figure__btn:hover, .diagram-dialog__btn:hover { color: var(--fg); background: var(--surface-hover); }
+.diagram-figure__btn:active, .diagram-dialog__btn:active { scale: 0.94; }
+.diagram-figure__btn[aria-pressed='true'], .diagram-dialog__btn[aria-pressed='true'] { color: var(--link); background: var(--accent-soft); }
+.diagram-figure__btn[hidden] { display: none; }
+.diagram-figure__btn[aria-busy='true'] { cursor: progress; opacity: 0.6; }
+/* A short visible name over an icon button (its accessible name is its own text): on hover after a moment, and at once
+   on keyboard focus. Generated content with an empty text alternative, so it is never read twice. */
+:is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]::after {
+  content: attr(data-tip); content: attr(data-tip) / '';
+  position: absolute; z-index: 5; bottom: calc(100% + 6px); right: 0; padding: 0.3rem 0.55rem;
+  font-family: var(--font-body); font-size: var(--text-xs); font-weight: 500; line-height: 1.2; white-space: nowrap;
+  color: var(--bg-elevated); background: var(--fg); border-radius: var(--radius-sm); box-shadow: var(--elev-2);
+  opacity: 0; translate: 0 3px; pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out);
+}
+:is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]:hover::after { opacity: 1; translate: none; transition-delay: 320ms; }
+:is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]:focus-visible::after { opacity: 1; translate: none; transition-delay: 0ms; }
+.diagram-dialog__bar :is(.diagram-dialog__btn)[data-tip]::after { bottom: auto; top: calc(100% + 6px); translate: 0 -3px; }
+@media (hover: none) { :is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]::after { display: none; } }
+
+/* The canvas spans the plate edge to edge, so a fitted preview gets every pixel of the column. It scrolls sideways
+   at actual size (a tab stop then), with shadows at the edges that still hide part of the drawing. */
+.diagram-figure__canvas {
+  overflow-x: auto; overflow-y: hidden; padding: var(--space-2) 0 var(--space-3);
+  background:
+    linear-gradient(to right, var(--bg-elevated) 30%, transparent) left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg-elevated) 30%, transparent) right center / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.16), transparent) left center / 0.85rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.16), transparent) right center / 0.85rem 100% no-repeat scroll,
+    var(--bg-elevated);
+}
+.diagram-figure__canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-sm); }
+/* At natural size a drawing narrower than the plate sits centered; a wider one starts at the left edge and scrolls. */
+.diagram-figure__canvas > .diagram { width: max-content; margin-inline: auto; }
+.diagram-figure__canvas[data-fit] > .diagram { width: auto; }
+.diagram-figure__hint { margin: 0; padding: 0 var(--space-5) var(--space-2); font-size: var(--text-sm); color: var(--fg-muted); }
+.diagram-figure__hint[hidden] { display: none; }
 /* A lazy diagram's placeholder reserves the size the drawing will take: the fitted width rule at the top of this file
    (column width at most, natural width at least) applied to its build-time natural size, or the natural size
    when the reader chose "Actual size". Revealing it then never moves the page, so section jumps, contents
@@ -69,13 +143,91 @@
   .diagram-figure__placeholder[style] { width: min(100%, calc(var(--dw) * 1px)); aspect-ratio: var(--dw) / var(--dh); min-height: 0; }
   .diagram-figure__canvas[data-actual-size] .diagram-figure__placeholder[style] { width: calc(var(--dw) * 1px); max-width: none; }
 }
-.diagram-figure__loading { margin: 0; font-size: 0.875rem; color: var(--fg-muted); }
+.diagram-figure__loading { margin: 0; font-size: var(--text-sm); color: var(--fg-muted); }
+.diagram-figure__missing { padding: 0 var(--space-5); }
 .diagram-figure__missing pre { max-height: 22rem; }
-.diagram-figure__note { font-size: 0.875rem; color: var(--fg-muted); margin-bottom: 0.5rem; }
-.diagram-figure figcaption { margin-top: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; font-size: 0.875rem; color: var(--fg-muted); }
-.diagram-figure__caption { color: var(--fg); }
-.diagram-figure__alt summary { cursor: pointer; color: var(--link); }
-.diagram-figure__alt ol { margin-top: 0.4rem; padding-left: 1.3rem; list-style: decimal; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+.diagram-figure__note { font-size: var(--text-sm); color: var(--fg-muted); margin-bottom: 0.5rem; }
+
+/* Foot: the caption at the reading width, the source of truth, then the disclosures (text alternative, state notes,
+   the repository file the drawing is generated from), each on its own row so opening one never moves another. */
+.diagram-figure figcaption {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); max-width: none;
+  padding: var(--space-3) var(--space-5) var(--space-4); border-top: 1px solid var(--border);
+  font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--fg-muted);
+}
+.diagram-figure .diagram-figure__caption { margin: 0; max-width: 46rem; font-size: 0.9375rem; line-height: 1.6; color: var(--fg); }
+.diagram-figure__foot { display: grid; gap: var(--space-2); }
+.diagram-figure .diagram-figure__sot { margin: 0; }
+.diagram-figure__sot-label { color: var(--fg-muted); }
+.diagram-figure__sot a { overflow-wrap: anywhere; }
+.diagram-figure__folds { display: grid; gap: 0; }
+.diagram-figure__folds > details > summary { min-height: 2rem; font-size: var(--text-sm); }
+.diagram-figure__fold-body { margin: var(--space-1) 0 var(--space-3) 1.3rem; max-width: 46rem; color: var(--fg); }
+.diagram-figure__alt ol { margin: var(--space-2) 0 0; padding-left: 1.3rem; list-style: decimal; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+.diagram-figure__notes dl.diagram-figure__fold-body { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: 0.35rem 1rem; }
+.diagram-figure__notes dt { font-weight: 600; color: var(--fg); }
+.diagram-figure__notes dd { margin: 0; }
+.diagram-figure__path { font-size: max(0.875rem, 0.92em); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .diagram-figure__head { padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4); }
+  .diagram-figure figcaption, .diagram-figure__hint, .diagram-figure__missing { padding-inline: var(--space-4); }
+  .diagram-figure__notes dl.diagram-figure__fold-body { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  .diagram-figure__notes dd { margin-bottom: 0.5rem; }
+  .diagram-index { padding: var(--space-4); }
+}
+
+/* A flow or state machine of the "More diagrams" list: its figure and the player (or explorer) under it share one
+   plate; the disclosure is the plate's foot and spans the wide column with it. */
+.resolved-diagram { margin-top: var(--space-6); border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--elev-1); }
+.resolved-diagram > .diagram-figure { margin: 0; box-shadow: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.resolved-diagram__play { border-top: 1px solid var(--border); }
+.resolved-diagram .resolved-diagram__play > summary {
+  min-height: 3rem; max-width: none; padding: 0 var(--space-5); gap: 0.6rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  font-weight: 560; transition: var(--tr-ui);
+}
+.resolved-diagram .resolved-diagram__play > summary:hover { background: var(--surface-hover); }
+.resolved-diagram .resolved-diagram__play[open] > summary { border-radius: 0; }
+.resolved-diagram__meta { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; color: var(--fg-muted); }
+/* The player and the explorer sit in the plate without a second box around them. */
+.resolved-diagram__play :is(.fp, .sm) { margin: 0; padding: var(--space-2) var(--space-5) var(--space-5); background: transparent; border: 0; box-shadow: none; }
+
+/* ---------------------------------------------------------------- full-screen dialog */
+/* Nearly the whole window; it enters and leaves with the site's dialog motion (fade and an 8 px rise). One bar: the
+   title (cut with an ellipsis), fit width or fit all, the zoom group (out, level, in) and Close. */
+.diagram-dialog {
+  width: 96vw; height: 94dvh; max-width: none; max-height: none; padding: 0; margin: auto;
+  color: var(--fg); background: var(--bg-elevated); border: 0; border-radius: var(--radius-lg); box-shadow: var(--elev-3);
+  overflow: hidden;
+}
+.diagram-dialog[open] { display: flex; flex-direction: column; }
+.diagram-dialog::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.diagram-dialog__bar {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.diagram-dialog .diagram-dialog__title {
+  flex: 1; min-width: 0; margin: 0; font-size: var(--text-base); font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.diagram-dialog__group { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--border); }
+.diagram-dialog__group .diagram-dialog__btn { height: 2rem; min-width: 2rem; border-radius: calc(var(--radius-md) - 2px); }
+.diagram-dialog__btn { gap: 0.4rem; padding-inline: 0.5rem; font: inherit; font-size: var(--text-sm); font-weight: 500; }
+.diagram-dialog__btn--text { display: inline-flex; padding-inline: 0.55rem 0.7rem; }
+.diagram-dialog__reset { min-width: 3.75rem; }
+.diagram-dialog__level { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--fg); }
+.diagram-dialog__close { margin-left: var(--space-1); }
+.diagram-dialog__body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); background: var(--bg); }
+/* A diagram narrower than the body (after Fit or on a small drawing) sits centered; a wider one stays left-aligned and scrolls. */
+.diagram-dialog__body .diagram { width: max-content; max-width: none; margin: 0 auto; }
+.diagram-dialog__body:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (max-width: 760px) {
+  .diagram-dialog { width: 100vw; height: 100dvh; border-radius: 0; }
+  .diagram-dialog__bar { gap: var(--space-1); padding-left: var(--space-3); }
+  .diagram-dialog__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .diagram-dialog__btn--text { padding-inline: 0.5rem; }
+  .diagram-dialog__reset { min-width: 3.25rem; }
+}
+@media print { .diagram-figure__tools, .diagram-dialog { display: none !important; } }
 
 /* ---------------------------------------------------------------- flow player */
 .fp { margin-top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; gap: 0.9rem; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
@@ -190,6 +342,3 @@
   .fp, .sm { break-inside: avoid; }
 }
 
-/* Flows and state machines listed in meta.diagrams */
-.resolved-diagram__play { margin-top: 0.5rem; }
-.resolved-diagram__play summary { cursor: pointer; color: var(--link); font-size: 0.9375rem; }
