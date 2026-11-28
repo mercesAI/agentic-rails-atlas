@@ -7,13 +7,14 @@
  * scrolls to the top (instantly under reduced motion) and moves focus to <main>, so the next Tab starts at the
  * content. Without JavaScript the link stays hidden.
  *
- * Under 1024 px the button would sit over the text being read, so the stylesheet shows it there only while the
- * reader scrolls back up: `data-up` is set after 48 px of upward scrolling and cleared after 12 px downward.
+ * At rest the button would sit over the text being read (or, on wide screens, over the right edge of wide blocks), so
+ * the stylesheet shows it only while the reader scrolls back up: `data-up` is set after 48 px of upward scrolling and
+ * cleared after 12 px downward. Protocol pages from 1024 px do without it: their sticky contents list has a Top link.
  */
 
 let observer: IntersectionObserver | null = null;
 let scrollBound = false;
-/** Upward scroll that shows the button on small screens, and downward scroll that hides it again (px). */
+/** Upward scroll that shows the button, and downward scroll that hides it again (px). */
 const UP_SHOW = 48;
 const DOWN_HIDE = 12;
 

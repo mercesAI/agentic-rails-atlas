@@ -86,6 +86,23 @@ export function Bench({ controls, outcome, result, run, status, controlsLabel = 
     io.observe(el);
     return () => io.disconnect();
   }, [narrow]);
+  // While the action bar is on screen, the page's back-to-top button (Base.astro) rises above it: site.css adds
+  // --bottom-bar on the root to the button's distance from the bottom edge.
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    const root = document.documentElement;
+    if (!narrow || !barShown || !bar || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) root.style.setProperty('--bottom-bar', `${Math.round(entry.boundingClientRect.height)}px`);
+      else root.style.removeProperty('--bottom-bar');
+    });
+    io.observe(bar);
+    return () => {
+      io.disconnect();
+      root.style.removeProperty('--bottom-bar');
+    };
+  }, [narrow, barShown]);
   // Sticky parts of the result (a lane header) sit under the pinned outcome: its height is --pg-outcome-h.
   useLayoutEffect(() => {
     const box = outcomeRef.current;
@@ -112,7 +129,7 @@ export function Bench({ controls, outcome, result, run, status, controlsLabel = 
           </div>
         </div>
         {narrow ? (
-          <div className="pg-bar" data-print="hide" data-shown={barShown || undefined}>
+          <div className="pg-bar" data-print="hide" data-shown={barShown || undefined} ref={barRef}>
             {status ? (
               <button
                 type="button"
