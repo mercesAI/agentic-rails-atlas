@@ -58,26 +58,40 @@ test.describe('home universe (desktop)', () => {
     await expect(foot).toContainText('Timeline view');
   });
 
-  test('every bubble is reachable with Tab and arrow keys', async ({ page }) => {
+  test('the bubbles are one Tab stop, arrow keys reach every bubble, and Tab goes on into the card', async ({ page }) => {
     await page.goto('/');
     await hydrated(page);
     const slugs = await protocolSlugs(page);
+    const activeSlug = () => page.evaluate(() => document.activeElement?.getAttribute('data-slug') ?? '');
+    await expect(page.locator('.universe__inline .ub[tabindex="0"]')).toHaveCount(1);
     await page.locator('.u-persona summary').focus();
-    const seen: string[] = [];
-    for (let i = 0; i < slugs.length; i++) {
-      await page.keyboard.press('Tab');
-      seen.push((await page.evaluate(() => document.activeElement?.getAttribute('data-slug'))) ?? '');
-    }
-    expect([...seen].sort()).toEqual([...slugs].sort());
-
-    const first = page.locator('.ub').first();
-    await first.focus();
+    await page.keyboard.press('Tab');
+    const start = await activeSlug();
+    expect(slugs).toContain(start);
     await expect(page.locator('.ucard')).toBeVisible();
-    const before = await page.evaluate(() => document.activeElement?.getAttribute('data-slug'));
-    await page.keyboard.press('ArrowRight');
-    const after = await page.evaluate(() => document.activeElement?.getAttribute('data-slug'));
-    expect(after).toBeTruthy();
-    expect(after).not.toBe(before);
+    // Every bubble can be reached with the arrow keys from the one that holds the Tab stop.
+    const reached = new Set([start]);
+    const queue = [start];
+    while (queue.length) {
+      const s = queue.shift()!;
+      for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) {
+        await page.locator(`.universe__inline .ub[data-slug="${s}"]`).focus();
+        await page.keyboard.press(key);
+        const t = await activeSlug();
+        if (t && !reached.has(t)) {
+          reached.add(t);
+          queue.push(t);
+        }
+      }
+    }
+    expect([...reached].sort()).toEqual([...slugs].sort());
+    // The Tab stop follows the bubble last focused; Tab from it moves into the card it shows.
+    const last = slugs[slugs.length - 1]!;
+    await page.locator(`.universe__inline .ub[data-slug="${last}"]`).focus();
+    await expect(page.locator(`.universe__inline .ub[data-slug="${last}"]`)).toHaveAttribute('tabindex', '0');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.universe__aside')))).toBe(true);
+    await expect(page.locator('.ucard__open')).toHaveAttribute('href', `/p/${last}/`);
   });
 
   test('Enter on each bubble opens its protocol page', async ({ page }) => {

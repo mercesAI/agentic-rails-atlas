@@ -75,6 +75,11 @@ const MOBILE_QUERY = '(max-width: 639.98px)';
 const DIRECTED: ReadonlySet<RelationType> = new Set<RelationType>(['embeds', 'uses-as-rail', 'lineage']);
 /** The leaving guide layer is removed after its fade even if no animationend arrives. */
 const LEAVE_FALLBACK_MS = 700;
+/**
+ * While a card is shown, the pointer must rest this long on another bubble or satellite before the card switches
+ * to it: a pointer crossing bubbles on its way to the card's link never swaps the card under it.
+ */
+const HOVER_INTENT_MS = 160;
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -149,6 +154,7 @@ export default function BubbleUniverse({
   const [hovered, setHovered] = useState<Target | null>(null);
   const [focused, setFocused] = useState<Target | null>(null);
   const [rovingSat, setRovingSat] = useState<string | null>(null);
+  const [rovingBubble, setRovingBubble] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [open, setOpen] = useState(false);
   const [announce, setAnnounce] = useState('');
@@ -193,6 +199,25 @@ export default function BubbleUniverse({
     return s;
   }, [activeEdges, active]);
   const satTabStop = rovingSat && satBySlug.has(rovingSat) ? rovingSat : satellites[0]?.slug ?? null;
+  // The bubbles are one Tab stop too (arrow keys, Home and End move between them), so Tab from a bubble reaches its card.
+  const bubbleTabStop = rovingBubble && bySlug.has(rovingBubble) ? rovingBubble : order[0] ?? null;
+
+  const hoveredRef = useRef<Target | null>(null);
+  hoveredRef.current = hovered;
+  const hoverTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  const onHover = useCallback((t: Target | null) => {
+    window.clearTimeout(hoverTimer.current);
+    const shown = hoveredRef.current;
+    if (!t || !shown || (shown.kind === t.kind && shown.slug === t.slug)) {
+      setHovered(t);
+      return;
+    }
+    hoverTimer.current = window.setTimeout(() => {
+      const el = t.kind === 'protocol' ? bubbleRefs.current.get(t.slug) : satRefs.current.get(t.slug);
+      if (el?.matches(':hover')) setHovered(t);
+    }, HOVER_INTENT_MS);
+  }, []);
 
   const personaName = personas.find((p) => p.id === persona)?.name ?? '';
 
@@ -304,6 +329,7 @@ export default function BubbleUniverse({
       orbit={orbit}
       satellites={satellites}
       satTabStop={satTabStop}
+      bubbleTabStop={bubbleTabStop}
       sorted={sorted}
       bySlug={bySlug}
       edgeTypes={edgeTypes}
@@ -322,9 +348,10 @@ export default function BubbleUniverse({
       onMode={changeMode}
       onOrbit={toggleOrbit}
       onPersona={changePersona}
-      onHover={setHovered}
+      onHover={onHover}
       onFocusTarget={(t) => {
         if (t.kind === 'orbit') setRovingSat(t.slug);
+        else setRovingBubble(t.slug);
         setFocused(t);
       }}
       onTargetBlur={onTargetBlur}
@@ -400,6 +427,7 @@ interface StageProps {
   orbit: UniverseOrbit[];
   satellites: UniverseOrbit[];
   satTabStop: string | null;
+  bubbleTabStop: string | null;
   sorted: UniverseProtocol[];
   bySlug: Map<string, UniverseProtocol>;
   edgeTypes: RelationType[];
@@ -1005,6 +1033,7 @@ function Stage(props: StageProps) {
                     data-neighbor={neighbors.has(p.slug) ? 'true' : undefined}
                     data-compact={layout.compact ? 'true' : undefined}
                     aria-describedby={active === p.slug ? cardId : undefined}
+                    tabIndex={p.slug === props.bubbleTabStop ? 0 : -1}
                     style={style}
                     ref={(el) => {
                       if (el) props.bubbleRefs.set(p.slug, el);
