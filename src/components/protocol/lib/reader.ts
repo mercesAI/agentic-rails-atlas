@@ -29,6 +29,7 @@
 import { getJSON, setJSON } from '../../../lib/storage';
 import { scrollOffsetFor } from '../../../lib/shortcuts';
 import { parseNumberRuns } from '../../../lib/cite-format';
+import { listedSources, loadCitationPayload } from '../../../lib/citation-data';
 import { NOTES_EVENT, NOTES_KEY, appendFlag, flagTemplate, normalizeStore, readKey as readKeyFor } from './notes';
 import { WIDE_BLOCKS, WIDE_PATH_ATTR } from './wide-blocks';
 
@@ -57,15 +58,17 @@ export interface PageSource {
 }
 
 /**
- * The page's numbered sources from its citation payload (script#atlas-citations). This is the one place the
- * rail reads the payload: if the payload moves to a fetched file, only this function changes.
+ * The page's numbered sources, for the rail. The one place the rail reads citation data: the numbered list the page
+ * renders in its footer (#sources) when it has one, which costs no fetch and works offline, else the page's citation
+ * payload (inline, or the content-hashed file the build moved it to; lib/citation-data.ts).
  */
 export async function loadPageSources(doc: Document = document): Promise<Map<number, PageSource>> {
   const out = new Map<number, PageSource>();
+  for (const [n, s] of listedSources(doc)) out.set(n, { n, title: s.title });
+  if (out.size) return out;
   try {
-    const raw = doc.getElementById('atlas-citations')?.textContent;
-    const payload = raw ? (JSON.parse(raw) as { sources?: unknown }) : {};
-    if (Array.isArray(payload.sources)) {
+    const payload = (await loadCitationPayload(doc)) as { sources?: unknown } | null;
+    if (Array.isArray(payload?.sources)) {
       for (const s of payload.sources as Partial<PageSource>[]) {
         if (typeof s?.n === 'number' && typeof s.title === 'string') out.set(s.n, { n: s.n, title: s.title });
       }
