@@ -1,4 +1,13 @@
-/** Adds a copy-link button to every h2[id] and h3[id] inside <main>. */
+/**
+ * Heading links that copy their address. A heading whose text is wrapped in a link to itself
+ * (`<h3 id="x"><a href="#x">…</a></h3>`, as rehype-autolink-headings writes it in the built page) keeps its
+ * jump, and a click on it also copies the page address with that fragment and says so in #copy-link-live.
+ * Nothing is inserted into the page: no button, no extra tab stop, and no heading changes size after load.
+ * Headings inside a `[data-no-copy-link]` container (rails, card grids, islands) only jump.
+ */
+
+/** How long a heading link shows its copied state. */
+export const COPIED_MS = 1600;
 
 /** The live region is rendered statically in Base.astro (a region created at announcement time is often not read out); this is the fallback. */
 function liveRegion(): HTMLElement {
@@ -13,8 +22,15 @@ function liveRegion(): HTMLElement {
   return live;
 }
 
+let announceTimer = 0;
 function announce(text: string): void {
-  liveRegion().textContent = text;
+  const live = liveRegion();
+  // Cleared first, so the same message twice in a row is read out again.
+  live.textContent = '';
+  window.clearTimeout(announceTimer);
+  announceTimer = window.setTimeout(() => {
+    live.textContent = text;
+  }, 60);
 }
 
 async function copy(text: string): Promise<boolean> {
@@ -26,29 +42,41 @@ async function copy(text: string): Promise<boolean> {
   }
 }
 
-export function initCopyLinks(root: ParentNode = document): void {
+/**
+ * The heading a link names when it is that heading's own anchor: the link is the heading's only element child,
+ * its href is the heading's id, and the heading sits in <main> outside any `[data-no-copy-link]` container.
+ */
+export function headingOfAnchor(a: Element | null): HTMLElement | null {
+  if (a?.tagName !== 'A') return null;
+  const h = a.parentElement;
+  if (!h || !/^H[2-4]$/.test(h.tagName) || !h.id) return null;
+  if (a.getAttribute('href') !== `#${h.id}` || h.firstElementChild !== a || h.childElementCount !== 1) return null;
+  if (!h.closest('main') || h.closest('[data-no-copy-link]')) return null;
+  return h;
+}
+
+const timers = new WeakMap<HTMLElement, number>();
+let bound = false;
+
+export function initCopyLinks(): void {
   liveRegion();
-  const headings = root.querySelectorAll<HTMLHeadingElement>('main h2[id], main h3[id]');
-  headings.forEach((h) => {
-    if (h.querySelector('.copy-link') || h.closest('[data-no-copy-link]')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'copy-link no-print';
-    const name = (h.textContent ?? '').trim();
-    btn.setAttribute('aria-label', `Copy link to ${name}`);
-    btn.title = 'Copy link to this section';
-    btn.textContent = '#';
-    btn.addEventListener('click', async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const url = `${location.origin}${location.pathname}#${h.id}`;
-      const ok = await copy(url);
-      // Keep the ClientRouter's state object: a null state makes the router ignore Back for this entry.
-      if (!ok) history.replaceState(history.state, '', `#${h.id}`);
-      btn.dataset.copied = 'true';
-      announce(ok ? 'Link copied.' : 'Link added to the address bar.');
-      window.setTimeout(() => delete btn.dataset.copied, 1600);
+  if (bound) return;
+  bound = true;
+  document.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element | null)?.closest?.('a');
+    const h = headingOfAnchor(a ?? null);
+    if (!a || !h) return;
+    // The jump itself goes ahead (the router or the browser moves to the heading and updates the address).
+    const url = `${location.origin}${location.pathname}#${h.id}`;
+    void copy(url).then((ok) => {
+      window.clearTimeout(timers.get(a));
+      a.setAttribute('data-copied', '');
+      timers.set(
+        a,
+        window.setTimeout(() => a.removeAttribute('data-copied'), COPIED_MS),
+      );
+      announce(ok ? 'Link to this section copied.' : 'Link to this section is in the address bar.');
     });
-    h.append(btn);
   });
 }

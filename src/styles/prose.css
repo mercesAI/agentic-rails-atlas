@@ -52,21 +52,23 @@
 /* Uppercase 12 px header cells: code inside keeps that size instead of shrinking again. */
 .prose thead th code, .table-wrap thead th code { font-size: 1em; }
 
-/* Headings wrapped by rehype-autolink-headings keep heading color. */
-.prose :is(h2, h3, h4) > a { color: inherit; text-decoration: none; }
-
-/* Copy-link buttons added by lib/client/copy-link.ts */
-.copy-link {
-  display: inline-grid; place-items: center; min-width: 1.5rem; min-height: 1.5rem; margin-left: 0.35em; padding: 0 0.3em;
-  font-family: var(--font-mono); font-size: max(0.875rem, 0.7em); font-weight: 400; vertical-align: middle;
-  color: var(--fg-subtle); background: none; border: 0; border-radius: var(--radius-sm);
-  cursor: pointer; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+/* Heading links: rehype-autolink-headings wraps a heading's text in a link to the heading itself. It keeps the
+   heading's color; a "#" at its end shows on hover or keyboard focus, and a click also copies the address
+   (lib/client/copy-link.ts), which the link confirms for a moment. The mark is generated content with an empty text
+   alternative, so the heading's name stays its text, and it always takes its place, so nothing moves when it shows. */
+:is(h2, h3, h4)[id] > a[href^='#']:only-child { color: inherit; text-decoration: none; }
+:is(h2, h3, h4)[id] > a[href^='#']:only-child::after {
+  content: '#'; content: '#' / '';
+  margin-left: 0.3em; font-family: var(--font-mono); font-size: 0.8em; font-weight: 400; color: var(--fg-subtle);
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-:is(h2, h3):hover > .copy-link, .copy-link:focus-visible, .copy-link[data-copied] { opacity: 1; }
-.copy-link:hover { color: var(--fg); background: var(--surface-hover); }
-.copy-link[data-copied] { color: var(--confidence-verified); }
-.copy-link[data-copied]::after { content: ' copied'; font-family: var(--font-body); font-size: 0.75em; }
-@media (hover: none) { .copy-link { opacity: 0.7; } }
+:is(h2, h3, h4)[id] > a[href^='#']:only-child:is(:hover, :focus-visible)::after { opacity: 1; }
+:is(h2, h3, h4)[id] > a[href^='#']:only-child:hover::after { color: var(--link); }
+:is(h2, h3, h4)[id] > a[href^='#']:only-child[data-copied]::after {
+  content: 'Link copied'; content: 'Link copied' / '';
+  font-family: var(--font-body); font-size: max(0.75rem, 0.55em); color: var(--confidence-verified); opacity: 1;
+}
+@media print { :is(h2, h3, h4)[id] > a[href^='#']:only-child::after { content: none; } }
 
 /* Tables: a framed surface, quiet uppercase header, row hover; a scroll shadow shows hidden columns. */
 .table-wrap {
