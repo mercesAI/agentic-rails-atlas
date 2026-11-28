@@ -188,6 +188,9 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
   }, [bounds]);
   const laneById = useMemo(() => new Map(lanes.map((l) => [l.id, l])), [lanes]);
 
+  // Ask for the event data as soon as the island starts rendering in the browser, not after it has hydrated: the
+  // request is cached per page session, so the effect below waits on the same one.
+  if (typeof window !== 'undefined') loadEvents(dataUrl).catch(() => undefined);
   const [events, setEvents] = useState<HubEvent[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<'lanes' | 'list'>('lanes');
@@ -257,8 +260,11 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
     return map;
   }, [shown.markers]);
   const visibleLanes = lanes.filter((l) => (laneSel.size === 0 || laneSel.has(l.id)) && byLane.has(l.id));
-  const current = computed && selected ? computed.markers.find((m) => m.key === selected) : undefined;
-  const pressed = current ? selected : null;
+  // A marker works from the first frame: its lane, period and count come from the summary, its events from the
+  // data once it has loaded (the panel says it is loading them until then).
+  const current = selected ? shown.markers.find((m) => m.key === selected) : undefined;
+  const currentEvents = current && computed ? (computed.markers.find((m) => m.key === current.key)?.events ?? null) : null;
+  const pressed = current ? current.key : null;
   const zoomIndex = ZOOM_PRESETS.findIndex((z) => z.from === from && z.to === to);
   const active = laneSel.size + kindSel.size + confSel.size;
   const isDefault = active === 0 && query === '' && from === preset.from && to === preset.to;
@@ -282,7 +288,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
     revealPanel.current = false;
     const lane = laneById.get(current.lane);
     if (window.matchMedia('(min-width: 1200px)').matches) {
-      setAnnouncement(`${lane?.label ?? current.lane}, ${current.period}: ${plural(current.events.length, 'event')} shown beside the chart.`);
+      setAnnouncement(`${lane?.label ?? current.lane}, ${current.period}: ${plural(current.n, 'event')} shown beside the chart.`);
       return;
     }
     panelRef.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
@@ -361,7 +367,8 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
     </>
   );
 
-  const panelEvents = current ? newestFirst(current.events) : shown.latest;
+  const panelEvents = current ? (currentEvents ? newestFirst(currentEvents) : []) : shown.latest;
+  const panelBusy = Boolean(current && !currentEvents && !failed);
   const currentLane = current ? laneById.get(current.lane) : undefined;
   const listEvents = useMemo(() => (computed && view === 'list' ? newestFirst(computed.filtered) : []), [computed, view]);
   const perYear = useMemo(() => countBy(listEvents, (e) => e.date.slice(0, 4)), [listEvents]);
@@ -377,15 +384,8 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
   );
 
   return (
-    <div
-      ref={rootRef}
-      className="tl"
-      data-no-copy-link=""
-      data-ready={ready ? '' : undefined}
-      data-failed={failed ? '' : undefined}
-      aria-busy={!ready && !failed ? true : undefined}
-    >
-      <div className="tl-toolbar" data-print="hide" data-open={filtersOpen ? '' : undefined}>
+    <div ref={rootRef} className="tl" data-no-copy-link="" data-ready={ready ? '' : undefined} data-failed={failed ? '' : undefined}>
+      <div className="tl-toolbar" data-print="hide" data-open={filtersOpen ? '' : undefined} aria-busy={!ready && !failed ? true : undefined}>
         <div className="tl-toolbar__row">
           <label className="tl-search">
             <span className="sr-only">Search events</span>
@@ -657,7 +657,6 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
                               aria-controls="tl-panel"
                               aria-label={`${l.label}, ${m.period}: ${plural(m.n, 'event')}, lowest confidence ${CONFIDENCE_LABELS[m.confidence].toLowerCase()}`}
                               tabIndex={m.key === stop ? 0 : -1}
-                              disabled={!ready}
                               style={{ left: `${place(m.date, axis)}%` }}
                               onClick={() => choose(m.key)}
                               onFocus={() => setLaneStops((s) => (s[l.id] === m.key ? s : { ...s, [l.id]: m.key }))}
@@ -716,14 +715,25 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
             <p className="tl-keys">Tab moves from lane to lane, the arrow keys from marker to marker, and Enter shows a marker&rsquo;s events.</p>
           </div>
 
-          <section className="tl-panel" id="tl-panel" ref={panelRef} aria-labelledby="tl-panel-h" data-selected={current ? '' : undefined}>
+          <section
+            className="tl-panel"
+            id="tl-panel"
+            ref={panelRef}
+            aria-labelledby="tl-panel-h"
+            aria-busy={panelBusy || undefined}
+            data-selected={current ? '' : undefined}
+          >
             <div className="tl-panel__head">
               <h2 id="tl-panel-h" ref={panelHeadRef} tabIndex={-1}>
                 {current ? `${currentLane?.label ?? current.lane}, ${current.period}` : 'Latest events'}
               </h2>
               <p className="tl-panel__sub">
                 {current ? (
-                  `${plural(current.events.length, 'event')}, newest first.`
+                  panelBusy ? (
+                    `${plural(current.n, 'event')}; loading them.`
+                  ) : (
+                    `${plural(current.n, 'event')}, newest first.`
+                  )
                 ) : panelEvents.length > 0 ? (
                   <>
                     The {plural(panelEvents.length, 'newest event')} in this view.
@@ -744,11 +754,15 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
                 </div>
               )}
             </div>
-            <ol className="tl-panel__list" key={current?.key ?? 'latest'}>
-              {panelEvents.map((e) => (
-                <EventCard key={e.id} e={e} lane={laneById.get(e.lane)} showLane={!current} />
-              ))}
-            </ol>
+            {panelBusy ? (
+              <div className="tl-panel__busy" aria-hidden="true" />
+            ) : (
+              <ol className="tl-panel__list" key={current?.key ?? 'latest'}>
+                {panelEvents.map((e) => (
+                  <EventCard key={e.id} e={e} lane={laneById.get(e.lane)} showLane={!current} />
+                ))}
+              </ol>
+            )}
           </section>
         </div>
       ) : (
