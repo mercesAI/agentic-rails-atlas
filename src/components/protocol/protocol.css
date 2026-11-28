@@ -58,8 +58,10 @@
     pointer-events: auto;
     transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear 0s;
   }
-  /* The rail only scrolls while the full source list is open, so the wheel is never trapped in it. */
-  .proto__right-inner:has(details[open]) { overflow-y: auto; scrollbar-width: thin; }
+  /* The rail scrolls only when its content is taller than the space under the header (a long subsection list, the
+     full source list), so nothing in it is ever out of reach; while everything fits, the wheel goes to the page. The
+     4 px inset keeps the cards' edges and focus rings inside the scroll box, as on the contents list. */
+  .proto__right-inner { overflow-y: auto; scrollbar-width: thin; padding: 4px; margin: -4px; }
   /* Stepping aside: a short fade while a wide block approaches, at once when one is already beside the rail. */
   .proto__right[data-yield] .proto__right-inner {
     opacity: 0; visibility: hidden; pointer-events: none;
@@ -70,6 +72,11 @@
      source list and stays at the top of its column (beside section A), instead of sliding over wide blocks. */
   :root:not(.js) .rail-now { display: none; }
   :root:not(.js) .proto__right-inner { position: static; }
+}
+/* Where the page column nearly reaches the window edge, the rail stops above the back-to-top button in the corner
+   (Base.astro), so the button never covers its last rows. */
+@media (min-width: 1280px) and (max-width: 1599.98px) {
+  .proto__right-inner { max-height: calc(100dvh - var(--proto-top) - var(--space-5) - 2.75rem - var(--space-3)); }
 }
 @media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
   .proto__right-inner { transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear 0s, translate var(--dur-base) var(--ease-enter); }
@@ -248,7 +255,7 @@
   .proto-bar {
     display: block; position: sticky; top: var(--header-h); z-index: 30;
     margin: 0 calc(-1 * var(--gutter)) var(--space-7); padding: var(--space-2) var(--gutter);
-    background: var(--bg-overlay); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    background: var(--bg-overlay); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
 }
