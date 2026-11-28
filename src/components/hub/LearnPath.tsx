@@ -26,8 +26,8 @@ function readBest(levels: LearnLevel[]): Record<string, number | undefined> {
   return out;
 }
 
-/** A progress ring as a CSS custom property (the ring is drawn by hub.css from --p, 0 to 100). */
-const ring = (percent: number): CSSProperties => ({ '--p': percent }) as CSSProperties;
+/** A progress ring as a CSS custom property (the ring is drawn by hub.css from --learn-p, 0 to 100). */
+const ring = (percent: number): CSSProperties => ({ '--learn-p': percent }) as CSSProperties;
 
 /**
  * Five-level learning path. Checklist state is stored in atlas:learn; quiz
