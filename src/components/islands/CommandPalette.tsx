@@ -55,6 +55,9 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
   /** Full-text hits, tagged with the query they answer: hits for an older query are never shown. */
   const [fullText, setFullText] = useState<{ q: string; hits: SearchItem[] }>({ q: '', hits: [] });
   const [active, setActive] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
+  /** Set by the arrow keys: only a keyboard move scrolls the list (a hover never does, so the list never runs away). */
+  const keyMove = useRef(false);
 
   const fuse = useMemo(
     () =>
@@ -129,6 +132,17 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
     };
   }, [open]);
 
+  // The option the arrow keys reach stays in sight: the list scrolls just enough (its scroll padding keeps the option
+  // clear of the fade at its foot). A new query starts again at the top of the list.
+  useEffect(() => {
+    if (!keyMove.current) return;
+    keyMove.current = false;
+    listRef.current?.querySelector<HTMLElement>(`#palette-opt-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: 0 });
+  }, [query]);
+
   useEffect(() => {
     const q = query.trim();
     setActive(0);
@@ -189,9 +203,11 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
       close();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
+      keyMove.current = true;
       setActive((a) => Math.min(a + 1, Math.max(results.length - 1, 0)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      keyMove.current = true;
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
@@ -278,7 +294,7 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
             ) : null}
           </div>
           {/* Keyboard selection happens on the combobox field (aria-activedescendant): the list is never a Tab stop. */}
-          <ul id={listId} role="listbox" className="palette__list" aria-label="Results" tabIndex={-1}>
+          <ul id={listId} ref={listRef} role="listbox" className="palette__list" aria-label="Results" tabIndex={-1}>
             {results.map((r, i) => (
               // eslint-disable-next-line jsx-a11y/click-events-have-key-events
               <li
@@ -307,7 +323,7 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
                   : ''}
           </p>
           <p className="palette__hint">
-            <kbd>Enter</kbd> open <kbd>Esc</kbd> close <kbd>?</kbd> shortcuts
+            <span><kbd>Enter</kbd> open</span> <span><kbd>Esc</kbd> close</span> <span><kbd>?</kbd> shortcuts</span>
           </p>
         </div>
       )}

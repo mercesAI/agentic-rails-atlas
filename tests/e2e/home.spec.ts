@@ -312,6 +312,25 @@ test.describe('command palette', () => {
     await expect(page.locator('dialog.command-palette')).not.toHaveAttribute('open', '');
   });
 
+  test('the option the arrow keys reach stays inside the visible part of the list', async ({ page }) => {
+    await page.goto('/');
+    await shortcutsReady(page);
+    await page.keyboard.press('/');
+    const field = page.getByRole('combobox');
+    await field.fill('mandate');
+    await expect.poll(() => page.locator('.palette__item').count(), { timeout: 10_000 }).toBeGreaterThan(9);
+    const n = await page.locator('.palette__item').count();
+    for (let i = 1; i < n; i++) await page.keyboard.press('ArrowDown');
+    const box = await page.evaluate(() => {
+      const id = document.getElementById('palette-input')!.getAttribute('aria-activedescendant');
+      const opt = document.getElementById(id ?? '')!.getBoundingClientRect();
+      const list = document.querySelector('.palette__list')!.getBoundingClientRect();
+      return { optTop: opt.top, optBottom: opt.bottom, listTop: list.top, listBottom: list.bottom };
+    });
+    expect(box.optTop).toBeGreaterThanOrEqual(box.listTop - 1);
+    expect(box.optBottom).toBeLessThanOrEqual(box.listBottom + 1);
+  });
+
   test('full-text results of an older query never show under a new one', async ({ page }) => {
     await page.goto('/');
     await shortcutsReady(page);

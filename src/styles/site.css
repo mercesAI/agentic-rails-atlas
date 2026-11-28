@@ -452,7 +452,7 @@ dialog.palette {
 .palette__input:focus-visible { outline: none; }
 .palette__field:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }
 .palette__list {
-  overflow-y: auto; padding: 0.4rem;
+  overflow-y: auto; padding: 0.4rem; scroll-padding-block: 0.4rem 1.75rem;
   mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
 }
@@ -466,8 +466,10 @@ dialog.palette {
 .palette__text { font-size: var(--text-sm); color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette__status:empty { display: none; }
 .palette__status, .palette__hint { padding: 0.6rem 1.1rem; font-size: var(--text-sm); color: var(--fg-muted); }
-.palette__hint { border-top: 1px solid var(--border); display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
-.palette__hint kbd + kbd, .palette__hint kbd { margin-left: 0.4rem; }
+/* Key hints: each key stays on one line with its word; touch screens without a hover pointer have no keys to press. */
+.palette__hint { border-top: 1px solid var(--border); display: flex; gap: 0.4rem 1.1rem; align-items: center; flex-wrap: wrap; }
+.palette__hint > span { white-space: nowrap; }
+@media (hover: none) { .palette__hint { display: none; } }
 .palette__heading { padding: 1rem 1.1rem 0.5rem; font-size: var(--text-lg); }
 .palette__keys { padding: 0.25rem 1.1rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .palette__key-row { display: grid; grid-template-columns: 8rem 1fr; align-items: center; font-size: 0.9375rem; }
