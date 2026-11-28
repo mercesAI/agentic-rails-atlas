@@ -1,182 +1,242 @@
 /**
- * Controls map (ATLAS_PROMPT.md 4.5): rows are the 14 controls, columns the
- * protocols. Each cell reads native, partial, external or none with a distinct
- * mark shape and the word (never color alone). Selecting a cell shows its note
- * and sources; the last column says where an independent controls layer fits.
+ * Controls map (ATLAS_PROMPT.md 4.5): the 14 controls by protocol. The grid itself is static HTML (ControlsGrid,
+ * passed in as children), tinted by support level with a mark and the word in every cell. This island adds the
+ * filters (highlight a support level, show or hide protocols) and the detail panel: beside the grid from 1200 px,
+ * a sheet at the bottom of the screen below that, shown only while a cell is selected. The panel gives the cell's
+ * note and sources (from the template beside the cell), what the control is, and where an independent controls
+ * layer fits.
  */
-import { useId, useMemo, useState } from 'react';
-import type { ControlCell } from '../../lib/schemas';
-import { cellVisible, controlKey, indexControlCells, SUPPORT_HELP, SUPPORT_ORDER, SUPPORT_TEXT, type Support } from './lib/controls';
-import type { ProtocolInfo, SourceNumbers } from './lib/protocols';
-import { CiteMarker, InProgressTag, ProtocolLabel, SupportMark } from './parts';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { SUPPORT_HELP, SUPPORT_ORDER, SUPPORT_TEXT, type Support } from './lib/controls';
+import type { ProtocolInfo } from './lib/protocols';
+import { noteTemplateId } from './ControlsGrid';
+import { Brk, SupportMark, ToggleChip } from './parts';
 import { toggleInSet } from '../../lib/set-toggle';
 
 export interface ControlsMapProps {
   controls: { id: string; label: string; description: string }[];
   protocols: ProtocolInfo[];
-  cells: ControlCell[];
-  numbers: SourceNumbers;
-  /** Per control: the independent-layer note (from controls-map.json, or derived). */
+  /** Per control: the independent-layer note (from controls-map.json, or derived from the cells). */
   layerNotes: Record<string, { note: string; derived: boolean }>;
+  /** Number of cells at each support level. */
+  totals: Record<Support, number>;
+  /** Support level of each cell, by "protocol::control". */
+  supportOf: Record<string, Support>;
+  /** Slugs of the protocols without cells. */
+  inProgress: string[];
+  children?: ReactNode;
 }
 
-export default function ControlsMap({ controls, protocols, cells, numbers, layerNotes }: ControlsMapProps) {
+export default function ControlsMap({ controls, protocols, layerNotes, totals, supportOf, inProgress, children }: ControlsMapProps) {
   const uid = useId();
-  const idx = useMemo(() => indexControlCells(cells), [cells]);
-  const covered = useMemo(() => new Set(cells.map((c) => c.protocol)), [cells]);
+  const root = useRef<HTMLDivElement>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
   const [supports, setSupports] = useState<Set<Support>>(new Set());
   const [protoSel, setProtoSel] = useState<Set<string>>(new Set(protocols.map((p) => p.slug)));
-  const [showNotes, setShowNotes] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const visible = protocols.filter((p) => protoSel.has(p.slug));
-  const sel = selected ? idx.get(selected) : undefined;
-  const selProtocol = sel ? protocols.find((p) => p.slug === sel.protocol) : undefined;
-  const selControl = sel ? controls.find((c) => c.id === sel.control) : undefined;
+  const [open, setOpen] = useState(false);
+  const progress = useMemo(() => new Set(inProgress), [inProgress]);
 
-  const toggleSupport = (s: Support) => setSupports(toggleInSet(supports, s));
+  const [selSlug, selControl] = selected ? (selected.split('::') as [string, string]) : [null, null];
+  const selProtocol = protocols.find((p) => p.slug === selSlug);
+  const selCtrl = controls.find((c) => c.id === selControl);
+  const selSupport = selected ? supportOf[selected] : undefined;
+
+  // The grid is static: one listener for its cell buttons.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const onClick = (e: MouseEvent) => {
+      const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('.cc-ctrl-btn');
+      if (!btn || !el.contains(btn) || !btn.dataset.cell) return;
+      const key = btn.dataset.cell;
+      setSelected((cur) => (cur === key ? null : key));
+    };
+    el.addEventListener('click', onClick);
+    return () => el.removeEventListener('click', onClick);
+  }, []);
+
+  // Filters and selection, applied to the static grid.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    for (const td of el.querySelectorAll<HTMLElement>('td[data-support]')) td.toggleAttribute('data-dim', supports.size > 0 && !supports.has(td.dataset.support as Support));
+    for (const c of el.querySelectorAll<HTMLElement>('table [data-slug]')) c.hidden = !protoSel.has(c.dataset.slug ?? '');
+    for (const b of el.querySelectorAll<HTMLElement>('.cc-ctrl-btn')) {
+      const on = b.dataset.cell === selected;
+      b.setAttribute('aria-pressed', String(on));
+      b.closest('td')?.toggleAttribute('data-selected', on);
+    }
+    el.querySelector('table')?.style.setProperty('--cc-cols', String(protoSel.size));
+  }, [supports, protoSel, selected]);
+
+  // The selected cell's note, copied from its template.
+  useEffect(() => {
+    const box = noteRef.current;
+    if (!box || !selSlug || !selControl) return;
+    const tpl = document.getElementById(noteTemplateId(selSlug, selControl)) as HTMLTemplateElement | null;
+    box.replaceChildren(tpl ? tpl.content.cloneNode(true) : document.createTextNode(''));
+  }, [selSlug, selControl]);
+
+  // Escape closes the panel and returns focus to the cell.
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
+      const btn = root.current?.querySelector<HTMLButtonElement>(`.cc-ctrl-btn[data-cell="${selected}"]`);
+      setSelected(null);
+      btn?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selected]);
+
   const toggleProto = (s: string) => {
     const next = toggleInSet(protoSel, s);
     setProtoSel(next);
-    if (sel && sel.protocol === s && !next.has(s)) setSelected(null);
+    if (selSlug === s && !next.has(s)) setSelected(null);
   };
+  const close = () => {
+    const btn = root.current?.querySelector<HTMLButtonElement>(`.cc-ctrl-btn[data-cell="${selected}"]`);
+    setSelected(null);
+    btn?.focus();
+  };
+  const chipFilters = supports.size + (protocols.length - protoSel.size);
+  const ln = selCtrl ? layerNotes[selCtrl.id] : undefined;
 
   return (
-    <div>
-      <div className="cc-filters" role="group" aria-label="Controls map filters">
-        <fieldset>
-          <legend>Highlight support level</legend>
-          <div className="cc-checks">
-            {SUPPORT_ORDER.map((s) => (
-              <label key={s} className="cc-check">
-                <input type="checkbox" checked={supports.has(s)} onChange={() => toggleSupport(s)} />
-                {SUPPORT_TEXT[s]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Protocols</legend>
-          <div className="cc-checks">
-            {protocols.map((p) => (
-              <label key={p.slug} className="cc-check">
-                <input type="checkbox" checked={protoSel.has(p.slug)} onChange={() => toggleProto(p.slug)} />
-                {p.short}
-                {!covered.has(p.slug) && <span className="sr-only"> (in progress)</span>}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="cc-check">
-          <input type="checkbox" checked={showNotes} onChange={() => setShowNotes(!showNotes)} />
-          Show notes in cells
-        </label>
-      </div>
-      <ul className="cc-legend" aria-label="Support levels">
-        {SUPPORT_ORDER.map((s) => (
-          <li key={s}>
-            <SupportMark support={s} />
-            <span>{SUPPORT_HELP[s]}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="cc-note">The table scrolls sideways and down inside its frame. The last column is where an independent controls layer fits.</p>
-      {/* Focusable so keyboard users can scroll the wide table (WCAG 2.1.1). */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <div className="cc-frame" role="region" aria-labelledby={`${uid}-cap`} tabIndex={0}>
-        <table className="cc-table">
-          <caption id={`${uid}-cap`}>
-            Controls by protocol. Select a cell to read its note and sources. Highlighting dims cells at other support levels.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Control</th>
-              {visible.map((p) => (
-                <th key={p.slug} scope="col" className="cc-ctrl-cell">
-                  <ProtocolLabel p={p} />
-                  {!covered.has(p.slug) && (
-                    <div>
-                      <InProgressTag />
-                    </div>
-                  )}
-                </th>
+    <div className="cc-ctrl-wrap" ref={root} data-no-copy-link>
+      <div className="cc-toolbar cc-ctrl-tools" role="group" aria-label="Controls map filters" data-open={open ? '' : undefined}>
+        <div className="cc-toolbar__row cc-toolbar__row--dock">
+          <button type="button" className="btn btn--sm cc-filters-btn" aria-expanded={open} aria-controls={`${uid}-chips`} onClick={() => setOpen(!open)}>
+            Filters{chipFilters > 0 ? ` (${chipFilters})` : ''}
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm cc-reset"
+            disabled={chipFilters === 0}
+            onClick={() => {
+              setSupports(new Set());
+              setProtoSel(new Set(protocols.map((p) => p.slug)));
+            }}
+          >
+            Reset
+          </button>
+        </div>
+        <div className="cc-toolbar__chips" id={`${uid}-chips`}>
+          <div className="cc-chips" role="group" aria-labelledby={`${uid}-sl`}>
+            <span className="cc-chips__label" id={`${uid}-sl`}>
+              Highlight
+            </span>
+            <div className="cc-chips__list">
+              {SUPPORT_ORDER.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className="toggle-chip cc-chip cc-chip--support"
+                  data-support={s}
+                  aria-pressed={supports.has(s)}
+                  onClick={() => setSupports(toggleInSet(supports, s))}
+                >
+                  <span className="cc-support__mark" aria-hidden="true" />
+                  <span className="cc-chip__text">{SUPPORT_TEXT[s]}</span>
+                  <span className="toggle-chip__count">{totals[s]}</span>
+                </button>
               ))}
-              <th scope="col" className="cc-ctrl-layer">
-                Where an independent controls layer fits
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {controls.map((ctrl) => {
-              const ln = layerNotes[ctrl.id];
-              return (
-                <tr key={ctrl.id} id={`ctrl-${ctrl.id}`}>
-                  <th scope="row">
-                    {ctrl.label}
-                    <div className="cc-cell__detail">{ctrl.description}</div>
-                  </th>
-                  {visible.map((p) => {
-                    const key = controlKey(p.slug, ctrl.id);
-                    const c = idx.get(key);
-                    if (!c)
-                      return (
-                        <td key={p.slug} className="cc-ctrl-cell cc-cell--empty">
-                          {covered.has(p.slug) ? 'No entry yet' : <InProgressTag />}
-                        </td>
-                      );
-                    return (
-                      <td key={p.slug} className="cc-ctrl-cell" data-dim={cellVisible(c, supports) ? undefined : 'true'}>
-                        <button
-                          type="button"
-                          className="cc-ctrl-btn"
-                          aria-pressed={selected === key}
-                          aria-controls={`${uid}-detail`}
-                          aria-label={`${p.short}, ${ctrl.label}: ${SUPPORT_TEXT[c.support]}. Show note and sources.`}
-                          onClick={() => setSelected(selected === key ? null : key)}
-                        >
-                          <SupportMark support={c.support} />
-                          {showNotes && <span className="cc-ctrl-note">{c.note}</span>}
-                        </button>
-                      </td>
-                    );
-                  })}
-                  <td className="cc-ctrl-layer">
-                    {ln ? (
-                      <>
-                        {ln.derived && <strong>Derived from the cells: </strong>}
-                        {ln.note}
-                      </>
-                    ) : (
-                      'No note yet.'
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+            </div>
+          </div>
+          <div className="cc-chips" role="group" aria-labelledby={`${uid}-pl`}>
+            <span className="cc-chips__label" id={`${uid}-pl`}>
+              Protocols
+            </span>
+            <div className="cc-chips__list">
+              {protocols.map((p) => (
+                <ToggleChip key={p.slug} family={p.family} pressed={protoSel.has(p.slug)} onToggle={() => toggleProto(p.slug)}>
+                  {p.short}
+                  {progress.has(p.slug) && <span className="sr-only"> (in progress)</span>}
+                </ToggleChip>
+              ))}
+            </div>
+          </div>
+        </div>
+        <details className="disclosure cc-ctrl-levels">
+          <summary>What the support levels mean</summary>
+          <ul className="cc-levels">
+            {SUPPORT_ORDER.map((s) => (
+              <li key={s}>
+                <SupportMark support={s} />
+                <span>{SUPPORT_HELP[s]}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
       </div>
-      <div id={`${uid}-detail`} className="cc-detail cc-detail--sticky" aria-live="polite">
-        {sel && selProtocol && selControl ? (
-          <>
-            <h3>
-              {selProtocol.short}: {selControl.label}
-            </h3>
-            <p>
-              <SupportMark support={sel.support} />
+      {children}
+      <p className="sr-only" aria-live="polite">
+        {selected && selProtocol && selCtrl && selSupport ? `${selProtocol.short}, ${selCtrl.label}: ${SUPPORT_TEXT[selSupport]}. The note is in the panel after the map.` : ''}
+      </p>
+      <aside className="cc-ctrl-panel" data-open={selected ? '' : undefined} aria-labelledby={`${uid}-ph`}>
+        {selected && selProtocol && selCtrl && selSupport ? (
+          <div className="cc-ctrl-panel__in" key={selected}>
+            <div className="cc-ctrl-panel__top">
+              <p className="cc-ctrl-panel__who" data-family={selProtocol.family ?? undefined}>
+                <span className="cc-mono" data-family={selProtocol.family ?? undefined} aria-hidden="true">
+                  {selProtocol.monogram}
+                </span>
+                {selProtocol.short}
+              </p>
+              <button type="button" className="btn btn--ghost btn--sm cc-ctrl-panel__close" onClick={close}>
+                Close
+              </button>
+            </div>
+            <h3 id={`${uid}-ph`}>{selCtrl.label}</h3>
+            <p className="cc-ctrl-panel__level">
+              <SupportMark support={selSupport} />
             </p>
+            <div className="cc-ctrl-panel__note" ref={noteRef} />
+            {selCtrl.description && (
+              <>
+                <h4>The control</h4>
+                <p>
+                  <Brk text={selCtrl.description} />
+                </p>
+              </>
+            )}
+            <h4>Where an independent controls layer fits</h4>
             <p>
-              {sel.note} <CiteMarker sources={sel.sources} numbers={numbers} />
+              {ln ? (
+                <>
+                  {ln.derived && <strong>Derived from the cells: </strong>}
+                  <Brk text={ln.note} />
+                </>
+              ) : (
+                'No note yet.'
+              )}
             </p>
             {selProtocol.hasPage && (
-              <p className="cc-note">
-                <a href={`/p/${selProtocol.slug}/#i-controls`}>Open the {selProtocol.short} controls section</a>
+              <p className="cc-ctrl-panel__more">
+                <a className="more-link" href={`/p/${selProtocol.slug}/#i-controls`}>
+                  Open the {selProtocol.short} controls section
+                </a>
               </p>
             )}
-          </>
+          </div>
         ) : (
-          <p className="cc-note">Select a cell to read the note and sources behind it.</p>
+          <div className="cc-ctrl-panel__in cc-ctrl-panel__idle">
+            <h3 id={`${uid}-ph`}>How to read the map</h3>
+            <ul className="cc-levels">
+              {SUPPORT_ORDER.map((s) => (
+                <li key={s}>
+                  <SupportMark support={s} />
+                  <span>{SUPPORT_HELP[s]}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="cc-note">Select a cell to read its note and sources here, with what the control is and where an independent controls layer fits.</p>
+          </div>
         )}
-      </div>
+      </aside>
     </div>
   );
 }

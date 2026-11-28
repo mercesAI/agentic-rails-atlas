@@ -1,9 +1,9 @@
 ---
 /**
- * /controls/: the 14 controls by protocol (controls-map.json), the
- * independent-controls-layer annotation (independentLayerNotes, else derived
- * from the cells and labeled as such) and each protocol's control points from
- * its controls.json sidecar.
+ * /controls/: the 14 controls by protocol (controls-map.json) as a tinted grid with a detail panel, the
+ * independent-controls-layer annotation (independentLayerNotes, else derived from the cells and labeled as such)
+ * and each protocol's control points from its controls.json sidecar, laid out as stages across and protocols down.
+ * The grid and the control points are static HTML; the island only holds the filters and the panel.
  */
 import Page from '../../layouts/Page.astro';
 import { breadcrumbLd } from '../../lib/seo';
@@ -11,8 +11,10 @@ import { SITE_NAME } from '../../lib/constants';
 import SourceList from '../../components/protocol/SourceList.astro';
 import Cite from '../../components/ui/Cite.astro';
 import ControlsMap from '../../components/crosscut/ControlsMap';
+import ControlsGrid from '../../components/crosscut/ControlsGrid';
+import { MonoTile } from '../../components/crosscut/parts';
 import { loadControlsMap, loadProtocolInfos, registerSources, safeAll } from '../../components/crosscut/lib/load';
-import { controlsWithoutNative, SUPPORT_TEXT, supportCounts } from '../../components/crosscut/lib/controls';
+import { controlKey, controlsWithoutNative, SUPPORT_ORDER, SUPPORT_TEXT, supportCounts, type Support } from '../../components/crosscut/lib/controls';
 import { CONTROL_IDS, CONTROL_LABELS, type ControlsFile } from '../../lib/schemas';
 import { CONTROL_POINT_LABELS } from '../../components/protocol/labels';
 import '../../components/crosscut/crosscut.css';
@@ -26,17 +28,14 @@ const sidecars = (await safeAll('controls')).map((e) => e.data as ControlsFile);
 const short = (slug: string) => protocols.find((p) => p.slug === slug)?.short ?? slug;
 
 const POINTS = ['before-authorization', 'at-signing', 'at-edge', 'at-settlement', 'after-the-fact'] as const;
-const pointRows = POINTS.map((point) => ({
-  point,
-  items: protocols.flatMap((p) => {
-    const sc = sidecars.find((s) => s.protocol === p.slug);
-    return (sc?.controlPoints ?? []).filter((cp) => cp.point === point).map((cp) => ({ p, cp }));
-  }),
-}));
+const withPoints = protocols
+  .map((p) => ({ p, points: sidecars.find((s) => s.protocol === p.slug)?.controlPoints ?? [] }))
+  .filter((r) => r.points.length > 0);
+const pointCount = withPoints.reduce((n, r) => n + r.points.length, 0);
 
 const numbers = await registerSources(page, [
   ...cells.flatMap((c) => c.sources),
-  ...pointRows.flatMap((r) => r.items.flatMap((i) => i.cp.sources)),
+  ...withPoints.flatMap((r) => r.points.flatMap((cp) => cp.sources)),
 ]);
 
 const covered = new Set(cells.map((c) => c.protocol));
@@ -63,54 +62,140 @@ for (const ctrl of controls) {
   };
 }
 const totals = supportCounts(cells);
+const supportOf: Record<string, Support> = Object.fromEntries(cells.map((c) => [controlKey(c.protocol, c.control), c.support]));
+const inProgress = protocols.filter((p) => !covered.has(p.slug));
 ---
 <Page
   title="Controls"
+  header="tool"
   seoTitle={`Controls map: spending caps, consent, revocation and 14 other controls across eight agent payment protocols | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: 'Controls', path: '/controls/' }])]}
-  eyebrow="Cross-cutting"
   lede="Fourteen controls that a payer, merchant or platform may need around an agent payment, and how much of each the protocols provide themselves."
   prose={false}
   wide
 >
-  <p class="cc-intro">
-    {cells.length} cells across {covered.size} protocols: {totals.native} native, {totals.partial} partial, {totals.external} external, {totals.none} none.
-    {protocols.filter((p) => !covered.has(p.slug)).length > 0 && <> In progress: {protocols.filter((p) => !covered.has(p.slug)).map((p) => p.short).join(', ')}.</>}
-    {' '}“External” means the protocol names another party or standard for the control (a card network, a PSP, a wallet). It is not a judgment that the control is weak.
-  </p>
+  <Fragment slot="stats">
+    <span class="cc-stat"><b>{controls.length}</b> controls</span>
+    <span class="cc-stat"><b>{cells.length}</b> cells across {covered.size} protocols</span>
+    <span class="cc-stat cc-stat--conf">
+      {SUPPORT_ORDER.map((s) => (
+        <span data-support={s}><span class="cc-support__mark" aria-hidden="true"></span> <b>{totals[s]}</b> {SUPPORT_TEXT[s].toLowerCase()}</span>
+      ))}
+    </span>
+    <nav class="cc-jump" aria-label="On this page">
+      <a href="#map-h">Controls map</a>
+      <a href="#points-h">Control points</a>
+      <a href="#sources">Sources</a>
+    </nav>
+  </Fragment>
+  {inProgress.length > 0 && <p slot="meta">In progress: {inProgress.map((p) => p.short).join(', ')}.</p>}
 
-  <section class="cc-section" aria-labelledby="map-h" style="margin-top:1rem">
-    <h2 id="map-h">Controls map</h2>
-    <ControlsMap client:visible controls={controls} protocols={protocols} cells={cells} numbers={numbers} layerNotes={layerNotes} />
-    {[...noNative].length > 0 && (
-      <p class="cc-note" style="margin-top:1rem">
+  <section class="cc-section cc-section--lead cc-bleed cc-docked" data-breakout aria-labelledby="map-h">
+    <header class="cc-head">
+      <span class="cc-no" aria-hidden="true">01</span>
+      <h2 id="map-h">Controls map</h2>
+      <p class="cc-head__note">Select a cell to read its note and sources. “External” means the protocol names another party or standard for the control (a card network, a PSP, a wallet). It is not a judgment that the control is weak.</p>
+    </header>
+    <a class="cc-skip" href="#points-h">Skip the controls grid</a>
+    <div class="cc-wide">
+      <ControlsMap
+        client:visible
+        controls={controls}
+        protocols={protocols}
+        layerNotes={layerNotes}
+        totals={totals}
+        supportOf={supportOf}
+        inProgress={inProgress.map((p) => p.slug)}
+      >
+        <div class="cc-frame cc-ctrl-frame" role="region" aria-labelledby="ctrl-cap" tabindex="0">
+          <ControlsGrid controls={controls} protocols={protocols} cells={cells} numbers={numbers} captionId="ctrl-cap" />
+        </div>
+      </ControlsMap>
+    </div>
+    {noNative.size > 0 && (
+      <p class="cc-note cc-after">
         Controls with no native implementation in any covered protocol: {[...noNative].map((id) => CONTROL_LABELS[id as keyof typeof CONTROL_LABELS] ?? id).join(', ')}. These are the clearest openings for an independent controls layer.
       </p>
     )}
   </section>
 
-  <section class="cc-section" aria-labelledby="points-h">
-    <h2 id="points-h">Where an independent controls layer can act</h2>
-    <p>Each protocol page lists the points in its flow where a separate policy engine, wallet guard or monitoring service can see and stop a payment. Here they are side by side, in flow order.</p>
-    {pointRows.map((r) => (
-      <div style="margin-top:1.5rem">
-        <h3 id={`point-${r.point}`} style="font-size:1.1rem">{CONTROL_POINT_LABELS[r.point]}</h3>
-        {r.items.length === 0 ? (
-          <p class="cc-note">No protocol page lists a control point here yet.</p>
-        ) : (
-          <ul class="cc-lib-list">
-            {r.items.map(({ p, cp }) => (
-              <li class="cc-lib-item">
-                <p><strong>{p.short}: {cp.what}</strong></p>
-                <p class="cc-lib-note">{cp.how} {cp.sources.length > 0 && <Cite ids={cp.sources.join(' ')} />}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+  <section class="cc-section cc-bleed" data-breakout aria-labelledby="points-h">
+    <header class="cc-head">
+      <span class="cc-no" aria-hidden="true">02</span>
+      <h2 id="points-h">Where an independent controls layer can act</h2>
+      <p class="cc-head__note">Each protocol page lists the points in its flow where a separate policy engine, wallet guard or monitoring service can see and stop a payment. Here they are side by side: stages across in flow order, protocols down ({pointCount} control points).</p>
+    </header>
+    {withPoints.length === 0 ? (
+      <p class="cc-note">No protocol page lists a control point yet.</p>
+    ) : (
+      <div class="cc-wide cc-points" data-points>
+        <div class="cc-points__stages" role="group" aria-label="Stage to show">
+          {POINTS.map((pt, i) => (
+            <button type="button" class="toggle-chip cc-chip" data-stage={pt} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="toggle-chip__check" aria-hidden="true"></span>
+              <span class="cc-chip__text">{CONTROL_POINT_LABELS[pt]}</span>
+            </button>
+          ))}
+        </div>
+        <div class="cc-frame cc-points__frame" role="region" aria-labelledby="points-cap" tabindex="0">
+          <table class="cc-table cc-points__table">
+            <caption id="points-cap" class="sr-only">Control points by protocol and stage of the payment flow</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="cc-points__corner">Protocol</th>
+                {POINTS.map((pt, i) => (
+                  <th scope="col" data-stage={pt} class="cc-points__stage">
+                    <span class="cc-points__step" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                    {CONTROL_POINT_LABELS[pt]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {withPoints.map(({ p, points }) => (
+                <tr>
+                  <th scope="row" data-family={p.family ?? undefined}>
+                    <span class="cc-points__who">
+                      <MonoTile p={p} />
+                      {p.hasPage ? <a href={`/p/${p.slug}/#i-controls`}>{p.short}</a> : <span>{p.short}</span>}
+                    </span>
+                  </th>
+                  {POINTS.map((pt) => {
+                    const items = points.filter((cp) => cp.point === pt);
+                    return (
+                      <td data-stage={pt}>
+                        {items.length === 0 ? (
+                          <span class="cc-points__none"><span class="sr-only">None listed</span></span>
+                        ) : (
+                          items.map((cp) => (
+                            <div class="cc-points__item">
+                              <p class="cc-points__what">{cp.what}</p>
+                              <p class="cc-points__how">{cp.how} {cp.sources.length > 0 && <Cite ids={cp.sources.join(' ')} />}</p>
+                            </div>
+                          ))
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-    ))}
-    <p class="cc-note" style="margin-top:1rem">Support levels: {Object.values(SUPPORT_TEXT).join(', ')}. Protocols without a controls section are not listed.</p>
+    )}
+    <p class="cc-note cc-after">Support levels: {Object.values(SUPPORT_TEXT).join(', ')}. Protocols without a controls section are not listed.</p>
   </section>
 
+  <a class="cc-skip" href="#site-footer-nav">Skip the sources</a>
   <SourceList page={page} />
 </Page>
+
+<script>
+  import { initControlPoints } from '../../components/crosscut/lib/control-points';
+  import { initSkipLinks } from '../../components/crosscut/lib/skip-links';
+  document.addEventListener('astro:page-load', () => {
+    initControlPoints();
+    initSkipLinks();
+  });
+</script>

@@ -21,19 +21,31 @@ export function CiteMarker({ sources, numbers }: { sources: string[]; numbers: S
   );
 }
 
+/** Hyphenated tokens up to this length that hold a digit (a date, ERC-8004, draft-01) stay on one line. */
+const KEEP_MAX = 20;
+
 /**
  * Plain text whose long identifiers (paths, dotted names, snake_case fields) may wrap between their parts
- * (lib/break-points.ts), never inside one: a narrow column wraps "mcp.visa.com/.well-known/jwks" after a dot or a slash.
+ * (lib/break-points.ts), never inside one: a narrow column wraps "mcp.visa.com/.well-known/jwks" after a dot or a
+ * slash, and a short hyphenated id with a digit (ERC-8004, 2026-11-21) stays whole. The React twin of
+ * ui/Breakable.astro.
  */
 export function Brk({ text }: { text: string }) {
   const parts = breakParts(text);
-  if (parts.length < 2) return <>{text}</>;
   return (
     <>
       {parts.map((p, i) => (
         <Fragment key={i}>
           {i > 0 && <wbr />}
-          {p}
+          {p.split(/(\S+-\S+)/).map((seg, j) =>
+            j % 2 === 1 && /\d/.test(seg) && seg.length <= KEEP_MAX ? (
+              <span key={j} className="keep-id">
+                {seg}
+              </span>
+            ) : (
+              seg
+            ),
+          )}
         </Fragment>
       ))}
     </>

@@ -130,13 +130,20 @@ test('compare: each radar card is one tab stop and the arrow keys read its axes'
   await expect(page.locator(`#${panel}`)).toContainText('of 5');
 });
 
-test('controls: selecting a cell shows its note', async ({ page }) => {
+test('controls: selecting a cell shows its note in the panel, and Escape closes it', async ({ page }) => {
   await page.goto('/controls/');
   await settle(page);
   const btn = page.locator('.cc-ctrl-btn').first();
   await btn.click();
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.cc-detail h3')).toBeVisible();
+  const panel = page.locator('.cc-ctrl-panel[data-open]');
+  await expect(panel.locator('h3')).toBeVisible();
+  await expect(panel.locator('.cc-ctrl-panel__note')).not.toBeEmpty();
+  await expect(panel.locator('.cc-ctrl-panel__note [data-cite]').first()).toBeAttached();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cc-ctrl-panel[data-open]')).toHaveCount(0);
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('glossary: anchors exist and the filter narrows the list', async ({ page }) => {
