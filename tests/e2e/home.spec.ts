@@ -31,7 +31,7 @@ async function shortcutsReady(page: Page) {
 }
 
 test.describe('home universe (desktop)', () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 0) < 640, 'desktop canvas only');
+  test.skip(({ viewport }) => (viewport?.width ?? 0) < 710, 'desktop canvas only');
 
   test('renders one bubble per protocol and the card list', async ({ page }) => {
     await page.goto('/');
@@ -265,10 +265,78 @@ test.describe('home universe on a large monitor', () => {
   });
 });
 
-test.describe('home universe (under 640 px)', () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 1440) >= 640, 'mobile only');
+test.describe('home universe (under 710 px)', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 1440) >= 710, 'mobile only');
 
-  test('defaults to the card list and opens a fitted pan-and-zoom canvas', async ({ page }) => {
+  test('the chart on the page is the portrait one: every view reads without zoom and stays inside its plate', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await hydrated(page);
+    await expect(page.locator('.universe__inline')).toHaveCount(0);
+    const stage = page.locator('.universe__portrait .universe__stage--inline');
+    await expect(stage.locator('.ub')).toHaveCount((await protocolSlugs(page)).length);
+    for (const label of MODES) {
+      await stage.getByRole('group', { name: 'Layout' }).getByRole('button', { name: label, exact: true }).click();
+      await expect(stage).toHaveAttribute('data-mode', /.+/);
+      // Rendered sizes (an SVG label times its drawing's scale): nothing under 12 px, nothing past the chart's edges.
+      const found = await stage.locator('.universe__canvas').evaluate((cv) => {
+        const box = cv.getBoundingClientRect();
+        const small: string[] = [];
+        const outside: string[] = [];
+        for (const el of cv.querySelectorAll<Element>('.ub__label, .ub__name, .ub__status, .ub__date, .u-label')) {
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || el.getClientRects().length === 0) continue;
+          const svg = el.closest('svg');
+          const scale = svg ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1;
+          const size = parseFloat(cs.fontSize) * scale;
+          if (size < 11.95) small.push(`${el.textContent} ${size.toFixed(1)}`);
+          const r = el.getBoundingClientRect();
+          if (r.left < box.left - 1 || r.right > box.right + 1) outside.push(el.textContent ?? '');
+        }
+        return { small, outside };
+      });
+      expect(found.small, label).toEqual([]);
+      expect(found.outside, label).toEqual([]);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+    await expect(stage.locator('.ub .ub__disc').first()).toHaveCSS('view-transition-name', /^bubble-/);
+  });
+
+  test('a focused bubble opens its card at the foot of the screen; Close puts focus back and keeps the card down', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await hydrated(page);
+    const stage = page.locator('.universe__portrait .universe__stage--inline');
+    const card = stage.locator('.universe__aside');
+    await expect(card).toBeHidden();
+    // The bubbles are one Tab stop: Tab from the persona picker lands on it and opens its card.
+    await stage.locator('.u-persona summary').focus();
+    await page.keyboard.press('Tab');
+    const slug = (await page.evaluate(() => document.activeElement?.getAttribute('data-slug'))) ?? '';
+    expect(slug).not.toBe('');
+    await expect(card).toHaveAttribute('data-open', 'true');
+    await expect(card.locator('.ucard__open')).toHaveAttribute('href', `/p/${slug}/`);
+    // The bubble in focus stays clear of the card.
+    const [bubbleBottom, cardTop] = await page.evaluate(() => {
+      const b = document.activeElement!.getBoundingClientRect().bottom;
+      const c = document.querySelector('.universe__portrait .universe__aside')!.getBoundingClientRect().top;
+      return [b, c];
+    });
+    expect(bubbleBottom).toBeLessThanOrEqual(cardTop);
+    await page.keyboard.press('Tab');
+    await expect(card.getByRole('button', { name: 'Close the details' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(card).toBeHidden();
+    await expect(stage.locator(`.ub[data-slug="${slug}"]`)).toBeFocused();
+    // Arrow keys move to another bubble and its card opens again; Escape closes it.
+    await page.keyboard.press('ArrowDown');
+    await expect(card).toHaveAttribute('data-open', 'true');
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+    expect(await axeSerious(page)).toEqual([]);
+  });
+
+  test('opens the wide chart in a fitted pan-and-zoom dialog', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await hydrated(page);

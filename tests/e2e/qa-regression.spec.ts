@@ -20,7 +20,7 @@ async function shortcutsReady(page: Page) {
 }
 
 test.describe('QA-001 orbit satellites', () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 0) < 640, 'desktop canvas only');
+  test.skip(({ viewport }) => (viewport?.width ?? 0) < 710, 'desktop canvas only');
 
   test('every satellite resolves: internal pages exist, others are external', async ({ page, request }) => {
     await page.goto('/');
