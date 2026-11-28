@@ -25,6 +25,12 @@ function loaderFor(slug: string): Loader | undefined {
 
 /** The id of the hidden copy of the current run that "Copy run as JSON" copies (the page's copy contract). */
 const RUN_ID = 'pg-run';
+/**
+ * How long the bench stays hidden after it mounts (ms): a frame or two for its first layout, or, for a bench that runs
+ * its simulation on mount (RESERVE firstRun), until that run is reported and at most a second.
+ */
+const SETTLE_MS = 150;
+const FIRST_RUN_MS = 1000;
 
 class Boundary extends Component<{ children: ReactNode; onReset: () => void }, { error: string | null }> {
   state = { error: null as string | null };
@@ -66,6 +72,9 @@ export default function PlaygroundFrame({ slug, specVersion, title, children }: 
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>(children ? 'ready' : 'idle');
   const [resetKey, setResetKey] = useState(0);
   const [run, setRun] = useState<unknown>(null);
+  // After the module mounts, the body keeps its reserved height and hides the bench for its first frames, and a bench
+  // that runs on mount until its first run is on screen: showing it half built would move it and everything below.
+  const [settled, setSettled] = useState(Boolean(children));
 
   useEffect(() => {
     if (children || !slug) return;
@@ -97,7 +106,17 @@ export default function PlaygroundFrame({ slug, specVersion, title, children }: 
     () => (run === null ? '' : JSON.stringify({ playground: slug ?? title ?? 'playground', specVersion, simulation: 'Simulation, no real funds', run }, null, 2)),
     [run, slug, title, specVersion],
   );
-  const busy = state === 'idle' || state === 'loading';
+  useEffect(() => {
+    if (state !== 'ready' || settled) return;
+    if (run !== null) {
+      setSettled(true);
+      return;
+    }
+    const t = window.setTimeout(() => setSettled(true), slug && RESERVE[slug]?.firstRun ? FIRST_RUN_MS : SETTLE_MS);
+    return () => window.clearTimeout(t);
+  }, [state, run, settled, slug]);
+  const settling = state === 'ready' && !settled;
+  const busy = state === 'idle' || state === 'loading' || settling;
   const reserve = slug ? RESERVE[slug] : undefined;
   const style = reserve ? ({ '--pg-reserve-narrow': `${reserve.narrow}px`, '--pg-reserve-wide': `${reserve.wide}px` } as CSSProperties) : undefined;
 
@@ -125,8 +144,9 @@ export default function PlaygroundFrame({ slug, specVersion, title, children }: 
         </div>
       </div>
       {/* A labeled region, so the title is exposed; a plain div ignores aria-label. */}
-      {/* Busy until the simulation is ready, including the server render ('idle'), which shows the loading note. */}
-      <div className="pg__body" role={title ? 'region' : undefined} aria-busy={busy} aria-label={title}>
+      {/* Busy until the simulation has shown its first run, including the server render ('idle'), which shows the
+          loading note; while it settles the note sits over the hidden bench (kit.css). */}
+      <div className="pg__body" role={title ? 'region' : undefined} aria-busy={busy} aria-label={title} data-settling={settling ? '' : undefined}>
         {state === 'ready' && (
           <FrameContext.Provider value={api}>
             <Boundary key={resetKey} onReset={reset}>

@@ -63,6 +63,11 @@
 @container pg (min-width: 45rem) {
   .pg__body[aria-busy='true'] { min-height: var(--pg-reserve-wide, 12rem); }
 }
+/* Mounted but before its first run is on screen (PlaygroundFrame sets data-settling): the bench is laid out but not
+   shown, and the loading note stays at the top, so the bench appears once, complete, and nothing moves. */
+.pg__body[data-settling] { position: relative; }
+.pg__body[data-settling] > :not(.pg__status) { visibility: hidden; }
+.pg__body[data-settling] > .pg__status { position: absolute; inset: var(--pg-pad) var(--pg-pad) auto; }
 .pg__status { margin: 0; color: var(--fg-muted); }
 .pg__error { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .pg__about { padding: var(--space-3) var(--pg-pad) var(--space-4); border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--fg-muted); }
