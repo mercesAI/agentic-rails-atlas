@@ -8,7 +8,8 @@
   - .sec-stats: the section opener, figures counted from the section's data (SectionStats.astro).
   - .risk-table: a record table that never scrolls sideways. Its layout is fixed, its words wrap, its header sticks
     under the site header from 1024 px, and in a narrow column (a container query, so it follows the column and not
-    the window) it becomes a list of records, each cell a labeled block (opt in with .risk-table--stack).
+    the window) it becomes a list of records, each cell a labeled block (opt in with .risk-table--stack, or
+    .risk-table--stack-wide for a table whose columns need more room).
   - .facts-list: labeled lines (Preconditions, Impact) inside a record.
   - .dated-list: dated entries with the date in a gutter column (research findings, advisories).
   Text sizes have floors written in: nothing here renders under 14 px except uppercase labels and badges (12 px).
@@ -102,6 +103,18 @@ a.sec-stats__row:active { scale: 0.99; }
   .risk-table--stack tbody tr > * + * { margin-top: var(--space-3); }
   .risk-table--stack .cell-label { display: block; }
 }
+/* A table with five columns stacks earlier: below about 52rem its columns would be too narrow for their words. */
+@container risk-table (max-width: 52rem) {
+  .risk-table--stack-wide :is(table, tbody, tr, th, td) { display: block; width: auto; }
+  .risk-table--stack-wide colgroup { display: none; }
+  .risk-table--stack-wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .risk-table--stack-wide tbody tr { padding: var(--space-4); border-top: 1px solid var(--border); }
+  .risk-table--stack-wide tbody:first-of-type tr:first-child { border-top: 0; }
+  .risk-table--stack-wide :is(th, td) { padding: 0; border: 0; font-size: 0.9375rem; }
+  .risk-table--stack-wide tbody th[scope='row'] { font-size: 1rem; }
+  .risk-table--stack-wide tbody tr > * + * { margin-top: var(--space-3); }
+  .risk-table--stack-wide .cell-label { display: block; }
+}
 .cell-label {
   margin-bottom: 0.2rem; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600;
   letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle);
@@ -190,7 +203,8 @@ a.sec-stats__row:active { scale: 0.99; }
 .psec .gap-list > li + li { margin-top: 0; }
 .gap-list > li::marker { color: var(--fg-subtle); }
 
-/* The control points: a numbered pipeline, stages across from about 56rem of width and down a rail below that. */
+/* The control points: a numbered pipeline, stages across from about 64rem of width (each stage wide enough for a
+   long hook name) and down a rail below that. */
 .pipeline-wrap { container: pipeline / inline-size; }
 .pipeline { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
 .psec .pipeline > li + li { margin-top: 0; }
@@ -211,7 +225,7 @@ a.sec-stats__row:active { scale: 0.99; }
 .pipeline__name { padding-top: 0.45rem; font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; line-height: 1.3; color: var(--fg); }
 .pipeline__stage > .pipeline__what { margin-top: var(--space-1); font-weight: 600; color: var(--fg); line-height: 1.5; }
 .pipeline__stage > .pipeline__how { margin-top: var(--space-2); font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); }
-@container pipeline (min-width: 56rem) {
+@container pipeline (min-width: 64rem) {
   .pipeline { grid-template-columns: repeat(var(--stages, 5), minmax(0, 1fr)); gap: var(--space-6); }
   .pipeline__stage { grid-template-columns: minmax(0, 1fr); }
   .pipeline__stage > p { grid-column: 1; }
@@ -234,7 +248,7 @@ a.sec-stats__row:active { scale: 0.99; }
 .checklist__text { line-height: 1.6; }
 .checklist__text label { cursor: pointer; }
 .checklist__item[data-done] .checklist__text { color: var(--fg-muted); }
-.checklist__item[data-done] .checklist__text strong { color: var(--fg-muted); text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); }
+.checklist__item[data-done] .checklist__text strong { color: var(--fg-muted); }
 .checklist__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); color: var(--fg-muted); }
 .checklist__foot [data-checklist-count] { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
 :root:not(.js) .checklist__foot { display: none; }
@@ -431,7 +445,8 @@ a.sec-stats__row:active { scale: 0.99; }
 /* ---------------------------------------------------------------- identifiers that cannot break */
 /* A long hex address has no part to break at: on a narrow screen it scrolls in its own box (keyboard focus is
    added while it overflows, lib/risk-client.ts) instead of breaking inside the number or widening the page. */
-.scroll-token { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: bottom; white-space: nowrap; scrollbar-width: thin; }
+/* Its box leaves room for the comma or bracket that may follow it on the line. */
+.scroll-token { display: inline-block; max-width: calc(100% - 0.6em); overflow-x: auto; vertical-align: bottom; white-space: nowrap; scrollbar-width: thin; }
 .scroll-token > code { white-space: nowrap; overflow-wrap: normal; }
 
 /* ---------------------------------------------------------------- the relation list of section P (styles kept here) */
@@ -442,6 +457,9 @@ a.sec-stats__row:active { scale: 0.99; }
 @media print {
   .risk-table { overflow: visible; }
   .risk-table thead th { position: static; }
+  /* Print shows everything: the chart's data table opens, and the browser-only checklist controls go. */
+  .metric-chart__table::details-content { block-size: auto; overflow: visible; content-visibility: visible; }
+  .metric-chart__table > summary, .checklist__foot { display: none; }
   .scenario-card { break-inside: avoid; box-shadow: none; border: 1px solid #999; }
   .sec-stats__fig { break-inside: avoid; }
 }

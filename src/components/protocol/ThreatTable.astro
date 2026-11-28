@@ -50,7 +50,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           <tr class="threat" role="row">
             <th scope="row" class="threat__record" role="rowheader">
               <div class="threat__head">
-                <span class="threat__title">{t.title}</span>
+                <span class="threat__title"><RiskText text={t.title} /></span>
                 <span class="mitig" data-mitigated={t.mitigatedBySpec}><span class="mark" data-mitig={t.mitigatedBySpec} aria-hidden="true"></span>{MITIGATION_TEXT[t.mitigatedBySpec]}</span>
               </div>
               <p class="threat__desc"><RiskText text={t.description} /> <Cite ids={t.sources.join(' ')} /></p>
@@ -83,7 +83,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
     <div class="scenario-cards" data-wide data-count={security.scenarios.length}>
       {security.scenarios.map((s) => (
         <article class="scenario-card" aria-labelledby={`h-scn-${s.id}`}>
-          <h4 id={`h-scn-${s.id}`}>{s.title} <Cite ids={s.sources.join(' ')} /></h4>
+          <h4 id={`h-scn-${s.id}`}><RiskText text={s.title} /> <Cite ids={s.sources.join(' ')} /></h4>
           <dl class="facts-list facts-list--stack">
             {s.preconditions.length > 0 && (
               <div>
@@ -116,7 +116,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
         <li class="dated-list__item">
           <time class="dated-list__date" datetime={r.date}>{r.date}</time>
           <div class="dated-list__body">
-            <p class="dated-list__title">{r.title}</p>
+            <p class="dated-list__title"><RiskText text={r.title} /></p>
             <p>
               <RiskText text={r.finding} />
               {link && <> (<a href={link.href} rel={link.external ? 'noopener noreferrer external' : undefined}>{link.label}</a>)</>} <Cite ids={r.sources.join(' ')} />
