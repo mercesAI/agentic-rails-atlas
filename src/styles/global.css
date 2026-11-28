@@ -33,8 +33,10 @@ body {
   font-feature-settings: 'ss01' on;
   display: flex;
   flex-direction: column;
-  /* Full-bleed decorations (hero sky, footer motif) may reach the viewport edges; they never scroll the page sideways. */
-  overflow-x: clip;
+  /* The body is the inline-size container of full-bleed decorations (the home sky, the page header plate):
+     100cqw is the page width without the scrollbar, so a decoration as wide as the page never scrolls it
+     sideways. Nothing clips the page itself, so real sideways overflow stays visible to the tests. */
+  container-type: inline-size;
 }
 
 h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); color: var(--fg); text-wrap: balance; }
