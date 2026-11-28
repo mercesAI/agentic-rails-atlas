@@ -772,11 +772,40 @@ a.cc-stack-block:active { translate: 0 0; scale: 0.98; transition-duration: 60ms
 }
 
 /* ================================================================ print */
+/* Paper does not scroll: every frame opens. The compare matrix prints as one record per dimension, its cells two to a
+   row and each labeled with its protocol; the other wide tables (radar scores, controls map, control points) take the
+   page width with every column, in smaller type, their cells wrapping (prose words hyphenate, identifiers keep their
+   own break points, citation markers may wrap between their numbers). Sticky cells print in place. */
 @media print {
   .cc-skip, .cc-jump, .cc-toolbar, .cc-mx__status, .cc-diff__controls { display: none !important; }
   .cc-mx::after { display: none; }
-  .cc-mx__frame { overflow: visible; max-height: none; }
-  .cc-mx__table { width: 100%; }
+  .cc-frame, .cc-radar-table { overflow: visible !important; max-height: none !important; box-shadow: none; }
+  .cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table {
+    width: 100% !important; min-width: 0 !important; table-layout: fixed; font-size: 8pt; line-height: 1.35;
+  }
+  :is(.cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table) :is(th, td) {
+    position: static !important; padding: 0.3rem 0.35rem; box-shadow: none !important; overflow-wrap: normal; hyphens: auto;
+  }
+  :is(.cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table) :is(code, .cc-mono, .cc-support, time) { hyphens: manual; }
+  :is(.cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table)
+    :is(.cc-cell__value, .cc-points__what, .cc-points__how, .cc-ctrl__head, .cc-plabel, .cc-support, th) { font-size: inherit; }
+  :is(.cc-mx__table, .cc-radar-table .cc-table, .cc-ctrl, .cc-points__table) .cite { white-space: normal; }
+  .cc-ctrl__corner, .cc-points__corner, .cc-points__table tbody th[scope='row'] { width: 6rem; }
+  .cc-radar-table tbody th[scope='row'] { width: 6rem; }
+  .cc-group__label { position: static; }
+  .cc-mono { min-width: 0; height: auto; padding: 0.1rem 0.25rem; }
+  /* The matrix: a record per dimension, its name, then the protocols' cells two to a row (data-name labels each). */
+  .cc-mx__table, .cc-mx__table > tbody { display: block; font-size: 9pt; }
+  .cc-mx__table > thead { display: none; }
+  .cc-mx__table tr.cc-group, .cc-mx__table tr.cc-group > th { display: block; }
+  .cc-mx__table tr[data-dim] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); break-inside: avoid; }
+  .cc-mx__table tr[data-dim] > th { grid-column: 1 / -1; padding-top: 0.6rem; font-size: 10pt; border-bottom-color: #999; }
+  .cc-mx__table tr[data-dim] > td { display: block; border-left: 0; }
+  .cc-mx__table tr[data-dim] > td:nth-of-type(even) { border-left: 1px solid var(--border); }
+  .cc-mx__table td[data-name]::before { content: attr(data-name); display: block; margin-bottom: 0.15rem; font-weight: 650; color: #000; }
+  /* Controls map: the mark over the word, so "External" fits an eighth of the page. */
+  .cc-ctrl .cc-support { flex-wrap: wrap; gap: 0.2rem; white-space: normal; }
+  .cc-ctrl-btn { min-height: 0; padding: 0.1rem 0; }
   .cc-radar__panel { visibility: visible; grid-area: auto; }
   .cc-ctrl-panel, .cc-ctrl-levels, .cc-points__stages, .cc-lib-tools, .cc-lib-status, .cc-busy, .cc-expand { display: none !important; }
   .cc-diff-table .cc-cell__detail { display: block !important; }
