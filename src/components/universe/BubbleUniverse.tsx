@@ -743,14 +743,15 @@ function SatelliteCard({ uid, item }: { uid: string; item: UniverseOrbit }) {
         <p className="ucard__intro ucard__intro--full"><Unbroken text={item.oneLiner} /></p>
       </div>
       {item.external ? (
-        <a className="more-link ucard__open" href={item.href} rel="noopener noreferrer external">
+        <a className="more-link ucard__open ucard__open--ext" href={item.href} rel="noopener noreferrer external">
           Open the source
           <ExternalGlyph />
-          <span className="sr-only"> (external link)</span>
+          <span className="sr-only"> of {item.name} (external link)</span>
         </a>
       ) : (
         <a className="more-link ucard__open" href={item.href}>
-          Open the note on {item.name}
+          Open its page
+          <span className="sr-only"> on {item.name}</span>
         </a>
       )}
     </div>
