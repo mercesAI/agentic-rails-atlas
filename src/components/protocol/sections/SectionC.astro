@@ -3,6 +3,9 @@
  * Section C: an index of the section's diagrams, the main flow (FlowPlayer plus generated Mermaid), the state machine
  * (explorer plus Mermaid), then meta.diagrams grouped by what they show (lib/diagram-groups.ts). Every figure carries
  * a coordinate (C1, C2, ...) in page order, the same in the index and on the figure.
+ * The alternative and failure flows fold under their group heading (the longest groups, read on demand): the index
+ * keeps listing every figure, and its links, a link to a figure (#diagram-...), find in page and print open the fold
+ * (lib/folds.ts and the print rules of protocol-reading.css).
  */
 import Section from '../Section.astro';
 import DatedText from '../../ui/DatedText.astro';
@@ -13,7 +16,7 @@ import FlowPlayer from '../../islands/FlowPlayer';
 import { flowPlayerProps } from '../../../lib/flows/player-props';
 import StateMachineExplorer from '../../islands/StateMachineExplorer';
 import { describeFlow, describeFlowSteps, describeStateMachine, describeStateTransitions } from '../../../lib/flows/describe';
-import { groupDiagrams } from '../lib/diagram-groups';
+import { groupDiagrams, type DiagramGroupId } from '../lib/diagram-groups';
 import type { ProtocolPageContext, ResolvedDiagram } from '../lib/load';
 
 export interface Props {
@@ -46,6 +49,13 @@ const indexGroups = groups.map((g) => ({ ...g, entries: g.items.map((d) => entry
 const coordOf = new Map([...lead, ...indexGroups.flatMap((g) => g.entries)].map((e) => [e.id, e.coord]));
 const total = n;
 const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
+/** Groups that fold under their heading. */
+const FOLDED: ReadonlySet<DiagramGroupId> = new Set(['alternative', 'failure']);
+/** "C8 to C10" (or "C8"): the coordinates a folded group holds, as the index lists them. */
+const coordSpan = (ids: string[]): string => {
+  const coords = ids.map((id) => coordOf.get(id)).filter((c): c is string => Boolean(c));
+  return coords.length > 1 ? `${coords[0]} to ${coords[coords.length - 1]}` : (coords[0] ?? '');
+};
 ---
 <Section id="c-diagrams">
   {total > 1 && (
@@ -130,13 +140,29 @@ const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
     <InProgress file={`src/content/states/${meta.stateMachine}.json`} />
   )}
   {extra.length > 0 && <h3 id="c-diagrams-more">More diagrams</h3>}
-  {groups.map((g) => (
-    <>
-      <h4 id={`c-diagrams-${g.id}`} class="diagram-group__h">
-        {g.title} <span class="diagram-group__n">{g.items.length}<span class="sr-only"> {g.items.length === 1 ? 'diagram' : 'diagrams'}</span></span>
-      </h4>
-      {g.items.map((d) => <ResolvedDiagramView d={d} sources={ctx.sources} sourceIndex={sourceIndex} level={5} coord={coordOf.get(d.id)} />)}
-    </>
-  ))}
+  {groups.map((g) => {
+    const figures = g.items.map((d) => <ResolvedDiagramView d={d} sources={ctx.sources} sourceIndex={sourceIndex} level={5} coord={coordOf.get(d.id)} />);
+    const what = g.items.length === 1 ? 'the diagram' : `the ${g.items.length} diagrams`;
+    const span = coordSpan(g.items.map((d) => d.id));
+    return (
+      <>
+        <h4 id={`c-diagrams-${g.id}`} class="diagram-group__h">
+          {g.title} <span class="diagram-group__n">{g.items.length}<span class="sr-only"> {g.items.length === 1 ? 'diagram' : 'diagrams'}</span></span>
+        </h4>
+        {FOLDED.has(g.id) ? (
+          <details class="disclosure diagram-group__more" data-group={g.id} data-print-open>
+            <summary>
+              <span class="diagram-group__when-closed">Show {what}</span>
+              <span class="diagram-group__when-open">Hide {what}</span>
+              {span && <span class="diagram-group__span">{span}</span>}
+            </summary>
+            {figures}
+          </details>
+        ) : (
+          figures
+        )}
+      </>
+    );
+  })}
   {rest.map((d) => <ResolvedDiagramView d={d} sources={ctx.sources} sourceIndex={sourceIndex} />)}
 </Section>

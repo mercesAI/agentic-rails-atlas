@@ -319,6 +319,26 @@ test.describe('fragments on /p/x402/', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/p\/x402\/#h-security$/);
   });
 
+  test('the alternative and failure flows of section C are folded; a link to one of their figures and print open the fold', async ({ page }) => {
+    await page.goto('/p/x402/');
+    const folds = page.locator('#c-diagrams details.diagram-group__more');
+    await expect(folds).toHaveCount(2);
+    for (const fold of await folds.all()) await expect(fold).not.toHaveAttribute('open', '');
+    // The index above still lists every figure, the folded ones included.
+    const id = (await folds.last().locator('figure[data-diagram]').first().getAttribute('id')) ?? '';
+    expect(id).toMatch(/^diagram-x402-/);
+    await expect(page.locator(`#c-diagrams .diagram-index__link[href="#${id}"]`)).toHaveCount(1);
+    // Printing opens every fold.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    for (const fold of await folds.all()) await expect(fold).toHaveAttribute('open', '');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    // A link to a folded figure opens its fold and lands on it.
+    await page.goto('about:blank');
+    await page.goto(`/p/x402/#${id}`);
+    await expect(folds.last()).toHaveAttribute('open', '');
+    await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
+  });
+
   test('a malformed fragment breaks nothing on the page', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
