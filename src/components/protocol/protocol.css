@@ -11,8 +11,9 @@
   full width instead: from 1280 px that is the reading column plus the right rail's column. Opt a block in
   with the data-wide attribute (on the block, or on a wrapper that should widen as one piece). These generic
   containers are wide already: diagram figures (.diagram-figure), tables (.table-wrap), the flow player (.fp),
-  the state explorer (.sm) and the playground frame (.pg). A wrapper on the way down to a wide block widens with
-  it, and its other children keep the measure. A block that sets its own max-width should cap it with
+  the state explorer (.sm) and the playground frame (.pg); lib/wide-blocks.ts holds the same list. A wrapper on
+  the way down to a wide block widens with it (the build marks it data-wide-path), and its other children keep
+  the measure. A block that sets its own max-width should cap it with
   var(--proto-cap), so it never reaches into the rail's column. The rail never covers a wide block: lib/reader.ts
   sets data-yield on it while a wide block passes beside it (its list of wide selectors matches this one), and
   waits only while the reader is using the rail itself.
@@ -85,16 +86,13 @@
 }
 
 /* Wide blocks and the reading measure (see the note at the top). */
-/* A wrapper on the way down to a wide block widens with it (its own max-width gives way). */
-.psec :has(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg)):not(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg), :is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg) *) {
-  max-width: none;
-}
+/* A wrapper on the way down to a wide block widens with it (its own max-width gives way). The build marks each such
+   wrapper with data-wide-path (lib/build/wide-paths.ts; the page script marks wrappers of blocks that islands render
+   later), so no rule here needs :has(): one that looks down the tree from every element makes each change deep in a
+   section (a drawing that loads, an island that renders) re-check the whole section, and scrolling stalls. */
+.proto .psec [data-wide-path] { max-width: none; }
 /* Everything else keeps the measure. :where() gives this rule no specificity, so a block's own max-width wins. */
-:where(
-  .psec,
-  .psec > astro-island,
-  .psec :has(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg)):not(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg), :is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg) *)
-) > :where(:not([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg, :has(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg)))) {
+:where(.psec, .psec > astro-island, .psec [data-wide-path]) > :where(:not([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg):not([data-wide-path])) {
   max-width: var(--proto-measure);
 }
 /* Bars between the sections (the reading bar) keep the reading column. */

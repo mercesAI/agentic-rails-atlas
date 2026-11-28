@@ -30,6 +30,7 @@ import { getJSON, setJSON } from '../../../lib/storage';
 import { scrollOffsetFor } from '../../../lib/shortcuts';
 import { parseNumberRuns } from '../../../lib/cite-format';
 import { NOTES_EVENT, NOTES_KEY, appendFlag, flagTemplate, normalizeStore, readKey as readKeyFor } from './notes';
+import { WIDE_BLOCKS, WIDE_PATH_ATTR } from './wide-blocks';
 
 /** How long a section end must stay on screen before the section counts as read. */
 const DWELL_MS = 1500;
@@ -40,10 +41,10 @@ export const COPIED_MS = 1600;
 /** Sources of the section in view shown before "Show all n". */
 const RAIL_SHOWN = 6;
 /**
- * Blocks that may span the right rail's column. Keep in step with the list in protocol.css (see the
- * note at its top): the data-wide hook and the generic containers.
+ * Blocks that may span the right rail's column (lib/wide-blocks.ts, the same list as protocol.css): the
+ * data-wide hook and the generic containers.
  */
-export const WIDE_BLOCKS = '[data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg';
+export { WIDE_BLOCKS };
 /** The rail steps aside this far ahead of a wide block (px above and below its own box). */
 const YIELD_AHEAD = { above: 48, below: 160 };
 /** The rail comes back once the space beside it has been clear this long. */
@@ -271,9 +272,24 @@ export function initProtocolReader(): () => void {
   };
 
   // ---------------------------------------------------------------- the rail steps aside for wide blocks
+  /**
+   * Marks every wrapper between a section and an outermost wide block with data-wide-path, so protocol.css widens it
+   * with the block. The build has marked the wrappers in the HTML already; this covers blocks that islands render
+   * later (and the development server, which serves pages unmarked). Only missing marks are written.
+   */
+  const markWidePaths = () => {
+    for (const el of sectionsEl?.querySelectorAll<HTMLElement>(WIDE_BLOCKS) ?? []) {
+      if (el.parentElement?.closest(WIDE_BLOCKS)) continue;
+      for (let p = el.parentElement; p && p !== sectionsEl && !p.hasAttribute('data-section'); p = p.parentElement) {
+        if (!p.hasAttribute(WIDE_PATH_ATTR)) p.setAttribute(WIDE_PATH_ATTR, '');
+      }
+    }
+  };
+  markWidePaths();
   /** Wide blocks per section: the outermost wide blocks, and the widened wrappers that draw a box. */
   let wideBySection: Map<HTMLElement, HTMLElement[]> | null = null;
   const collectWide = () => {
+    markWidePaths();
     const map = new Map<HTMLElement, HTMLElement[]>();
     const add = (el: HTMLElement) => {
       const s = el.closest<HTMLElement>('[data-section]');
@@ -282,12 +298,8 @@ export function initProtocolReader(): () => void {
     for (const el of sectionsEl?.querySelectorAll<HTMLElement>(WIDE_BLOCKS) ?? []) {
       if (!el.parentElement?.closest(WIDE_BLOCKS)) add(el);
     }
-    try {
-      for (const el of sectionsEl?.querySelectorAll<HTMLElement>(`[data-section] :has(:is(${WIDE_BLOCKS}))`) ?? []) {
-        if (!el.matches(WIDE_BLOCKS) && !el.closest(`:is(${WIDE_BLOCKS}) *`) && drawsBox(el)) add(el);
-      }
-    } catch {
-      // No :has() support: the wrappers keep the reading measure too, so only the blocks matter.
+    for (const el of sectionsEl?.querySelectorAll<HTMLElement>(`[${WIDE_PATH_ATTR}]`) ?? []) {
+      if (drawsBox(el)) add(el);
     }
     wideBySection = map;
   };
@@ -437,12 +449,13 @@ export function initProtocolReader(): () => void {
       if (a === sub) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     }
-    // Reading position: the line under the site header (wide screens) and the one in the section bar.
+    // Reading position: the line under the site header (wide screens) and the one in the section bar. Written after
+    // the rail check has read its boxes, so the style change does not force a layout in the middle of the frame.
     const max = html.scrollHeight - vh;
     const progress = `scaleX(${max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0})`;
+    checkRail(onScreen);
     if (bar.fill) bar.fill.style.transform = progress;
     if (readLine) readLine.style.transform = progress;
-    checkRail(onScreen);
     // A pause re-runs the check, so a section that stays in view gets its read mark.
     window.clearTimeout(dwellTimer);
     if (seen.size) dwellTimer = window.setTimeout(schedule, DWELL_MS + 100);
