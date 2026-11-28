@@ -3,14 +3,11 @@
  * section heading opens the log that heading names (data-opens), "Expand all" opens every log, and printing shows
  * every log open, then closes again the ones the reader had closed.
  */
+import { fragmentId } from '../../../lib/url-fragment';
+
 function openFor(hash: string): void {
-  let id: string;
-  try {
-    id = decodeURIComponent(hash.replace(/^#/, ''));
-  } catch {
-    // A malformed fragment (#50%) names no element; the page keeps working.
-    return;
-  }
+  // A malformed fragment (#50%) comes back as typed (lib/url-fragment.ts), names no element, and the page keeps working.
+  const id = fragmentId(hash);
   if (!id) return;
   const target = document.getElementById(id);
   if (!target) return;

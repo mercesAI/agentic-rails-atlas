@@ -3,6 +3,7 @@ import { ConfBadge } from '../ui/ConfBadge';
 import { toggleInSet } from '../../lib/set-toggle';
 import { nextRadioValue } from '../../lib/client/roving-radio';
 import { citeLabel } from '../../lib/cite-format';
+import { fragmentId } from '../../lib/url-fragment';
 import {
   CONFIDENCES,
   CONFIDENCE_LABELS,
@@ -226,12 +227,8 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
   useEffect(() => {
     const m = /^#lane-(.+)$/.exec(window.location.hash);
     if (!m) return;
-    let id: string;
-    try {
-      id = decodeURIComponent(m[1] ?? '');
-    } catch {
-      return; // A malformed fragment names no lane.
-    }
+    // A malformed fragment comes back as typed (lib/url-fragment.ts) and names no lane.
+    const id = fragmentId(m[1] ?? '');
     if (!lanes.some((l) => l.id === id)) return;
     setLaneSel(new Set([id]));
     setFrom(null);
