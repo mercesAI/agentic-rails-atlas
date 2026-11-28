@@ -5,11 +5,29 @@
   The page is tinted by its family: masthead, section coordinates, progress, markers.
   Related stylesheets in this folder: protocol-reading.css (reading modes), diagrams.css, protocol-lists.css,
   protocol-risk.css, protocol-build.css; quiz.css lives with the islands and kit.css with the playground kit.
+
+  Wide blocks. A section spans the whole content width; running text and ordinary blocks keep the reading
+  measure (--proto-measure: about 72ch of body text, and never the right rail's column). A wide block takes the
+  full width instead: from 1280 px that is the reading column plus the right rail's column. Opt a block in
+  with the data-wide attribute (on the block, or on a wrapper that should widen as one piece). These generic
+  containers are wide already: diagram figures (.diagram-figure), tables (.table-wrap), the flow player (.fp),
+  the state explorer (.sm) and the playground frame (.pg). A wrapper on the way down to a wide block widens with
+  it, and its other children keep the measure. A block that sets its own max-width should cap it with
+  var(--proto-cap), so it never reaches into the rail's column. The rail never covers a wide block: lib/reader.ts
+  sets data-yield on it while a wide block passes beside it (its list of wide selectors matches this one).
 */
 
 /* ---------------------------------------------------------------- layout */
 .site-main--protocol { padding-top: clamp(0.75rem, 1.6vw, 1.5rem); }
-.proto { --proto-top: calc(var(--header-h, 4rem) + 1rem); }
+.proto {
+  --proto-top: calc(var(--header-h, 4rem) + 1rem);
+  /* Room the right rail takes beside the reading measure (only from 1280 px). */
+  --proto-rail-room: 0px;
+  /* Resolved on the element that uses them: the column a block may fill, and the reading measure (46rem is
+     about 72ch of the 17 px body text). */
+  --proto-cap: calc(100% - var(--proto-rail-room));
+  --proto-measure: min(46rem, var(--proto-cap));
+}
 .proto__grid {
   display: grid;
   gap: var(--space-8);
@@ -28,15 +46,64 @@
   }
 }
 @media (min-width: 1280px) {
+  .proto { --proto-rail-room: calc(var(--space-9) + var(--rail-right)); }
+  /* The main column spans the rail's column too; the rail sits over its right part and steps aside for wide blocks. */
   .proto__grid { grid-template-columns: var(--rail-left) minmax(0, 1fr) var(--rail-right); }
-  .proto__right { display: block; }
+  .proto__main { grid-column: 2 / -1; grid-row: 1; }
+  .proto__right { display: block; grid-column: 3; grid-row: 1; pointer-events: none; }
   .proto__right-inner {
     position: sticky; top: var(--proto-top); max-height: calc(100dvh - var(--proto-top) - 1rem);
     display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-4);
+    pointer-events: auto;
+    transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear 0s;
   }
   /* The rail only scrolls while the full source list is open, so the wheel is never trapped in it. */
   .proto__right-inner:has(details[open]) { overflow-y: auto; scrollbar-width: thin; }
+  /* Stepping aside: a short fade while a wide block approaches, at once when one is already beside the rail. */
+  .proto__right[data-yield] .proto__right-inner {
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
+  }
+  .proto__right[data-yield='now'] .proto__right-inner { transition: none; }
+  /* Without scripting the rail cannot follow the reader: only its link to the page's source list stays. */
+  :root:not(.js) .rail-now { display: none; }
 }
+@media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
+  .proto__right-inner { transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear 0s, translate var(--dur-base) var(--ease-enter); }
+  .proto__right[data-yield] .proto__right-inner { translate: var(--space-3) 0; transition: opacity var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast), translate var(--dur-fast) var(--ease-out); }
+  .proto__right[data-yield='now'] .proto__right-inner { transition: none; }
+}
+
+/* Wide blocks and the reading measure (see the note at the top). */
+/* A wrapper on the way down to a wide block widens with it (its own max-width gives way). */
+.psec :has(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg)):not(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg), :is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg) *) {
+  max-width: none;
+}
+/* Everything else keeps the measure. :where() gives this rule no specificity, so a block's own max-width wins. */
+:where(
+  .psec,
+  .psec > astro-island,
+  .psec :has(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg)):not(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg), :is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg) *)
+) > :where(:not([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg, :has(:is([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg)))) {
+  max-width: var(--proto-measure);
+}
+/* Bars between the sections (the reading bar) keep the reading column. */
+:where(.proto__sections > :not(.psec)) { max-width: var(--proto-cap); }
+/* Reading line: how far down the page the reader is, a 2 px family-colored line right under the site header
+   (from 1024 px; the section bar carries the same line below that). lib/reader.ts scales the fill. */
+.proto-readline { display: none; }
+@media (min-width: 1024px) {
+  .proto-readline {
+    display: block; position: fixed; z-index: 39; left: 0; right: 0; top: calc(var(--header-h) + 1px); height: 2px;
+    overflow: hidden; pointer-events: none;
+  }
+  .proto-readline__fill {
+    display: block; height: 100%; background: var(--family-fill);
+    transform: scaleX(0); transform-origin: left center;
+    transition: transform var(--dur-fast) linear;
+  }
+}
+
 /* Under 1024 px the section bar sticks under the site header: jumps land below both. */
 @media (max-width: 1023.98px) {
   :root:has(.proto-bar) { scroll-padding-top: calc(var(--header-h) + 4.25rem); }
@@ -277,9 +344,23 @@
 .sec-sources__more > summary { font-size: var(--text-sm); min-height: 1.75rem; }
 .sec-sources__more .sec-sources__list { margin-top: var(--space-2); }
 .sec-sources__empty { font-size: var(--text-sm); color: var(--fg-muted); }
+.sec-sources__all { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.sec-sources__all a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+:root:not(.js) .sec-sources__all { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Copy buttons ([data-copy-target], run by lib/reader.ts): for a moment after a copy, "Copied" stands over the
+   label at the same size, so nothing moves; the live region announces it. */
+.proto [data-copy-target] { position: relative; }
+.proto [data-copy-target][data-copied] { --btn-fg: transparent; color: transparent; }
+.proto [data-copy-target][data-copied]::after {
+  content: 'Copied'; content: 'Copied' / '';
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-weight: 600; white-space: nowrap; color: var(--confidence-verified);
+}
 
 /* ---------------------------------------------------------------- sections */
-.psec { overflow-wrap: break-word; max-width: 80ch; min-width: 0; }
+/* Sections span the content width; their children keep the measure unless they are wide (see the top). */
+.psec { overflow-wrap: break-word; min-width: 0; }
 .psec > * + * { margin-top: 1rem; }
 .psec__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .psec__h { flex: 1 1 20rem; font-size: var(--text-2xl); letter-spacing: var(--tracking-tight); line-height: 1.15; }
@@ -318,7 +399,7 @@
 }
 .in-progress code { overflow-wrap: anywhere; }
 .in-progress__mark { flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px dashed var(--fg-subtle); }
-.tldr { font-family: var(--font-heading); font-size: clamp(1.25rem, 1rem + 0.6vw, 1.5rem); font-weight: 500; line-height: 1.45; letter-spacing: -0.01em; color: var(--fg); max-width: 34em; }
+.tldr { font-family: var(--font-heading); font-size: clamp(1.25rem, 1rem + 0.6vw, 1.5rem); font-weight: 500; line-height: 1.45; letter-spacing: -0.01em; color: var(--fg); max-width: min(34em, var(--proto-cap)); }
 .changed-list { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .key-facts th { width: 32%; }
 .legal-note { padding: 0.6rem 0.9rem; border-left: 3px solid var(--fresh-amber); background: var(--bg-elevated); }
@@ -326,7 +407,7 @@
 .metric-caveat { display: block; margin-top: 0.25rem; font-size: 0.92em; color: var(--fg-muted); }
 
 /* Footer of the page */
-.proto__footer { margin-top: var(--space-11); padding-top: var(--space-7); border-top: 1px solid var(--border); max-width: 80ch; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.proto__footer { margin-top: var(--space-11); padding-top: var(--space-7); border-top: 1px solid var(--border); max-width: min(80ch, var(--proto-cap)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .source-list h2 { font-size: var(--text-xl); }
 .source-list__items { margin-top: 0.9rem; padding-left: 2.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; font-size: 0.875rem; list-style: decimal; }
 .source-list__items li::marker { font-family: var(--font-mono); color: var(--fg-subtle); }

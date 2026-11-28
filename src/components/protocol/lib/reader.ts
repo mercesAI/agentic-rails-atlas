@@ -2,28 +2,107 @@
  * Client script for protocol pages (loaded by layouts/Protocol.astro).
  * - Section in view: aria-current on the contents links (rail and sheet), the sliding marker, the
  *   section bar under 1024 px, and the right rail (subsections and sources of that section).
+ * - Right rail: the source list of the section in view is built here (only that one list is in the
+ *   DOM) from the section's source numbers (data-sources on the rail) and the page's citation payload.
+ *   From 1280 px wide blocks may span the rail's column; the rail steps aside (data-yield) while one
+ *   passes beside it, so it never covers one.
+ * - Reading line: a thin family-colored line under the site header shows how far down the page the
+ *   reader is (wide screens; the section bar carries the same line under 1024 px).
  * - Read progress: a section counts as read once its end has stayed on screen for a moment while
  *   the reader is not jumping; stored as an array of section ids in atlas:read:<slug>; fires `atlas:read`.
  * - Jumps: a far in-page jump is instant (a smooth scroll across a long page is a blur and lets
  *   islands above the target grow during it); after a jump or a deep link the target is kept in
  *   place while content above it settles, until the reader scrolls.
  * - "Flag an issue": appends a prefilled note to atlas:notes and fires `atlas:notes`.
- * - BibTeX copy buttons ([data-copy-target]).
+ * - Copy buttons ([data-copy-target]), with a copied state. The contract, for any button on the page:
+ *     <button type="button" data-copy-target="ID" data-copy-what="BibTeX">Copy BibTeX</button>
+ *   copies the text of the element with id ID. On success the button carries data-copied for
+ *   COPIED_MS (protocol.css then shows "Copied" over its label, at the same size) and #proto-live
+ *   announces "BibTeX copied." politely. data-copy-what is optional: without it the announcement
+ *   names the visible label after "Copy" ("Copy BibTeX"), or says "Copied to the clipboard."
+ *   When the clipboard is blocked, an enclosing <details> opens so the text can be selected, and
+ *   the announcement says so.
  * - STE mode opens the side-by-side comparison in section D and disables the links to the hidden section B.
  * Safe to call on every astro:page-load; returns a cleanup function.
  */
 import { getJSON, setJSON } from '../../../lib/storage';
 import { scrollOffsetFor } from '../../../lib/shortcuts';
+import { parseNumberRuns } from '../../../lib/cite-format';
 import { NOTES_EVENT, NOTES_KEY, appendFlag, flagTemplate, normalizeStore, readKey as readKeyFor } from './notes';
 
 /** How long a section end must stay on screen before the section counts as read. */
 const DWELL_MS = 1500;
 /** Keep a jump target in place for this long while content above it settles. */
 const SETTLE_MS = 2500;
+/** How long a copy button shows its copied state. */
+export const COPIED_MS = 1600;
+/** Sources of the section in view shown before "Show all n". */
+const RAIL_SHOWN = 6;
+/**
+ * Blocks that may span the right rail's column. Keep in step with the list in protocol.css (see the
+ * note at its top): the data-wide hook and the generic containers.
+ */
+export const WIDE_BLOCKS = '[data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg';
+/** The rail steps aside this far ahead of a wide block (px above and below its own box). */
+const YIELD_AHEAD = { above: 48, below: 160 };
+/** The rail comes back once the space beside it has been clear this long. */
+const YIELD_RETURN_MS = 180;
 
+/** A numbered source of the page, as the citation payload lists it. */
+export interface PageSource {
+  n: number;
+  title: string;
+}
+
+/**
+ * The page's numbered sources from its citation payload (script#atlas-citations). This is the one place the
+ * rail reads the payload: if the payload moves to a fetched file, only this function changes.
+ */
+export async function loadPageSources(doc: Document = document): Promise<Map<number, PageSource>> {
+  const out = new Map<number, PageSource>();
+  try {
+    const raw = doc.getElementById('atlas-citations')?.textContent;
+    const payload = raw ? (JSON.parse(raw) as { sources?: unknown }) : {};
+    if (Array.isArray(payload.sources)) {
+      for (const s of payload.sources as Partial<PageSource>[]) {
+        if (typeof s?.n === 'number' && typeof s.title === 'string') out.set(s.n, { n: s.n, title: s.title });
+      }
+    }
+  } catch {
+    // An unreadable payload leaves the titles out; the rail still lists the numbers.
+  }
+  return out;
+}
+
+let announceTimer = 0;
 function announce(text: string): void {
   const live = document.getElementById('proto-live');
-  if (live) live.textContent = text;
+  if (!live) return;
+  // Clear first, so the same message twice in a row is announced again.
+  live.textContent = '';
+  window.clearTimeout(announceTimer);
+  announceTimer = window.setTimeout(() => {
+    live.textContent = text;
+  }, 60);
+}
+
+/** True when `el` sits in the hidden part of a closed <details> (anywhere but its summary). */
+function inClosedDetails(el: Element): boolean {
+  for (let d = el.parentElement?.closest('details'); d; d = d.parentElement?.closest('details')) {
+    if (!(d as HTMLDetailsElement).open && !el.closest('summary')?.parentElement?.isSameNode(d)) return true;
+  }
+  return false;
+}
+
+/** True for an element that draws a box of its own (a fill, a border or a shadow). */
+function drawsBox(el: HTMLElement): boolean {
+  const cs = getComputedStyle(el);
+  if (cs.display === 'contents' || cs.display === 'none') return false;
+  const fill = cs.backgroundColor !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(cs.backgroundColor);
+  const border = ['Top', 'Right', 'Bottom', 'Left'].some(
+    (side) => parseFloat(cs.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0 && cs.getPropertyValue(`border-${side.toLowerCase()}-style`) !== 'none',
+  );
+  return fill || border || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none';
 }
 
 function headingText(h: HTMLElement): string {
@@ -51,9 +130,6 @@ export function initProtocolReader(): () => void {
   const railLinks = new Map(
     Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')).map((a) => [a.dataset.tocLink ?? '', a]),
   );
-  const sourceLists = new Map(
-    Array.from(root.querySelectorAll<HTMLElement>('[data-section-sources]')).map((el) => [el.dataset.sectionSources ?? '', el]),
-  );
   const toc = root.querySelector<HTMLElement>('[data-toc]');
   const groups = toc?.querySelector<HTMLElement>('[data-toc-groups]') ?? null;
   const marker = toc?.querySelector<HTMLElement>('[data-toc-marker]') ?? null;
@@ -66,10 +142,26 @@ export function initProtocolReader(): () => void {
     fill: root.querySelector<HTMLElement>('[data-bar-fill]'),
   };
   const rail = {
+    aside: root.querySelector<HTMLElement>('.proto__right'),
+    inner: root.querySelector<HTMLElement>('.proto__right-inner'),
     name: root.querySelector<HTMLElement>('[data-rail-name]'),
     list: root.querySelector<HTMLOListElement>('[data-rail-headings]'),
     empty: root.querySelector<HTMLElement>('[data-rail-empty]'),
   };
+  const readLine = root.querySelector<HTMLElement>('[data-readline-fill]');
+  const railSources = root.querySelector<HTMLElement>('[data-section-sources-root]');
+  const railSourcesBody = railSources?.querySelector<HTMLElement>('[data-sec-sources-body]') ?? null;
+  const parseAttr = (value: string | undefined): Record<string, string> => {
+    try {
+      const v = JSON.parse(value ?? '{}') as unknown;
+      return v && typeof v === 'object' ? (v as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  };
+  const sectionNumbers = parseAttr(railSources?.dataset.sources);
+  const emptyNotes = parseAttr(railSources?.dataset.notes);
+  let pageSources: Promise<Map<number, PageSource>> | null = null;
   const sheet = root.querySelector<HTMLDialogElement>('#toc-sheet');
   const sheetOpen = root.querySelector<HTMLButtonElement>('[data-sheet-open]');
   const cleanups: (() => void)[] = [];
@@ -122,6 +214,135 @@ export function initProtocolReader(): () => void {
     if (rail.empty) rail.empty.hidden = railHeadings.length > 0;
   };
 
+  // The sources of the section in view, built from its numbers and the page's citation payload.
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] => {
+    const el = document.createElement(tag);
+    el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+  const sourceItems = (ns: number[], titles: Map<number, PageSource>, start: number): HTMLOListElement => {
+    const ol = make('ol', 'sec-sources__list');
+    if (start > 1) ol.start = start;
+    for (const n of ns) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `#src-${n}`;
+      a.append(make('span', 'sec-sources__n', String(n)), ' ', make('span', 'sec-sources__t', titles.get(n)?.title ?? `Source ${n}`));
+      li.append(a);
+      ol.append(li);
+    }
+    return ol;
+  };
+  let sourcesFor = '';
+  const buildSources = async (section: HTMLElement) => {
+    if (!railSourcesBody || sourcesFor === section.id) return;
+    const id = section.id;
+    sourcesFor = id;
+    const ns = parseNumberRuns(sectionNumbers[id] ?? '');
+    const titles = ns.length ? await (pageSources ??= loadPageSources()) : new Map<number, PageSource>();
+    if (sourcesFor !== id) return; // the reader moved on to another section meanwhile
+    const h = section.querySelector<HTMLElement>('.psec__h');
+    const name = make('p', 'sec-sources__name');
+    name.append(make('span', 'sec-sources__letter', id.charAt(0).toUpperCase()), ` ${h ? headingText(h).replace(/^[A-Z]\.\s*/, '') : ''} `);
+    const count = make('span', 'sec-sources__count', String(ns.length));
+    count.setAttribute('aria-label', `${ns.length} ${ns.length === 1 ? 'source' : 'sources'}`);
+    name.append(count);
+    const parts: Node[] = [name];
+    if (!ns.length) parts.push(make('p', 'sec-sources__empty', emptyNotes[id] ?? 'No sources cited in this section.'));
+    else {
+      parts.push(sourceItems(ns.slice(0, RAIL_SHOWN), titles, 1));
+      if (ns.length > RAIL_SHOWN) {
+        // The rest is built when the disclosure first opens, so a closed rail stays a few nodes.
+        const more = make('details', 'disclosure sec-sources__more');
+        const summary = make('summary', '', `Show all ${ns.length}`);
+        const fill = () => {
+          if (more.childElementCount === 1) more.append(sourceItems(ns.slice(RAIL_SHOWN), titles, RAIL_SHOWN + 1));
+        };
+        // A click on the summary runs before the disclosure opens, so the list is there in the first frame.
+        summary.addEventListener('click', fill);
+        more.addEventListener('toggle', () => more.open && fill());
+        more.append(summary);
+        parts.push(more);
+      }
+    }
+    railSourcesBody.replaceChildren(...parts);
+  };
+
+  // ---------------------------------------------------------------- the rail steps aside for wide blocks
+  /** Wide blocks per section: the outermost wide blocks, and the widened wrappers that draw a box. */
+  let wideBySection: Map<HTMLElement, HTMLElement[]> | null = null;
+  const collectWide = () => {
+    const map = new Map<HTMLElement, HTMLElement[]>();
+    const add = (el: HTMLElement) => {
+      const s = el.closest<HTMLElement>('[data-section]');
+      if (s) map.set(s, [...(map.get(s) ?? []), el]);
+    };
+    for (const el of sectionsEl?.querySelectorAll<HTMLElement>(WIDE_BLOCKS) ?? []) {
+      if (!el.parentElement?.closest(WIDE_BLOCKS)) add(el);
+    }
+    try {
+      for (const el of sectionsEl?.querySelectorAll<HTMLElement>(`[data-section] :has(:is(${WIDE_BLOCKS}))`) ?? []) {
+        if (!el.matches(WIDE_BLOCKS) && !el.closest(`:is(${WIDE_BLOCKS}) *`) && drawsBox(el)) add(el);
+      }
+    } catch {
+      // No :has() support: the wrappers keep the reading measure too, so only the blocks matter.
+    }
+    wideBySection = map;
+  };
+  const wideObserver = typeof MutationObserver === 'undefined' || !sectionsEl ? null : new MutationObserver(() => (wideBySection = null));
+  wideObserver?.observe(sectionsEl!, { childList: true, subtree: true });
+  cleanups.push(() => wideObserver?.disconnect());
+
+  // '' shown; 'soft' fading out because a wide block is close; 'now' hidden at once because one is beside it.
+  let yieldState: '' | 'soft' | 'now' = '';
+  let clearSince = 0;
+  let returnTimer = 0;
+  const setYield = (state: '' | 'soft' | 'now') => {
+    if (!rail.aside || state === yieldState) return;
+    // Never hide the rail from under the keyboard focus; it steps aside once the focus leaves it.
+    if (state && rail.inner?.querySelector(':focus-visible')) return;
+    yieldState = state;
+    if (state) rail.aside.dataset.yield = state;
+    else delete rail.aside.dataset.yield;
+  };
+  /** Checks the space beside the rail against the wide blocks of the sections on screen. */
+  const checkRail = (onScreen: { s: HTMLElement; r: DOMRect }[]) => {
+    if (!rail.aside || !rail.inner || rail.aside.offsetParent === null) return; // no rail under 1280 px
+    if (!wideBySection) collectWide();
+    const box = rail.inner.getBoundingClientRect();
+    const reach = { top: box.top - YIELD_AHEAD.above, bottom: box.bottom + YIELD_AHEAD.below };
+    const left = rail.aside.getBoundingClientRect().left;
+    let beside = false;
+    let close = false;
+    for (const { s, r } of onScreen) {
+      if (r.bottom < reach.top || r.top > reach.bottom) continue;
+      for (const el of wideBySection?.get(s) ?? []) {
+        const b = el.getBoundingClientRect();
+        if (!b.height || b.right <= left + 1) continue; // hidden by the reading mode, or short of the rail's column
+        if (inClosedDetails(el)) continue; // a closed disclosure keeps a box for its hidden content
+        if (b.bottom > box.top && b.top < box.bottom) beside = true;
+        else if (b.bottom > reach.top && b.top < reach.bottom) close = true;
+      }
+    }
+    window.clearTimeout(returnTimer);
+    if (beside || close) {
+      clearSince = 0;
+      if (beside) setYield('now');
+      else if (!yieldState) setYield('soft');
+      return;
+    }
+    if (!yieldState) return;
+    // Clear again: come back once it has stayed clear for a moment, so a short gap does not flicker.
+    const t = performance.now();
+    if (!clearSince) clearSince = t;
+    if (t - clearSince >= YIELD_RETURN_MS) {
+      clearSince = 0;
+      setYield('');
+    } else returnTimer = window.setTimeout(() => schedule(), YIELD_RETURN_MS - (t - clearSince) + 16);
+  };
+  cleanups.push(() => window.clearTimeout(returnTimer));
+
   const moveMarker = (a: HTMLElement | undefined) => {
     if (!marker || !groups || !a) return;
     const g = groups.getBoundingClientRect();
@@ -150,13 +371,13 @@ export function initProtocolReader(): () => void {
         else a.removeAttribute('aria-current');
       }
     }
-    for (const [sid, el] of sourceLists) el.hidden = sid !== id;
     const section = sections.find((s) => s.id === id);
     if (section) {
       const h = section.querySelector<HTMLElement>('.psec__h');
       if (bar.letter) bar.letter.textContent = id.charAt(0).toUpperCase();
       if (bar.title && h) bar.title.textContent = headingText(h).replace(/^[A-Z]\.\s*/, '');
       buildRail(section);
+      void buildSources(section);
     }
     moveMarker(railLinks.get(id));
   };
@@ -179,9 +400,11 @@ export function initProtocolReader(): () => void {
     let activeTop = -Infinity;
     let first = '';
     let firstTop = Infinity;
+    const onScreen: { s: HTMLElement; r: DOMRect }[] = [];
     for (const s of sections) {
       const r = s.getBoundingClientRect();
       if (r.height === 0) continue; // hidden by the reading mode
+      if (r.bottom > -YIELD_AHEAD.above && r.top < vh + YIELD_AHEAD.below) onScreen.push({ s, r });
       if (r.top <= probe && r.top > activeTop) {
         activeTop = r.top;
         active = s.id;
@@ -205,11 +428,12 @@ export function initProtocolReader(): () => void {
       if (a === sub) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     }
-    // Reading progress line in the section bar.
-    if (bar.fill) {
-      const max = html.scrollHeight - vh;
-      bar.fill.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`;
-    }
+    // Reading position: the line under the site header (wide screens) and the one in the section bar.
+    const max = html.scrollHeight - vh;
+    const progress = `scaleX(${max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0})`;
+    if (bar.fill) bar.fill.style.transform = progress;
+    if (readLine) readLine.style.transform = progress;
+    checkRail(onScreen);
     // A pause re-runs the check, so a section that stays in view gets its read mark.
     window.clearTimeout(dwellTimer);
     if (seen.size) dwellTimer = window.setTimeout(schedule, DWELL_MS + 100);
@@ -390,19 +614,53 @@ export function initProtocolReader(): () => void {
     const copyBtn = target?.closest<HTMLElement>('[data-copy-target]');
     if (copyBtn) {
       const src = document.getElementById(copyBtn.dataset.copyTarget ?? '');
-      const text = src?.textContent ?? '';
+      // What was copied, for the announcement: data-copy-what, or the visible label after "Copy" ("Copy BibTeX").
+      const label = Array.from(copyBtn.childNodes)
+        .filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only')))
+        .map((n) => n.textContent ?? '')
+        .join('')
+        .trim();
+      const what = copyBtn.dataset.copyWhat?.trim() || (/^copy\s+\S/i.test(label) ? label.replace(/^copy\s+/i, '') : '');
       try {
-        await navigator.clipboard.writeText(text);
-        announce('BibTeX copied.');
+        if (!src) throw new Error('nothing to copy');
+        await navigator.clipboard.writeText(src.textContent ?? '');
+        markCopied(copyBtn);
+        announce(what ? `${what} copied.` : 'Copied to the clipboard.');
       } catch {
         const details = src?.closest('details');
         if (details) details.open = true;
-        announce('Copy is blocked here. The BibTeX is shown so you can select it.');
+        announce(`Copy is blocked here.${details ? ` The ${what ?? 'text'} is shown so you can select it.` : ''}`);
       }
     }
   };
   root.addEventListener('click', onClick);
   cleanups.push(() => root.removeEventListener('click', onClick));
+
+  // Copied state of a copy button: data-copied for COPIED_MS; a second copy restarts it.
+  const copiedTimers = new Map<HTMLElement, number>();
+  const markCopied = (btn: HTMLElement) => {
+    window.clearTimeout(copiedTimers.get(btn));
+    btn.setAttribute('data-copied', '');
+    copiedTimers.set(
+      btn,
+      window.setTimeout(() => {
+        btn.removeAttribute('data-copied');
+        copiedTimers.delete(btn);
+      }, COPIED_MS),
+    );
+  };
+  cleanups.push(() => {
+    for (const [btn, t] of copiedTimers) {
+      window.clearTimeout(t);
+      btn.removeAttribute('data-copied');
+    }
+    copiedTimers.clear();
+  });
+
+  // Keyboard focus leaving the rail lets it step aside if a wide block is beside it.
+  const onRailFocusOut = () => window.requestAnimationFrame(() => schedule());
+  rail.inner?.addEventListener('focusout', onRailFocusOut);
+  cleanups.push(() => rail.inner?.removeEventListener('focusout', onRailFocusOut));
 
   const steCompare = root.querySelector<HTMLDetailsElement>('[data-ste-compare]');
   const onMode = () => {

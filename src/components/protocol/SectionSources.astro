@@ -1,12 +1,14 @@
 ---
 /**
- * Right-rail list of the sources cited in the section in view. One list per
- * section is rendered at build time; the page script shows the active one.
- * The first six show; the rest open from "All n sources", so the rail never
- * traps the wheel in a long scroller.
+ * Right-rail sources of the section in view. Only that one list is in the DOM: the page script
+ * (lib/reader.ts) builds it when the section changes, from the source numbers of each section
+ * (data-sources, built here; runs collapse to "11-14") and the titles in the page's citation payload
+ * (script#atlas-citations). The first six show; the rest open from "Show all n". The link to the page's
+ * numbered source list stays, and is all that shows without scripting.
  */
-import { SECTION_IDS, SECTION_TITLES, type SectionId } from '../../lib/schemas';
+import { SECTION_IDS, type SectionId } from '../../lib/schemas';
 import { getPageContext, numberFor } from '../../lib/citations';
+import { numberRuns } from '../../lib/cite-format';
 
 export interface Props {
   page: string;
@@ -14,7 +16,6 @@ export interface Props {
 }
 const { page, sectionSources } = Astro.props;
 const ctx = getPageContext(page);
-const SHOWN = 6;
 /** Sections that cite nothing by design get a sentence that says where their references live. */
 const EMPTY_NOTES: Partial<Record<SectionId, string>> = {
   'f-resources': 'Each resource links to its own source.',
@@ -22,40 +23,18 @@ const EMPTY_NOTES: Partial<Record<SectionId, string>> = {
   'o-playground': 'The playground is a simulation; its steps follow the flows cited in section C.',
   't-notes': 'Notes are yours and cite nothing.',
 };
-const lists = SECTION_IDS.map((id) => {
-  const ids = sectionSources[id] ?? [];
-  const items = ctx
-    ? ids.map((sid) => ({ n: numberFor(sid, ctx), title: ctx.sources.get(sid)?.title ?? sid })).sort((a, b) => a.n - b.n)
-    : [];
-  return { id, items };
-});
+const numbers = Object.fromEntries(
+  SECTION_IDS.map((id) => [id, ctx ? numberRuns((sectionSources[id] ?? []).map((sid) => numberFor(sid, ctx))) : '']),
+);
 ---
-<section class="sec-sources" aria-labelledby="sec-sources-h" data-section-sources-root>
+<section
+  class="sec-sources"
+  aria-labelledby="sec-sources-h"
+  data-section-sources-root
+  data-sources={JSON.stringify(numbers)}
+  data-notes={JSON.stringify(EMPTY_NOTES)}
+>
   <h2 id="sec-sources-h" class="rail-title">Sources in this section</h2>
-  {lists.map(({ id, items }, i) => (
-    <div data-section-sources={id} hidden={i !== 0}>
-      <p class="sec-sources__name"><span class="sec-sources__letter">{id.charAt(0).toUpperCase()}</span> {SECTION_TITLES[id]} <span class="sec-sources__count">{items.length}</span></p>
-      {items.length === 0 ? (
-        <p class="sec-sources__empty">{EMPTY_NOTES[id] ?? 'No sources cited in this section.'}</p>
-      ) : (
-        <>
-          <ol class="sec-sources__list">
-            {items.slice(0, SHOWN).map((it) => (
-              <li><a href={`#src-${it.n}`} data-cite-ref={it.n}><span class="sec-sources__n">{it.n}</span> <span class="sec-sources__t">{it.title}</span></a></li>
-            ))}
-          </ol>
-          {items.length > SHOWN && (
-            <details class="disclosure sec-sources__more">
-              <summary>All {items.length} sources</summary>
-              <ol class="sec-sources__list" start={SHOWN + 1}>
-                {items.slice(SHOWN).map((it) => (
-                  <li><a href={`#src-${it.n}`} data-cite-ref={it.n}><span class="sec-sources__n">{it.n}</span> <span class="sec-sources__t">{it.title}</span></a></li>
-                ))}
-              </ol>
-            </details>
-          )}
-        </>
-      )}
-    </div>
-  ))}
+  <div class="sec-sources__body" data-sec-sources-body></div>
+  <p class="sec-sources__all"><a href="#sources">All sources</a></p>
 </section>

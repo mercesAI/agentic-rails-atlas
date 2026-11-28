@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { citeLabel } from '@/lib/cite-format';
+import { citeLabel, numberRuns, parseNumberRuns } from '@/lib/cite-format';
+
+describe('numberRuns and parseNumberRuns', () => {
+  it('writes runs of two or more as a range and reads them back', () => {
+    expect(numberRuns([9, 1, 2, 3, 5, 8, 3])).toBe('1-3 5 8-9');
+    expect(parseNumberRuns('1-3 5 8-9')).toEqual([1, 2, 3, 5, 8, 9]);
+  });
+
+  it('round-trips any list as its sorted unique numbers', () => {
+    const list = [40, 2, 7, 6, 5, 41, 100, 1];
+    expect(parseNumberRuns(numberRuns(list))).toEqual([...new Set(list)].sort((a, b) => a - b));
+  });
+
+  it('handles empty and malformed input', () => {
+    expect(numberRuns([])).toBe('');
+    expect(parseNumberRuns('')).toEqual([]);
+    expect(parseNumberRuns('  4 x 6-a 7-8 ')).toEqual([4, 7, 8]);
+  });
+});
 
 describe('citeLabel', () => {
   it('collapses runs of three or more into a hyphen range', () => {
