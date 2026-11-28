@@ -4,6 +4,10 @@
  * over an SVG guide layer, so focus, Enter, the ClientRouter and the view
  * transition morph (bubble-<slug> into the monogram of the protocol page) all work natively.
  * Layout math is in ./lib and runs the same on the server and the client.
+ *
+ * One set of bubbles carries two geometries: the wide chart and, under 710 px, a portrait chart (./lib/portrait)
+ * whose positions ride along as CSS variables, so the server markup already draws the right one on a phone. There
+ * the inspector is a card at the foot of the screen, and a dialog still offers the wide chart with pan and zoom.
  */
 import {
   Fragment,
@@ -18,6 +22,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import { select, zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3';
@@ -40,6 +45,8 @@ import {
 import { computeLayout } from './lib/layouts';
 import { KEY_DIRECTIONS, nextInDirection } from './lib/nav';
 import { orbitLayout, orbitOrder, type OrbitLayout } from './lib/orbit';
+import { computePortrait, isLongWord, portraitOrbitLayout } from './lib/portrait';
+import { routeEdges } from './lib/route';
 import {
   LAYOUT_LABELS,
   LAYOUT_MODES,
@@ -69,9 +76,18 @@ interface Target {
   slug: string;
 }
 
+/** One drawing of the chart: its layout, its orbit and the frame both sit in. */
+interface Geometry {
+  layout: LayoutResult;
+  orbit: OrbitLayout | null;
+  W: number;
+  H: number;
+}
+
 const STATUS_ORDER: Status[] = ['draft', 'beta', 'pilot', 'live', 'mixed'];
 const RING_ORDER: RingStyle[] = ['solid', 'dashed', 'double', 'dotted'];
-const MOBILE_QUERY = '(max-width: 639.98px)';
+/** Under this width the inline chart is drawn in portrait (universe.css uses the same query). */
+const PORTRAIT_QUERY = '(max-width: 709.98px)';
 const DIRECTED: ReadonlySet<RelationType> = new Set<RelationType>(['embeds', 'uses-as-rail', 'lineage']);
 /** The leaving guide layer is removed after its fade even if no animationend arrives. */
 const LEAVE_FALLBACK_MS = 700;
@@ -80,11 +96,17 @@ const LEAVE_FALLBACK_MS = 700;
  * to it: a pointer crossing bubbles on its way to the card's link never swaps the card under it.
  */
 const HOVER_INTENT_MS = 160;
+/** On a phone the card sits at the foot of the screen: a pointer crossing from the chart to it keeps it this long. */
+const SHEET_LEAVE_MS = 450;
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 function pct(v: number, total: number): string {
   return `${((v / total) * 100).toFixed(3)}%`;
+}
+
+function reducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
@@ -155,12 +177,10 @@ export default function BubbleUniverse({
   const [focused, setFocused] = useState<Target | null>(null);
   const [rovingSat, setRovingSat] = useState<string | null>(null);
   const [rovingBubble, setRovingBubble] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  // Unknown until the island runs (the server draws both geometries and CSS picks); then whether the portrait is on.
+  const [portrait, setPortrait] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
   const [announce, setAnnounce] = useState('');
-  const bubbleRefs = useRef(new Map<string, HTMLAnchorElement>());
-  const satRefs = useRef(new Map<string, HTMLAnchorElement>());
-  const asideRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const sorted = useMemo(() => [...protocols].sort((a, b) => a.order - b.order), [protocols]);
@@ -171,13 +191,15 @@ export default function BubbleUniverse({
   const satBySlug = useMemo(() => new Map(orbit.map((o) => [o.slug, o])), [orbit]);
 
   const layout = useMemo(() => computeLayout(mode, sorted), [mode, sorted]);
-  const preview = useMemo(() => computeLayout('constellation', sorted), [sorted]);
-  const orbitPlaced = useMemo(
-    () => (showOrbit ? orbitLayout(orbit, mode, { width: layout.width, height: layout.height }) : null),
-    [showOrbit, orbit, mode, layout.width, layout.height],
-  );
-  const W = layout.width;
-  const H = layout.height + (orbitPlaced?.extraHeight ?? 0);
+  const tallLayout = useMemo(() => computePortrait(mode, sorted), [mode, sorted]);
+  const wide = useMemo<Geometry>(() => {
+    const placed = showOrbit ? orbitLayout(orbit, mode, { width: layout.width, height: layout.height }) : null;
+    return { layout, orbit: placed, W: layout.width, H: layout.height + (placed?.extraHeight ?? 0) };
+  }, [showOrbit, orbit, mode, layout]);
+  const tall = useMemo<Geometry>(() => {
+    const placed = showOrbit ? portraitOrbitLayout(orbit, { width: tallLayout.width, height: tallLayout.height }) : null;
+    return { layout: tallLayout, orbit: placed, W: tallLayout.width, H: tallLayout.height + (placed?.extraHeight ?? 0) };
+  }, [showOrbit, orbit, tallLayout]);
 
   // Focus wins over hover: a pointer resting on the canvas must not override the bubble a keyboard user moved to.
   const current = focused ?? hovered;
@@ -202,40 +224,27 @@ export default function BubbleUniverse({
   // The bubbles are one Tab stop too (arrow keys, Home and End move between them), so Tab from a bubble reaches its card.
   const bubbleTabStop = rovingBubble && bySlug.has(rovingBubble) ? rovingBubble : order[0] ?? null;
 
-  const hoveredRef = useRef<Target | null>(null);
-  hoveredRef.current = hovered;
-  const hoverTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
-  const onHover = useCallback((t: Target | null) => {
-    window.clearTimeout(hoverTimer.current);
-    const shown = hoveredRef.current;
-    if (!t || !shown || (shown.kind === t.kind && shown.slug === t.slug)) {
-      setHovered(t);
-      return;
-    }
-    hoverTimer.current = window.setTimeout(() => {
-      const el = t.kind === 'protocol' ? bubbleRefs.current.get(t.slug) : satRefs.current.get(t.slug);
-      if (el?.matches(':hover')) setHovered(t);
-    }, HOVER_INTENT_MS);
-  }, []);
-
   const personaName = personas.find((p) => p.id === persona)?.name ?? '';
 
-  // Under 640 px the canvas lives in a dialog behind the "View universe" button.
+  // Under 710 px the inline chart turns portrait, and the wide chart lives in a dialog behind a button.
   useEffect(() => {
-    const mq = window.matchMedia(MOBILE_QUERY);
-    const update = () => setIsMobile(mq.matches);
+    const mq = window.matchMedia(PORTRAIT_QUERY);
+    const update = () => setPortrait(mq.matches);
     update();
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
   }, []);
 
   useEffect(() => {
+    if (portrait === false) setOpen(false);
+  }, [portrait]);
+
+  useEffect(() => {
     const d = dialogRef.current;
     if (!d) return;
-    if (open && isMobile && !d.open) d.showModal();
-    if ((!open || !isMobile) && d.open) d.close();
-  }, [open, isMobile]);
+    if (open && portrait && !d.open) d.showModal();
+    if ((!open || !portrait) && d.open) d.close();
+  }, [open, portrait]);
 
   const changeMode = (m: LayoutMode) => {
     setMode(m);
@@ -268,134 +277,59 @@ export default function BubbleUniverse({
     setHovered(null);
   }, []);
 
-  /** A bubble or satellite lost focus: keep the inspector when focus moved into it (its link and list). */
-  const onTargetBlur = useCallback((e: FocusEvent<HTMLElement>) => {
-    const next = e.relatedTarget as Node | null;
-    if (next && asideRef.current?.contains(next)) return;
-    setFocused(null);
+  const focusTarget = useCallback((t: Target) => {
+    if (t.kind === 'orbit') setRovingSat(t.slug);
+    else setRovingBubble(t.slug);
+    setFocused(t);
   }, []);
 
-  const onBubbleKey = useCallback(
-    (e: KeyboardEvent<HTMLAnchorElement>, slug: string) => {
-      let target: string | null = null;
-      const dir = KEY_DIRECTIONS[e.key];
-      if (dir) target = nextInDirection(layout.nodes, order, slug, dir);
-      else if (e.key === 'Home') target = order[0] ?? null;
-      else if (e.key === 'End') target = order[order.length - 1] ?? null;
-      else if (e.key === 'Escape') {
-        clearTargets();
-        return;
-      }
-      if (target) {
-        e.preventDefault();
-        bubbleRefs.current.get(target)?.focus();
-      }
-    },
-    [layout.nodes, order, clearTargets],
-  );
-
-  /** Satellites are one tab stop: arrow keys move along the ring (or through the band), Home and End jump. */
-  const onSatKey = useCallback(
-    (e: KeyboardEvent<HTMLAnchorElement>, slug: string) => {
-      const n = satellites.length;
-      const i = satellites.findIndex((s) => s.slug === slug);
-      if (i < 0 || n === 0) return;
-      let j = -1;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % n;
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + n) % n;
-      else if (e.key === 'Home') j = 0;
-      else if (e.key === 'End') j = n - 1;
-      else if (e.key === 'Escape') {
-        clearTargets();
-        return;
-      }
-      if (j < 0) return;
-      e.preventDefault();
-      const next = satellites[j]!.slug;
-      setRovingSat(next);
-      satRefs.current.get(next)?.focus();
-    },
-    [satellites, clearTargets],
-  );
-
-  const stage = (
-    <Stage
-      uid={uid}
-      mode={mode}
-      W={W}
-      H={H}
-      layout={layout}
-      orbitPlaced={orbitPlaced}
-      orbit={orbit}
-      satellites={satellites}
-      satTabStop={satTabStop}
-      bubbleTabStop={bubbleTabStop}
-      sorted={sorted}
-      bySlug={bySlug}
-      edgeTypes={edgeTypes}
-      active={active}
-      activeProtocol={activeProtocol}
-      activeSat={activeSat}
-      activeEdges={activeEdges}
-      neighbors={neighbors}
-      persona={persona}
-      personaName={personaName}
-      personaMap={personaMap}
-      personas={personas}
-      showOrbit={showOrbit}
-      zoomable={isMobile && open}
-      asideRef={asideRef}
-      onMode={changeMode}
-      onOrbit={toggleOrbit}
-      onPersona={changePersona}
-      onHover={onHover}
-      onFocusTarget={(t) => {
-        if (t.kind === 'orbit') setRovingSat(t.slug);
-        else setRovingBubble(t.slug);
-        setFocused(t);
-      }}
-      onTargetBlur={onTargetBlur}
-      onAsideLeave={() => setFocused(null)}
-      onBubbleKey={onBubbleKey}
-      onSatKey={onSatKey}
-      bubbleRefs={bubbleRefs.current}
-      satRefs={satRefs.current}
-    />
-  );
+  const shared: SharedProps = {
+    mode,
+    wide,
+    tall,
+    orbit,
+    satellites,
+    satTabStop,
+    bubbleTabStop,
+    sorted,
+    order,
+    bySlug,
+    edgeTypes,
+    current,
+    hovered,
+    active,
+    activeProtocol,
+    activeSat,
+    activeEdges,
+    neighbors,
+    persona,
+    personaName,
+    personaMap,
+    personas,
+    showOrbit,
+    onMode: changeMode,
+    onOrbit: toggleOrbit,
+    onPersona: changePersona,
+    setHovered,
+    onFocusTarget: focusTarget,
+    clearFocus: () => setFocused(null),
+    clearTargets,
+  };
 
   return (
-    <div className="universe" data-mobile={isMobile ? 'true' : 'false'}>
+    <div className="universe" data-portrait={portrait ? 'true' : undefined}>
       <p className="sr-only" aria-live="polite">{announce}</p>
-      <div className="universe__mobile">
-        {/* A small, true-to-layout preview of the constellation; the dialog holds the readable chart. */}
-        <div className="universe__preview" aria-hidden="true" style={{ aspectRatio: `${preview.width} / ${preview.height}` }}>
-          {preview.guides.rings.map((r, i) => (
-            <span
-              key={`pr-${i}`}
-              className="universe__preview-ring"
-              style={{ left: pct(r.cx - r.rx, preview.width), top: pct(r.cy - r.ry, preview.height), width: pct(r.rx * 2, preview.width), height: pct(r.ry * 2, preview.height) }}
-            />
-          ))}
-          {sorted.map((p) => {
-            const n = preview.nodes[p.slug];
-            if (!n) return null;
-            return (
-              <span
-                key={p.slug}
-                className="universe__preview-dot"
-                data-family={p.family}
-                data-ring={ringStyle(p.rails)}
-                style={{ left: pct(n.x - n.r, preview.width), top: pct(n.y - n.r, preview.height), width: pct(n.r * 2, preview.width) }}
-              />
-            );
-          })}
-        </div>
-        <p className="universe__mobile-note">The universe is a wide chart. Open it to pan, zoom and switch views; the protocol cards below have the same content.</p>
-        <button type="button" className="btn btn--primary" onClick={() => setOpen(true)}>
-          View universe
-        </button>
+      {/* After hydration on a phone the inline chart is the portrait one; the wide chart is only in the dialog. */}
+      <div className={portrait ? 'universe__portrait' : 'universe__inline'}>
+        <Stage {...shared} uid={uid} variant="inline" portrait={portrait} dialogOpen={open} />
       </div>
-      {isMobile ? (
+      <div className="universe__wide" data-print="hide">
+        <button type="button" className="btn" onClick={() => setOpen(true)}>
+          View universe as a wide chart
+        </button>
+        <p className="universe__wide-note">The same four views in their wide arrangement, with pan and zoom.</p>
+      </div>
+      {portrait ? (
         <dialog
           ref={dialogRef}
           className="universe__dialog"
@@ -408,29 +342,28 @@ export default function BubbleUniverse({
               Close
             </button>
           </div>
-          {open ? stage : null}
+          {open ? <Stage {...shared} uid={`${uid}d`} variant="dialog" portrait={false} dialogOpen={false} /> : null}
         </dialog>
-      ) : (
-        <div className="universe__inline">{stage}</div>
-      )}
+      ) : null}
     </div>
   );
 }
 
-interface StageProps {
-  uid: string;
+/** State and handlers both drawings of the chart share (the inline one and the one in the phone dialog). */
+interface SharedProps {
   mode: LayoutMode;
-  W: number;
-  H: number;
-  layout: LayoutResult;
-  orbitPlaced: OrbitLayout | null;
+  wide: Geometry;
+  tall: Geometry;
   orbit: UniverseOrbit[];
   satellites: UniverseOrbit[];
   satTabStop: string | null;
   bubbleTabStop: string | null;
   sorted: UniverseProtocol[];
+  order: string[];
   bySlug: Map<string, UniverseProtocol>;
   edgeTypes: RelationType[];
+  current: Target | null;
+  hovered: Target | null;
   active: string | null;
   activeProtocol: UniverseProtocol | null;
   activeSat: UniverseOrbit | null;
@@ -441,19 +374,22 @@ interface StageProps {
   personaMap: PersonaMap;
   personas: UniversePersona[];
   showOrbit: boolean;
-  zoomable: boolean;
-  asideRef: RefObject<HTMLElement | null>;
   onMode: (m: LayoutMode) => void;
   onOrbit: () => void;
   onPersona: (id: string) => void;
-  onHover: (t: Target | null) => void;
+  setHovered: (t: Target | null) => void;
   onFocusTarget: (t: Target) => void;
-  onTargetBlur: (e: FocusEvent<HTMLElement>) => void;
-  onAsideLeave: () => void;
-  onBubbleKey: (e: KeyboardEvent<HTMLAnchorElement>, slug: string) => void;
-  onSatKey: (e: KeyboardEvent<HTMLAnchorElement>, slug: string) => void;
-  bubbleRefs: Map<string, HTMLAnchorElement>;
-  satRefs: Map<string, HTMLAnchorElement>;
+  clearFocus: () => void;
+  clearTargets: () => void;
+}
+
+interface StageProps extends SharedProps {
+  uid: string;
+  /** The chart on the page, or the wide chart in the phone dialog (always wide, with pan and zoom). */
+  variant: 'inline' | 'dialog';
+  /** Inline only: whether the portrait geometry is on (null before the island has measured: both are drawn). */
+  portrait: boolean | null;
+  dialogOpen: boolean;
 }
 
 /**
@@ -551,33 +487,44 @@ function PersonaPicker({
   );
 }
 
-/** Rings, grid lines, layer spans, orbit arcs and guide labels of one view. */
+/**
+ * Rings, bands, grid lines, layer spans, orbit arcs and guide labels of one view. The portrait chart draws the shapes
+ * and the labels as two parts, so its relation lines pass between them: under every label, never over its letters.
+ */
 function Guides({
   id,
-  layout,
-  orbitPlaced,
+  geometry,
   bySlug,
   active,
   leaving,
   entering,
   onDone,
+  part = 'all',
 }: {
   id: string;
-  layout: LayoutResult;
-  orbitPlaced: OrbitLayout | null;
+  geometry: Geometry;
   bySlug: Map<string, UniverseProtocol>;
   active: string | null;
   leaving?: boolean;
   /** Set after a view switch: the new layer starts just after the old one begins to fade. */
   entering?: boolean;
   onDone?: () => void;
+  part?: 'all' | 'shapes' | 'labels';
 }) {
+  const { layout, orbit: orbitPlaced } = geometry;
+  const shapes = part !== 'labels';
+  const labels = part !== 'shapes';
   return (
     <g
       className={leaving ? 'u-guides u-guides--leaving' : 'u-guides'}
       data-enter={entering ? '' : undefined}
       onAnimationEnd={leaving ? (e) => e.target === e.currentTarget && onDone?.() : undefined}
     >
+      {shapes ? (
+        <>
+      {(layout.guides.bands ?? []).map((b) => (
+        <rect key={`band-${b.family}`} className="u-band" data-family={b.family} x={b.x} y={b.y} width={b.w} height={b.h} rx={14} />
+      ))}
       {layout.guides.rings.map((r, i) => (
         <ellipse key={`ring-${i}`} className="u-ring" cx={r.cx} cy={r.cy} rx={r.rx} ry={r.ry} />
       ))}
@@ -588,19 +535,24 @@ function Guides({
         <line key={`h-${i}`} className="u-grid" x1={l.x1} x2={l.x2} y1={l.y} y2={l.y} />
       ))}
       {layout.guides.vlines.map((l, i) => (
-        <line key={`v-${i}`} className="u-grid u-grid--v" x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} />
+        <line key={`v-${i}`} className={l.spine ? 'u-grid u-grid--spine' : 'u-grid u-grid--v'} x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} />
       ))}
       {layout.guides.spans.map((s) => {
         const p = bySlug.get(s.slug);
+        const w = s.markW ?? 18;
         return (
           <g key={`span-${s.slug}`} className="u-span" data-family={p?.family} data-active={!leaving && active === s.slug ? 'true' : undefined}>
             <line x1={s.x} x2={s.x} y1={s.y1} y2={s.y2} />
             {s.marks.map((y) => (
-              <rect key={y} x={s.x - 9} y={y - 3} width={18} height={6} rx={3} />
+              <rect key={y} x={s.x - w / 2} y={y - 3} width={w} height={6} rx={3} />
             ))}
           </g>
         );
       })}
+        </>
+      ) : null}
+      {labels ? (
+        <>
       {(orbitPlaced?.arcs ?? []).map((arc) => (
         <g key={`arc-${arc.key}`}>
           <path id={`${id}-arc-${arc.key}`} d={arc.d} fill="none" stroke="none" />
@@ -612,7 +564,7 @@ function Guides({
         </g>
       ))}
       {[...layout.guides.labels, ...(orbitPlaced?.labels ?? [])].map((g, i) => (
-        <text key={`lbl-${i}`} className={`u-label u-label--${g.kind}`} x={g.x} y={g.y} textAnchor={g.anchor}>
+        <text key={`lbl-${i}`} className={`u-label u-label--${g.kind}`} data-family={g.family} x={g.x} y={g.y} textAnchor={g.anchor}>
           {g.lines ? (
             <>
               {/* One line on a wide chart, two on a narrow one (switched by a container query). */}
@@ -625,6 +577,8 @@ function Guides({
           )}
         </text>
       ))}
+        </>
+      ) : null}
     </g>
   );
 }
@@ -655,16 +609,29 @@ function useScrollHint(ref: RefObject<HTMLElement | null>, key: string) {
   }, [ref, key]);
 }
 
+/** The card's close button on a phone, where the card covers the foot of the screen. */
+function CloseCard({ onClose }: { onClose: () => void }) {
+  return (
+    <button type="button" className="ucard__close" onClick={onClose} aria-label="Close the details">
+      <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true" focusable="false">
+        <path d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    </button>
+  );
+}
+
 function ProtocolCard({
   uid,
   protocol,
   edges,
   bySlug,
+  onClose,
 }: {
   uid: string;
   protocol: UniverseProtocol;
   edges: UniverseRelation[];
   bySlug: Map<string, UniverseProtocol>;
+  onClose?: () => void;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   useScrollHint(listRef, `${protocol.slug}-${edges.length}`);
@@ -683,6 +650,7 @@ function ProtocolCard({
             <span className="ucard__name"><Unbroken text={protocol.name} /></span>
             <span className="ucard__tagline">{protocol.tagline}</span>
           </span>
+          {onClose ? <CloseCard onClose={onClose} /> : null}
         </div>
         <p className="ucard__intro"><Unbroken text={protocol.intro} /></p>
       </div>
@@ -761,7 +729,7 @@ function ProtocolCard({
   );
 }
 
-function SatelliteCard({ uid, item }: { uid: string; item: UniverseOrbit }) {
+function SatelliteCard({ uid, item, onClose }: { uid: string; item: UniverseOrbit; onClose?: () => void }) {
   return (
     <div className="ucard ucard--sat" id={`${uid}-sat-card`}>
       <div className="ucard__main">
@@ -771,6 +739,7 @@ function SatelliteCard({ uid, item }: { uid: string; item: UniverseOrbit }) {
             <span className="ucard__eyebrow">Orbit: {ORBIT_CATEGORY_LABELS[item.category]}</span>
             <span className="ucard__name"><Unbroken text={item.name} /></span>
           </span>
+          {onClose ? <CloseCard onClose={onClose} /> : null}
         </div>
         <p className="ucard__intro ucard__intro--full"><Unbroken text={item.oneLiner} /></p>
       </div>
@@ -812,17 +781,19 @@ function EmptyCard({ showOrbit }: { showOrbit: boolean }) {
 function Stage(props: StageProps) {
   const {
     uid,
+    variant,
+    portrait,
     mode,
-    W,
-    H,
-    layout,
-    orbitPlaced,
+    wide,
+    tall,
     orbit,
     satellites,
     satTabStop,
     sorted,
+    order,
     bySlug,
     edgeTypes,
+    current,
     active,
     activeProtocol,
     activeSat,
@@ -833,38 +804,227 @@ function Stage(props: StageProps) {
     personaMap,
     personas,
     showOrbit,
-    zoomable,
   } = props;
+  const inline = variant === 'inline';
+  const zoomable = variant === 'dialog';
+  // The inline chart draws both guide layers until the island knows the width, then only the one on screen.
+  const isPortrait = inline && portrait === true;
+  const drawWide = !inline || portrait !== true;
+  const drawTall = inline && portrait !== false;
+  // On a phone the inspector is a card at the foot of the screen.
+  const sheet = isPortrait;
+  const { W, H, layout } = wide;
   const viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const plateRef = useRef<HTMLDivElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const zoomRef = useRef<ZoomBehavior<HTMLDivElement, unknown> | null>(null);
+  const bubbleRefs = useRef(new Map<string, HTMLAnchorElement>());
+  const satRefs = useRef(new Map<string, HTMLAnchorElement>());
   /** Touch screens without hover: the first tap on a bubble shows its card, a second tap opens it. */
   const armed = useRef<string | null>(null);
+  /** Set while Close puts focus back on its bubble, so the card does not open again for that focus. */
+  const quietFocus = useRef(false);
   const cardId = `${uid}-card`;
   const satCardId = `${uid}-sat-card`;
   const markerId = `${uid}-arrow`;
   const modeIndex = Math.max(0, LAYOUT_MODES.indexOf(mode));
+  const navNodes = isPortrait ? tall.layout.nodes : layout.nodes;
+
+  // Hover intent: the shown card switches only after the pointer rests on another target.
+  const hoveredRef = useRef<Target | null>(props.hovered);
+  hoveredRef.current = props.hovered;
+  const hoverTimer = useRef(0);
+  const leaveTimer = useRef(0);
+  useEffect(
+    () => () => {
+      window.clearTimeout(hoverTimer.current);
+      window.clearTimeout(leaveTimer.current);
+    },
+    [],
+  );
+  const { setHovered } = props;
+  const onHover = useCallback(
+    (t: Target | null) => {
+      window.clearTimeout(hoverTimer.current);
+      window.clearTimeout(leaveTimer.current);
+      const shown = hoveredRef.current;
+      if (!t || !shown || (shown.kind === t.kind && shown.slug === t.slug)) {
+        setHovered(t);
+        return;
+      }
+      hoverTimer.current = window.setTimeout(() => {
+        const el = t.kind === 'protocol' ? bubbleRefs.current.get(t.slug) : satRefs.current.get(t.slug);
+        if (el?.matches(':hover')) setHovered(t);
+      }, HOVER_INTENT_MS);
+    },
+    [setHovered],
+  );
+  const onPlateLeave = () => {
+    if (!sheet) {
+      onHover(null);
+      return;
+    }
+    // The card sits apart from the chart on a phone: give a pointer on its way there a moment.
+    window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => onHover(null), SHEET_LEAVE_MS);
+  };
+
+  /** A bubble or satellite lost focus: keep the inspector when focus moved into it (its link and list). */
+  const { clearFocus } = props;
+  const onTargetBlur = useCallback(
+    (e: FocusEvent<HTMLElement>) => {
+      const next = e.relatedTarget as Node | null;
+      if (next && asideRef.current?.contains(next)) return;
+      clearFocus();
+    },
+    [clearFocus],
+  );
+
+  const onFocusTarget = (t: Target) => {
+    if (quietFocus.current) return;
+    props.onFocusTarget(t);
+  };
+
+  const { clearTargets } = props;
+  const onBubbleKey = (e: KeyboardEvent<HTMLAnchorElement>, slug: string) => {
+    let target: string | null = null;
+    const dir = KEY_DIRECTIONS[e.key];
+    if (dir) target = nextInDirection(navNodes, order, slug, dir);
+    else if (e.key === 'Home') target = order[0] ?? null;
+    else if (e.key === 'End') target = order[order.length - 1] ?? null;
+    else if (e.key === 'Escape') {
+      clearTargets();
+      return;
+    }
+    if (target) {
+      e.preventDefault();
+      bubbleRefs.current.get(target)?.focus();
+    }
+  };
+
+  /** Satellites are one tab stop: arrow keys move along the ring (or through the band), Home and End jump. */
+  const onSatKey = (e: KeyboardEvent<HTMLAnchorElement>, slug: string) => {
+    const n = satellites.length;
+    const i = satellites.findIndex((s) => s.slug === slug);
+    if (i < 0 || n === 0) return;
+    let j = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % n;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + n) % n;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = n - 1;
+    else if (e.key === 'Escape') {
+      clearTargets();
+      return;
+    }
+    if (j < 0) return;
+    e.preventDefault();
+    const next = satellites[j]!.slug;
+    satRefs.current.get(next)?.focus();
+  };
 
   /** On a touch screen the first tap selects (the inspector shows it); a second tap, or its link, opens it. */
-  const armTap = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+  const armTap = (e: MouseEvent<HTMLAnchorElement>, t: Target) => {
+    const id = `${t.kind}:${t.slug}`;
     if (e.detail === 0 || !window.matchMedia('(hover: none)').matches) return;
     if (armed.current === id) return;
     e.preventDefault();
     armed.current = id;
     e.currentTarget.focus();
+    // A tap after Close lands on a bubble that still has focus: select it again.
+    props.onFocusTarget(t);
   };
+
+  // ------------------------------------------------------------ the card at the foot of a phone screen
+  const [plateInView, setPlateInView] = useState(true);
+  useEffect(() => {
+    const el = plateRef.current;
+    if (!sheet || !el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setPlateInView(Boolean(entry?.isIntersecting)));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [sheet]);
+  const sheetOpen = sheet && !props.dialogOpen && plateInView && Boolean(activeProtocol || activeSat);
+  const targetKey = current ? `${current.kind}:${current.slug}` : '';
+
+  // While the card is up, the back-to-top button rides above it and a focused bubble scrolls clear of it.
+  useIsoLayoutEffect(() => {
+    const el = asideRef.current;
+    if (!sheetOpen || !el) return;
+    const root = document.documentElement;
+    const host = el.closest<HTMLElement>('.universe');
+    const set = () => {
+      const h = `${Math.round(el.getBoundingClientRect().height)}px`;
+      root.style.setProperty('--bottom-bar', h);
+      host?.style.setProperty('--u-sheet', h);
+    };
+    set();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(set);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      root.style.removeProperty('--bottom-bar');
+      host?.style.removeProperty('--u-sheet');
+    };
+  }, [sheetOpen]);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const raf = requestAnimationFrame(() => {
+      const el = document.activeElement as HTMLElement | null;
+      const card = asideRef.current;
+      if (!el || !card || !plateRef.current?.contains(el) || !el.matches('.ub, .usat')) return;
+      const limit = window.innerHeight - card.getBoundingClientRect().height - 12;
+      // The caption hangs under the disc, outside the link's own box: keep both above the card.
+      const caption = el.querySelector('.ub__below');
+      const bottom = Math.max(el.getBoundingClientRect().bottom, caption?.getBoundingClientRect().bottom ?? 0);
+      if (bottom > limit) window.scrollBy({ top: bottom - limit, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [sheetOpen, targetKey]);
+
+  /** Close the phone card: focus goes back to the bubble or satellite it described, and the card stays down. */
+  const closeSheet = () => {
+    const t = current;
+    const el = t ? (t.kind === 'protocol' ? bubbleRefs.current.get(t.slug) : satRefs.current.get(t.slug)) : null;
+    clearTargets();
+    armed.current = null;
+    quietFocus.current = true;
+    el?.focus({ preventScroll: true });
+    quietFocus.current = false;
+  };
+  const closeRef = useRef(closeSheet);
+  closeRef.current = closeSheet;
+
+  // On the phone card, Escape closes it, and a pointer arriving from the chart keeps it up.
+  useEffect(() => {
+    const el = asideRef.current;
+    if (!sheet || !el) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      closeRef.current();
+    };
+    const onEnter = () => window.clearTimeout(leaveTimer.current);
+    el.addEventListener('keydown', onKey);
+    el.addEventListener('mouseenter', onEnter);
+    return () => {
+      el.removeEventListener('keydown', onKey);
+      el.removeEventListener('mouseenter', onEnter);
+    };
+  }, [sheet]);
 
   // The guide layer of the previous view fades out while the new one fades in.
   const guideKey = `${mode}${showOrbit ? '-orbit' : ''}`;
-  const [shown, setShown] = useState({ key: guideKey, layout, orbitPlaced });
+  const [shown, setShown] = useState({ key: guideKey, wide, tall });
   const [leaving, setLeaving] = useState<typeof shown | null>(null);
   const [changed, setChanged] = useState(false);
   if (shown.key !== guideKey) {
     setLeaving(shown);
-    setShown({ key: guideKey, layout, orbitPlaced });
+    setShown({ key: guideKey, wide, tall });
     setChanged(true);
-  } else if (shown.layout !== layout || shown.orbitPlaced !== orbitPlaced) {
-    setShown({ key: guideKey, layout, orbitPlaced });
+  } else if (shown.wide !== wide || shown.tall !== tall) {
+    setShown({ key: guideKey, wide, tall });
   }
   useEffect(() => {
     if (!leaving) return;
@@ -872,7 +1032,13 @@ function Stage(props: StageProps) {
     return () => window.clearTimeout(t);
   }, [leaving]);
 
-  // Pan and zoom (dialog under 640 px only). Buttons give a non-drag alternative. It opens fitted:
+  // Relation lines of the active bubble: straight on the wide chart, routed around the other discs in portrait.
+  const tallEdges = useMemo(
+    () => (drawTall && activeEdges.length ? routeEdges(activeEdges, tall.layout.nodes, { width: tall.W, height: tall.layout.height }) : []),
+    [drawTall, activeEdges, tall],
+  );
+
+  // Pan and zoom (the dialog on phones only). Buttons give a non-drag alternative. It opens fitted:
   // the whole chart width shows, and the zoom buttons or a pinch bring the labels up to reading size.
   useEffect(() => {
     const vp = viewportRef.current;
@@ -920,8 +1086,52 @@ function Stage(props: StageProps) {
     if (vp && canvas && zoomRef.current) select(vp).call(zoomRef.current.transform, fitTransform(vp, canvas));
   };
 
+  const marker = (id: string) => (
+    <defs>
+      <marker id={id} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 1 9 5 0 9z" className="u-arrow" />
+      </marker>
+    </defs>
+  );
+
+  const guideLayers = (which: 'wide' | 'tall', part: 'all' | 'shapes' | 'labels' = 'all') => (
+    <>
+      {leaving ? (
+        <Guides
+          key={`leaving-${which}-${part}-${leaving.key}`}
+          id={`${uid}-old-${which}-${part}-${leaving.key}`}
+          geometry={leaving[which]}
+          bySlug={bySlug}
+          active={null}
+          leaving
+          part={part}
+          onDone={part === 'labels' ? undefined : () => setLeaving(null)}
+        />
+      ) : null}
+      <Guides
+        key={`guides-${which}-${part}-${shown.key}`}
+        id={`${uid}-${which}-${part}-${shown.key}`}
+        geometry={props[which]}
+        bySlug={bySlug}
+        active={active}
+        entering={changed}
+        part={part}
+      />
+    </>
+  );
+
+  let hint: ReactNode = null;
+  if (inline) {
+    hint = (
+      <p className="universe__hint">
+        <span className="ucard__hint-pointer">Hover over or focus a bubble for its details at the foot of the screen; Enter opens its page.</span>
+        <span className="ucard__hint-touch">Tap a bubble for its details at the foot of the screen; tap it again to open its page.</span>
+      </p>
+    );
+  }
+
   return (
-    <div className="universe__stage" data-mode={mode}>
+    <div className={`universe__stage universe__stage--${variant}`} data-mode={mode}>
       <div className="universe__toolbar" data-print="hide">
         <div
           className="segmented u-seg"
@@ -953,74 +1163,86 @@ function Stage(props: StageProps) {
         <PersonaPicker uid={uid} persona={persona} personaName={personaName} personas={personas} onPersona={props.onPersona} />
         {persona ? <p className="universe__note">Dimmed bubbles are less relevant to {personaName}.</p> : null}
       </div>
+      {hint}
 
-      <div className="universe__body" onMouseLeave={() => props.onHover(null)}>
+      <div className="universe__body" ref={plateRef} onMouseLeave={onPlateLeave}>
         <div className="universe__chart" style={{ '--ratio': W / H } as CSSProperties}>
           <div className="universe__viewport" ref={viewportRef}>
             <div
               className="universe__canvas"
               ref={canvasRef}
               data-has-active={active ? 'true' : undefined}
-              style={{ aspectRatio: `${W} / ${H}`, '--ratio': W / H } as CSSProperties}
+              style={{ aspectRatio: `${W} / ${H}`, '--ratio': W / H, '--pratio': tall.W / tall.H } as CSSProperties}
             >
-              <svg className="universe__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                <defs>
-                  <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                    <path d="M0 1 9 5 0 9z" className="u-arrow" />
-                  </marker>
-                </defs>
-                {leaving ? (
-                  <Guides
-                    key={`leaving-${leaving.key}`}
-                    id={`${uid}-old-${leaving.key}`}
-                    layout={leaving.layout}
-                    orbitPlaced={leaving.orbitPlaced}
-                    bySlug={bySlug}
-                    active={null}
-                    leaving
-                    onDone={() => setLeaving(null)}
-                  />
-                ) : null}
-                <Guides
-                  key={`guides-${shown.key}`}
-                  id={`${uid}-${shown.key}`}
-                  layout={layout}
-                  orbitPlaced={orbitPlaced}
-                  bySlug={bySlug}
-                  active={active}
-                  entering={changed}
-                />
-                <g className="u-edges u-edges--active">
-                  {activeEdges.map((r, i) => {
-                    const a = layout.nodes[r.from];
-                    const b = layout.nodes[r.to];
-                    if (!a || !b) return null;
-                    const e = edgePath(a, b, 6);
-                    return (
-                      <g key={`a-${r.from}-${r.to}-${r.type}-${i}`} data-type={r.type}>
-                        <line
-                          {...e}
+              {drawWide ? (
+                <svg className="universe__svg universe__svg--wide" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  {marker(markerId)}
+                  {guideLayers('wide')}
+                  <g className="u-edges u-edges--active">
+                    {activeEdges.map((r, i) => {
+                      const a = layout.nodes[r.from];
+                      const b = layout.nodes[r.to];
+                      if (!a || !b) return null;
+                      const e = edgePath(a, b, 6);
+                      return (
+                        <g key={`a-${r.from}-${r.to}-${r.type}-${i}`} data-type={r.type}>
+                          <line
+                            {...e}
+                            strokeDasharray={RELATION_DASH[r.type] || undefined}
+                            markerEnd={DIRECTED.has(r.type) ? `url(#${markerId})` : undefined}
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+                </svg>
+              ) : null}
+              {drawTall ? (
+                <svg
+                  className="universe__svg universe__svg--portrait"
+                  viewBox={`0 0 ${tall.W} ${tall.H}`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  {marker(`${markerId}-p`)}
+                  {guideLayers('tall', 'shapes')}
+                  <g className="u-edges u-edges--active">
+                    {tallEdges.map(({ relation: r, d }, i) => (
+                      <g key={`p-${r.from}-${r.to}-${r.type}-${i}`} data-type={r.type}>
+                        <path
+                          d={d}
                           strokeDasharray={RELATION_DASH[r.type] || undefined}
-                          markerEnd={DIRECTED.has(r.type) ? `url(#${markerId})` : undefined}
+                          markerEnd={DIRECTED.has(r.type) ? `url(#${markerId}-p)` : undefined}
                         />
                       </g>
-                    );
-                  })}
-                </g>
-              </svg>
+                    ))}
+                  </g>
+                  {guideLayers('tall', 'labels')}
+                </svg>
+              ) : null}
 
               {sorted.map((p, i) => {
                 const n = layout.nodes[p.slug];
-                const monoFor = (q: UniverseProtocol) => mode === 'layers' || (layout.compact && !/\s/.test(q.bubbleLabel) && q.bubbleLabel.length > 6);
                 if (!n) return null;
+                const pn = inline ? tall.layout.nodes[p.slug] : undefined;
+                const long = isLongWord(p.bubbleLabel);
+                // Layers draws small discs: the monogram fits inside, the name goes under it. So do the small discs
+                // of the other compact views for a one-word label too long for them (ERC-8004): it never breaks at
+                // its hyphen and never runs into the ring. In Constellation such a disc switches to the monogram only
+                // where the chart is too narrow for the word (a container query), as on a phone.
+                const mono = mode === 'layers' || (layout.compact && long);
+                const alt = !mono && long;
                 const rel = relevanceOf(personaMap, persona || null, p.slug);
                 const ring = ringStyle(p.rails);
                 const style = {
                   left: pct(n.x - n.r, W),
                   top: pct(n.y - n.r, H),
                   width: pct(n.r * 2, W),
+                  ...(pn ? { '--pl': pct(pn.x - pn.r, tall.W), '--pt': pct(pn.y - pn.r, tall.H), '--pw': pct(pn.r * 2, tall.W) } : {}),
                   '--i': i,
                 } as CSSProperties;
+                const target: Target = { kind: 'protocol', slug: p.slug };
                 return (
                   <a
                     key={p.slug}
@@ -1037,32 +1259,33 @@ function Stage(props: StageProps) {
                     tabIndex={p.slug === props.bubbleTabStop ? 0 : -1}
                     style={style}
                     ref={(el) => {
-                      if (el) props.bubbleRefs.set(p.slug, el);
-                      else props.bubbleRefs.delete(p.slug);
+                      if (el) bubbleRefs.current.set(p.slug, el);
+                      else bubbleRefs.current.delete(p.slug);
                     }}
-                    onMouseEnter={() => props.onHover({ kind: 'protocol', slug: p.slug })}
-                    onClick={(e) => armTap(e, p.slug)}
-                    onFocus={() => props.onFocusTarget({ kind: 'protocol', slug: p.slug })}
+                    onMouseEnter={() => onHover(target)}
+                    onClick={(e) => armTap(e, target)}
+                    onFocus={() => onFocusTarget(target)}
                     onBlur={(e) => {
                       armed.current = null;
-                      props.onTargetBlur(e);
+                      onTargetBlur(e);
                     }}
-                    onKeyDown={(e) => props.onBubbleKey(e, p.slug)}
+                    onKeyDown={(e) => onBubbleKey(e, p.slug)}
                   >
                     <span className="ub__disc" style={{ viewTransitionName: `bubble-${p.slug}` }}>
-                      {/* Layers draws small discs: the monogram fits inside, the name goes under it. So do the small
-                          discs of the other views for a one-word label too long for them (ERC-8004): it never breaks
-                          at its hyphen and never runs into the ring. */}
-                      {monoFor(p) ? (
+                      {mono ? (
                         <span className="ub__label ub__label--mono" aria-hidden="true">{p.monogram}</span>
                       ) : (
-                        <span className="ub__label">
-                          <Unbroken text={p.bubbleLabel} />
-                        </span>
+                        <>
+                          <span className={alt ? 'ub__label ub__label--full' : 'ub__label'}>
+                            <Unbroken text={p.bubbleLabel} />
+                          </span>
+                          {alt ? <span className="ub__label ub__label--mono ub__label--alt" aria-hidden="true">{p.monogram}</span> : null}
+                        </>
                       )}
                     </span>
-                    <span className="ub__below" key={mode} data-fade={changed ? 'true' : undefined}>
-                      {monoFor(p) ? <span className="ub__name">{p.bubbleLabel}</span> : null}
+                    <span className="ub__below" key={mode} data-fade={changed ? 'true' : undefined} data-alt={alt ? 'true' : undefined}>
+                      {mono ? <span className="ub__name">{p.bubbleLabel}</span> : null}
+                      {alt ? <span className="ub__name ub__name--alt">{p.bubbleLabel}</span> : null}
                       {layout.compact ? null : <span className="ub__tagline">{p.tagline}</span>}
                       <span className="ub__status" data-status={p.status}>
                         <span className="ub__dot" aria-hidden="true" />
@@ -1081,12 +1304,14 @@ function Stage(props: StageProps) {
                 );
               })}
 
-              {orbitPlaced && satellites.length > 0 ? (
+              {wide.orbit && satellites.length > 0 ? (
                 <div className="usats" role="group" aria-label={`Orbit, ${satellites.length} related standards`}>
                   {satellites.map((o) => {
-                    const n = orbitPlaced.nodes[o.slug];
+                    const n = wide.orbit!.nodes[o.slug];
                     if (!n) return null;
+                    const pn = inline ? tall.orbit?.nodes[o.slug] : undefined;
                     const isActive = activeSat?.slug === o.slug;
+                    const target: Target = { kind: 'orbit', slug: o.slug };
                     return (
                       <a
                         key={o.slug}
@@ -1100,19 +1325,19 @@ function Stage(props: StageProps) {
                         tabIndex={o.slug === satTabStop ? 0 : -1}
                         aria-label={`${o.name}, ${ORBIT_CATEGORY_LABELS[o.category]}${o.external ? ' (external link)' : ''}`}
                         aria-describedby={isActive ? satCardId : undefined}
-                        style={{ left: pct(n.x, W), top: pct(n.y, H) } as CSSProperties}
+                        style={{ left: pct(n.x, W), top: pct(n.y, H), ...(pn ? { '--sl': pct(pn.x, tall.W), '--st': pct(pn.y, tall.H) } : {}) } as CSSProperties}
                         ref={(el) => {
-                          if (el) props.satRefs.set(o.slug, el);
-                          else props.satRefs.delete(o.slug);
+                          if (el) satRefs.current.set(o.slug, el);
+                          else satRefs.current.delete(o.slug);
                         }}
-                        onMouseEnter={() => props.onHover({ kind: 'orbit', slug: o.slug })}
-                        onClick={(e) => armTap(e, `orbit:${o.slug}`)}
-                        onFocus={() => props.onFocusTarget({ kind: 'orbit', slug: o.slug })}
+                        onMouseEnter={() => onHover(target)}
+                        onClick={(e) => armTap(e, target)}
+                        onFocus={() => onFocusTarget(target)}
                         onBlur={(e) => {
                           armed.current = null;
-                          props.onTargetBlur(e);
+                          onTargetBlur(e);
                         }}
-                        onKeyDown={(e) => props.onSatKey(e, o.slug)}
+                        onKeyDown={(e) => onSatKey(e, o.slug)}
                       >
                         <span className="usat__dot" aria-hidden="true" />
                         <span className="usat__tip" aria-hidden="true">
@@ -1142,16 +1367,24 @@ function Stage(props: StageProps) {
           className="universe__aside"
           aria-label="Chart details"
           data-print="hide"
-          ref={props.asideRef}
+          data-open={sheetOpen ? 'true' : undefined}
+          ref={asideRef}
           onBlur={(e) => {
             const next = e.relatedTarget as Node | null;
-            if (!next || !e.currentTarget.contains(next)) props.onAsideLeave();
+            if (!next || !e.currentTarget.contains(next)) clearFocus();
           }}
         >
           {activeProtocol ? (
-            <ProtocolCard key={activeProtocol.slug} uid={uid} protocol={activeProtocol} edges={activeEdges} bySlug={bySlug} />
+            <ProtocolCard
+              key={activeProtocol.slug}
+              uid={uid}
+              protocol={activeProtocol}
+              edges={activeEdges}
+              bySlug={bySlug}
+              onClose={sheet ? closeSheet : undefined}
+            />
           ) : activeSat ? (
-            <SatelliteCard key={activeSat.slug} uid={uid} item={activeSat} />
+            <SatelliteCard key={activeSat.slug} uid={uid} item={activeSat} onClose={sheet ? closeSheet : undefined} />
           ) : (
             <EmptyCard showOrbit={showOrbit} />
           )}
@@ -1163,62 +1396,70 @@ function Stage(props: StageProps) {
   );
 }
 
+/**
+ * The legend sits in a disclosure that is closed in the markup: from 710 px it always shows (universe.css), and
+ * on a phone it is one tap away, so the chart is not followed by a screen of keys. The server markup is the same
+ * at every width, so nothing changes height when the island wakes.
+ */
 function Legend({ edgeTypes, showOrbit }: { edgeTypes: RelationType[]; showOrbit: boolean }) {
   return (
-    <div className="ulegend" aria-label="Legend" role="group">
-      <div className="ulegend__group">
-        <p className="ulegend__title">Fill: layer family</p>
-        <ul>
-          {FAMILIES.map((f) => (
-            <li key={f} data-family={f}>
-              <span className="ulegend__swatch" aria-hidden="true" />
-              {FAMILY_LABELS[f]}
-            </li>
-          ))}
-        </ul>
+    <details className="disclosure ulegend-fold">
+      <summary>Legend</summary>
+      <div className="ulegend" aria-label="Legend" role="group">
+        <div className="ulegend__group">
+          <p className="ulegend__title">Fill: layer family</p>
+          <ul>
+            {FAMILIES.map((f) => (
+              <li key={f} data-family={f}>
+                <span className="ulegend__swatch" aria-hidden="true" />
+                {FAMILY_LABELS[f]}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ulegend__group">
+          <p className="ulegend__title">Ring: rails</p>
+          <ul>
+            {RING_ORDER.map((r) => (
+              <li key={r}>
+                <span className="ulegend__ring" data-ring={r} aria-hidden="true" />
+                {RING_LABELS[r]}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ulegend__group">
+          <p className="ulegend__title">Status</p>
+          <ul>
+            {STATUS_ORDER.map((s) => (
+              <li key={s}>
+                <span className="ub__status" data-status={s}>
+                  <span className="ub__dot" aria-hidden="true" />
+                  {STATUS_LABELS[s]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ulegend__group">
+          <p className="ulegend__title">Relation lines, on hover or focus</p>
+          <ul>
+            {edgeTypes.map((t) => (
+              <li key={t}>
+                <svg className="ulegend__line" viewBox="0 0 36 8" width="36" height="8" aria-hidden="true" focusable="false">
+                  <line x1="1" y1="4" x2="35" y2="4" strokeDasharray={RELATION_DASH[t] || undefined} />
+                </svg>
+                {RELATION_LABELS[t]}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ulegend__group">
+          <p className="ulegend__title">Size</p>
+          <p className="ulegend__note">Equal base size, a little larger for each extra layer covered. Not sized by adoption.</p>
+          {showOrbit ? <p className="ulegend__note"><span className="usat__dot usat__dot--legend" aria-hidden="true" /> Orbit: related standards, grouped by category.</p> : null}
+        </div>
       </div>
-      <div className="ulegend__group">
-        <p className="ulegend__title">Ring: rails</p>
-        <ul>
-          {RING_ORDER.map((r) => (
-            <li key={r}>
-              <span className="ulegend__ring" data-ring={r} aria-hidden="true" />
-              {RING_LABELS[r]}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="ulegend__group">
-        <p className="ulegend__title">Status</p>
-        <ul>
-          {STATUS_ORDER.map((s) => (
-            <li key={s}>
-              <span className="ub__status" data-status={s}>
-                <span className="ub__dot" aria-hidden="true" />
-                {STATUS_LABELS[s]}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="ulegend__group">
-        <p className="ulegend__title">Relation lines, on hover or focus</p>
-        <ul>
-          {edgeTypes.map((t) => (
-            <li key={t}>
-              <svg className="ulegend__line" viewBox="0 0 36 8" width="36" height="8" aria-hidden="true" focusable="false">
-                <line x1="1" y1="4" x2="35" y2="4" strokeDasharray={RELATION_DASH[t] || undefined} />
-              </svg>
-              {RELATION_LABELS[t]}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="ulegend__group">
-        <p className="ulegend__title">Size</p>
-        <p className="ulegend__note">Equal base size, a little larger for each extra layer covered. Not sized by adoption.</p>
-        {showOrbit ? <p className="ulegend__note"><span className="usat__dot usat__dot--legend" aria-hidden="true" /> Orbit: related standards, grouped by category.</p> : null}
-      </div>
-    </div>
+    </details>
   );
 }

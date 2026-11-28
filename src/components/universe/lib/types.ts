@@ -76,18 +76,28 @@ export interface PlacedNode extends Point {
 export interface GuideLabel extends Point {
   text: string;
   anchor: 'start' | 'middle' | 'end';
-  kind: 'family' | 'row' | 'axis' | 'tick' | 'category' | 'date';
+  /**
+   * The wide chart uses family, row, axis, tick, category and date. The portrait chart (phones) has its own kinds,
+   * so the two layers never share a class: band (a family band's name), layer (a layer row), rail (the rails axis),
+   * quarter (a timeline quarter) and group (an orbit category).
+   */
+  kind: 'family' | 'row' | 'axis' | 'tick' | 'category' | 'date' | 'band' | 'layer' | 'rail' | 'quarter' | 'group';
   /** Row labels: the same text on two lines, shown instead of one line when the chart is narrow. */
   lines?: [string, string];
+  /** Band labels take their family's ink. */
+  family?: Family;
 }
 
 export interface LayoutGuides {
   rings: { cx: number; cy: number; rx: number; ry: number }[];
   labels: GuideLabel[];
   hlines: { x1: number; x2: number; y: number }[];
-  vlines: { x: number; y1: number; y2: number }[];
-  /** Layers mode: faint span from the primary row across the secondary rows. */
-  spans: { slug: string; x: number; y1: number; y2: number; marks: number[] }[];
+  /** Vertical guides; a spine (the portrait Timeline's) is drawn solid. */
+  vlines: { x: number; y1: number; y2: number; spine?: boolean }[];
+  /** Layers mode: faint span from the primary row across the secondary rows; markW is the width of its marks. */
+  spans: { slug: string; x: number; y1: number; y2: number; marks: number[]; markW?: number }[];
+  /** Portrait Constellation: one tinted band per family, drawn under everything else. */
+  bands?: { x: number; y: number; w: number; h: number; family: Family }[];
 }
 
 export interface LayoutResult {
