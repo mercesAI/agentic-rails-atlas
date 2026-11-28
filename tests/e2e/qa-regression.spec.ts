@@ -167,6 +167,13 @@ test.describe('header without JavaScript', () => {
       await expect(page.locator('#site-footer-nav')).toHaveCount(1);
     }
   });
+
+  test('a protocol page lists its twenty section links, and the section bar that needs a script is hidden', async ({ page }) => {
+    await page.goto('/p/x402/');
+    await expect(page.locator('.proto-bar')).toBeHidden();
+    await expect(page.locator('.proto__left a.toc__link:visible')).toHaveCount(20);
+    await expect(page.locator('.toc__reset')).toBeHidden();
+  });
 });
 
 test.describe('QA-006 j and k move through sections', () => {

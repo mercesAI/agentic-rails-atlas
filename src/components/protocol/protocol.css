@@ -114,7 +114,27 @@
 
 /* Under 1024 px the section bar sticks under the site header: jumps land below both. */
 @media (max-width: 1023.98px) {
-  :root:has(.proto-bar) { scroll-padding-top: calc(var(--header-h) + 4.25rem); }
+  :root.js:has(.proto-bar) { scroll-padding-top: calc(var(--header-h) + 4.25rem); }
+}
+/* Without scripting the section bar cannot open its sheet, so it is not shown: under 1024 px the contents list stands
+   under the masthead instead, a plain list of the twenty section links in columns. Read progress, the read dots and
+   "Clear read marks" need the page script, so they are not shown without it at any width. */
+:root:not(.js) :is(.toc__progress, .toc__reset, .toc__dot) { display: none; }
+@media (max-width: 1023.98px) {
+  :root:not(.js) .proto-bar { display: none; }
+  :root:not(.js) .proto__left { display: block; }
+  :root:not(.js) .proto__left .toc__id { display: none; }
+  :root:not(.js) .proto__left .toc__title {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    margin-bottom: var(--space-3); font-size: var(--text-lg);
+  }
+  :root:not(.js) .proto__left .toc__groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-4); }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  :root:not(.js) .proto__left .toc__groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 359.98px) {
+  :root:not(.js) .proto__left .toc__groups { grid-template-columns: minmax(0, 1fr); }
 }
 
 .proto__sections { display: flex; flex-direction: column; gap: var(--space-12); }
