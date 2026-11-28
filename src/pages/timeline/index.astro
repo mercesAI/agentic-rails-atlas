@@ -1,38 +1,55 @@
 ---
-/** /timeline/: one lane per protocol plus Standards, Policy, Market and Prehistory. */
+/**
+ * /timeline/: one lane per protocol plus Standards, Policy, Market and Prehistory. The island draws its opening view
+ * from a small summary and loads every event from a content-hashed file (./_data.ts), so the page does not carry
+ * the whole timeline in its HTML. The header counts come from the same data.
+ */
 import Page from '../../layouts/Page.astro';
 import { breadcrumbLd } from '../../lib/seo';
-import { SITE_NAME } from '../../lib/constants';
+import { BUILD_DATE, SITE_NAME } from '../../lib/constants';
 import SourceList from '../../components/protocol/SourceList.astro';
 import TimelineExplorer from '../../components/hub/TimelineExplorer';
-import { loadTimeline } from '../../components/hub/lib/build';
 import { countBy } from '../../components/hub/lib/timeline';
 import { setPageSources } from '../../lib/citations';
-import { BUILD_DATE } from '../../lib/constants';
-import '../../components/hub/hub.css';
+import { timelinePage } from './_data';
 import '../../components/hub/timeline.css';
 
 const page = Astro.url.pathname;
-const data = await loadTimeline();
+const { data, lanes, bounds, initial, file } = await timelinePage();
 setPageSources(data.order, { page, sources: data.sources });
 const byConf = countBy(data.events, (e) => e.confidence);
 ---
 <Page
   title="Timeline"
+  header="tool"
   seoTitle={`Timeline of agent payments: every dated event across eight protocols, standards, policy and market | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: 'Timeline', path: '/timeline/' }])]}
-  eyebrow="Cross-cutting"
   lede="Every dated event in the atlas on one chart: a lane per protocol, plus lanes for standards, policy, market and the prehistory of paying over HTTP. Each event carries its sources and a confidence."
-  lastVerified={BUILD_DATE}
   prose={false}
   wide
 >
-  <div class="hub">
-    <p class="hub__summary">
-      {data.events.length} events: {byConf.verified ?? 0} verified, {byConf.reported ?? 0} reported, {byConf.unverified ?? 0} unverified.
-      {data.missingLanes.length > 0 && <> Timelines for {data.missingLanes.join(' and ')} are still being written.</>}
-    </p>
-    <TimelineExplorer client:load lanes={data.lanes} events={data.events} kinds={data.kinds} initialZoom="now" />
-    <SourceList page={page} />
+  <Fragment slot="stats">
+    <span class="tl-stat"><b>{data.events.length}</b> events</span>
+    <span class="tl-stat"><b>{lanes.length}</b> lanes</span>
+    <span class="tl-stat"><b>{bounds[0]}</b> to <b>{bounds[1]}</b></span>
+    <span class="tl-stat tl-stat--conf">
+      {(['verified', 'reported', 'unverified'] as const).map((c) => (
+        <span><span class="tl-dot tl-stat__mark" data-confidence={c} aria-hidden="true"></span><b>{byConf[c] ?? 0}</b> {c}</span>
+      ))}
+    </span>
+  </Fragment>
+  {data.missingLanes.length > 0 && <p slot="meta">Timelines for {data.missingLanes.join(' and ')} are still being written.</p>}
+  <div class="tl-page">
+    <TimelineExplorer
+      client:visible
+      lanes={lanes}
+      kinds={data.kinds}
+      total={data.events.length}
+      bounds={bounds}
+      buildDate={BUILD_DATE}
+      initial={initial}
+      dataUrl={file.path}
+    />
   </div>
+  <SourceList page={page} />
 </Page>
