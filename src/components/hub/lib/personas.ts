@@ -6,6 +6,8 @@
  * A protocol without a personas.json yields "unknown". Levels carry text
  * labels so the heatmap never relies on color alone.
  */
+import { PERSONA_MONOGRAMS } from '../../protocol/labels';
+
 export type Relevance = 'high' | 'medium' | 'low' | 'none' | 'unknown';
 
 export const RELEVANCE_LABELS: Record<Relevance, string> = {
@@ -76,29 +78,10 @@ export function levelsIn(rows: Iterable<Iterable<Relevance>>): Relevance[] {
 
 /**
  * Two-letter abstract monograms (no avatars, no photos), one per persona and all different: initials alone repeat
- * (Agent developer and "API, data or compute seller" are both AD), so each persona id has its own pair.
+ * (Agent developer and "API, data or compute seller" are both AD), so each persona id has its own pair. The map is the
+ * protocol pages' (components/protocol/labels.ts), so a persona carries one monogram across the site.
  */
-export const PERSONA_MONOGRAMS: Record<string, string> = {
-  consumer: 'DC',
-  'agent-dev': 'AD',
-  'ai-platform': 'AI',
-  'merchant-smb': 'SM',
-  'merchant-enterprise': 'EC',
-  'api-seller': 'AS',
-  psp: 'PS',
-  issuer: 'CI',
-  network: 'CN',
-  'wallet-cp': 'WP',
-  facilitator: 'PF',
-  validator: 'VA',
-  'cdn-security': 'CD',
-  'fraud-risk': 'FR',
-  compliance: 'CO',
-  'security-researcher': 'SR',
-  'controls-builder': 'CB',
-  'autonomous-agent': 'AA',
-  researcher: 'AR',
-};
+export { PERSONA_MONOGRAMS };
 
 /** The persona's monogram; an id outside the map falls back to the initials of the name. */
 export function personaMonogram(id: string, name = ''): string {
