@@ -3,7 +3,7 @@ import type { ControlCell, GlossaryTerm } from '../../../src/lib/schemas';
 import { isFullTerm, letterOf, openStubs, sortTerms, termMatches } from '../../../src/components/crosscut/lib/glossary';
 import { cellVisible, controlsWithoutNative, indexControlCells, supportCounts } from '../../../src/components/crosscut/lib/controls';
 import { gridRings, pathFrom, radarPoints } from '../../../src/components/crosscut/lib/radar';
-import { coverageOf, layoutStack, spanLinks } from '../../../src/components/crosscut/lib/stack';
+import { coverageOf, stackColumn } from '../../../src/components/crosscut/lib/stack';
 import { buildProtocolInfos } from '../../../src/components/crosscut/lib/protocols';
 
 const term = (id: string, name: string, protocols: string[] = []): GlossaryTerm => ({
@@ -95,9 +95,18 @@ describe('stack layout', () => {
     expect(coverageOf(p, 'discovery')).toBe('secondary');
     expect(coverageOf(p, 'settlement-rails')).toBeNull();
   });
-  it('lays out one block per covered layer and links them in order', () => {
-    const blocks = layoutStack([p]);
-    expect(blocks.map((b) => b.layer)).toEqual(['discovery', 'identity-trust', 'reputation-feedback']);
-    expect(spanLinks(blocks)).toHaveLength(2);
+  it('joins the covered layers of a column and dashes the connector through a skipped layer', () => {
+    const col = stackColumn(p);
+    expect(col.map((c) => c.coverage)).toEqual(['secondary', 'primary', null, null, null, null, null, 'secondary']);
+    // Discovery and identity are neighbors: a solid link between them.
+    expect(col[0]).toMatchObject({ top: null, bottom: 'solid' });
+    expect(col[1]).toMatchObject({ top: 'solid', bottom: 'dashed' });
+    // The span runs on to reputation, skipping five layers: dashed through each of them.
+    expect(col.slice(2, 7).every((c) => c.top === 'dashed' && c.bottom === 'dashed')).toBe(true);
+    expect(col[7]).toMatchObject({ top: 'dashed', bottom: null });
+  });
+  it('draws no connector for a single covered layer', () => {
+    const one = stackColumn({ layerPrimary: 'checkout-orders', layersSecondary: [] });
+    expect(one.filter((c) => c.top || c.bottom)).toEqual([]);
   });
 });

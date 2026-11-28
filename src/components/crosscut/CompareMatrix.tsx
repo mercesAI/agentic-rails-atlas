@@ -1,167 +1,257 @@
 /**
- * Compare matrix (ATLAS_PROMPT.md 4.5, Appendix A): dimensions as rows,
- * protocols as columns, sticky headers, filters by dimension group, protocol
- * and text. Every cell shows its value, confidence and a citation marker that
- * opens the global citation drawer. Protocols without cells read "in progress".
+ * Compare matrix controls (ATLAS_PROMPT.md 4.5, Appendix A): filters by dimension group, protocol and text, a
+ * details switch, and a line that says which protocol columns are out of view. The matrix itself is static HTML
+ * (MatrixTable, rendered on the server into the frame `frameId`); this island filters it in place, so the page
+ * carries every cell once and none in the island's props.
  */
-import { useId, useMemo, useState } from 'react';
-import type { CompareCell } from '../../lib/schemas';
-import { cellKey, filterDimensions, groupOf, groupsFor, indexCells, protocolsWithCells, type Dimension } from './lib/compare';
-import type { ProtocolInfo, SourceNumbers } from './lib/protocols';
-import { CiteMarker, ConfBadge, InProgressTag, ProtocolLabel } from './parts';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { normalize } from './lib/compare';
+import type { ProtocolInfo } from './lib/protocols';
+import { joinNames, SearchField, ToggleChip } from './parts';
 import { toggleInSet } from '../../lib/set-toggle';
 
 export interface CompareMatrixProps {
   protocols: ProtocolInfo[];
-  dimensions: Dimension[];
-  cells: CompareCell[];
-  numbers: SourceNumbers;
+  /** Dimension groups in display order, with how many dimensions each holds. */
+  groups: { id: string; label: string; count: number }[];
+  /** Number of dimensions in the matrix. */
+  total: number;
+  /** Id of the scroll frame that holds the server-rendered table. */
+  frameId: string;
+  /** Slugs of the protocols without cells (their columns read "in progress"). */
+  inProgress: string[];
 }
 
-export default function CompareMatrix({ protocols, dimensions, cells, numbers }: CompareMatrixProps) {
+interface ViewState {
+  fits: boolean;
+  atStart: boolean;
+  atEnd: boolean;
+  right: string[];
+  left: string[];
+  inView: number;
+}
+
+const START: ViewState = { fits: false, atStart: true, atEnd: false, right: [], left: [], inView: 0 };
+const sameView = (a: ViewState, b: ViewState) =>
+  a.fits === b.fits && a.atStart === b.atStart && a.atEnd === b.atEnd && a.inView === b.inView && a.right.join() === b.right.join() && a.left.join() === b.left.join();
+
+/** Rows of the static table, read once: each dimension row with its label and its cells' text per protocol. */
+interface RowIndex {
+  row: HTMLTableRowElement;
+  group: string;
+  label: string;
+  text: Map<string, string>;
+}
+
+const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export default function CompareMatrix({ protocols, groups, total, frameId, inProgress }: CompareMatrixProps) {
   const uid = useId();
-  const idx = useMemo(() => indexCells(cells), [cells]);
-  const covered = useMemo(() => protocolsWithCells(cells), [cells]);
-  const groups = useMemo(() => groupsFor(dimensions), [dimensions]);
   const [groupSel, setGroupSel] = useState<Set<string>>(new Set());
   const [protoSel, setProtoSel] = useState<Set<string>>(new Set(protocols.map((p) => p.slug)));
   const [query, setQuery] = useState('');
   const [showDetail, setShowDetail] = useState(true);
+  /** Phones: the chip rows fold behind a Filters button. */
+  const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(total);
+  const [view, setView] = useState<ViewState>(START);
+  const rows = useRef<RowIndex[] | null>(null);
+  const groupRows = useRef<HTMLTableRowElement[]>([]);
 
-  const visibleProtocols = protocols.filter((p) => protoSel.has(p.slug));
-  const rows = filterDimensions(dimensions, idx, { groups: groupSel, protocols: protoSel, query });
+  const frame = () => (typeof document === 'undefined' ? null : document.getElementById(frameId));
 
-  const toggle = (set: Set<string>, value: string, update: (s: Set<string>) => void) => update(toggleInSet(set, value));
+  // Read the static table once.
+  const index = useCallback((): RowIndex[] => {
+    if (rows.current) return rows.current;
+    const table = frame()?.querySelector('table');
+    if (!table) return [];
+    groupRows.current = [...table.querySelectorAll<HTMLTableRowElement>('tbody tr.cc-group')];
+    rows.current = [...table.querySelectorAll<HTMLTableRowElement>('tbody tr[data-dim]')].map((row) => {
+      const text = new Map<string, string>();
+      for (const td of row.querySelectorAll<HTMLElement>('td[data-slug]')) {
+        const value = td.querySelector('.cc-cell__value')?.textContent ?? '';
+        const detail = td.querySelector('.cc-cell__detail')?.textContent ?? '';
+        text.set(td.dataset.slug ?? '', normalize(`${value} ${detail}`));
+      }
+      return { row, group: row.dataset.group ?? '', label: normalize(row.querySelector('th')?.textContent ?? ''), text };
+    });
+    return rows.current;
+  }, [frameId]);
 
-  // Rows grouped for group header rows, in display order.
-  const grouped = groups
-    .map((g) => ({ ...g, dims: rows.filter((d) => groupOf(d).id === g.id) }))
-    .filter((g) => g.dims.length > 0);
+  // Apply the filters to the static table.
+  useEffect(() => {
+    const table = frame()?.querySelector<HTMLTableElement>('table');
+    if (!table) return;
+    const q = normalize(query);
+    let count = 0;
+    const visibleGroups = new Set<string>();
+    for (const r of index()) {
+      let ok = groupSel.size === 0 || groupSel.has(r.group);
+      if (ok && q) ok = r.label.includes(q) || [...protoSel].some((s) => r.text.get(s)?.includes(q));
+      r.row.hidden = !ok;
+      if (ok) {
+        count += 1;
+        visibleGroups.add(r.group);
+      }
+    }
+    for (const g of groupRows.current) g.hidden = !visibleGroups.has(g.dataset.group ?? '');
+    for (const cell of table.querySelectorAll<HTMLElement>('[data-slug]')) cell.hidden = !protoSel.has(cell.dataset.slug ?? '');
+    table.style.setProperty('--cc-cols', String(protoSel.size));
+    table.dataset.details = showDetail ? 'on' : 'off';
+    setShown(count);
+  }, [groupSel, protoSel, query, showDetail, index]);
+
+  // Which protocol columns are out of view, whether the table fits its frame, and the edge fades.
+  useEffect(() => {
+    const el = frame();
+    const table = el?.querySelector('table');
+    if (!el || !table) return;
+    const wrap = el.parentElement;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const fr = el.getBoundingClientRect();
+      const stub = table.querySelector('thead th');
+      const left = fr.left + el.clientLeft + (stub?.getBoundingClientRect().width ?? 0);
+      const right = fr.left + el.clientLeft + el.clientWidth;
+      const next: ViewState = { ...START, right: [], left: [] };
+      next.fits = table.getBoundingClientRect().width <= el.clientWidth + 1;
+      next.atStart = el.scrollLeft <= 1;
+      next.atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+      for (const th of table.querySelectorAll<HTMLElement>('thead th[data-slug]:not([hidden])')) {
+        const r = th.getBoundingClientRect();
+        const seen = Math.min(r.right, right) - Math.max(r.left, left);
+        if (seen >= r.width * 0.6) next.inView += 1;
+        else (r.left + r.width / 2 > (left + right) / 2 ? next.right : next.left).push(th.dataset.name ?? '');
+      }
+      if (wrap) {
+        wrap.toggleAttribute('data-fits', next.fits);
+        wrap.toggleAttribute('data-at-start', next.atStart);
+        wrap.toggleAttribute('data-at-end', next.atEnd);
+      }
+      setView((prev) => (sameView(prev, next) ? prev : next));
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    schedule();
+    el.addEventListener('scroll', schedule, { passive: true });
+    const ro = new ResizeObserver(schedule);
+    ro.observe(el);
+    ro.observe(table);
+    return () => {
+      el.removeEventListener('scroll', schedule);
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [frameId, protoSel, showDetail]);
+
+  /** Moves the matrix sideways by about one protocol column. */
+  const page = (dir: 1 | -1) => {
+    const el = frame();
+    const col = el?.querySelector<HTMLElement>('thead th[data-slug]:not([hidden])');
+    if (!el || !col) return;
+    el.scrollBy({ left: dir * col.getBoundingClientRect().width, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  };
+
+  const filtered = groupSel.size > 0 || protoSel.size < protocols.length || query.trim() !== '';
+  const chipFilters = groupSel.size + (protocols.length - protoSel.size);
+  const active = chipFilters + (query.trim() ? 1 : 0);
+  const reset = () => {
+    setGroupSel(new Set());
+    setProtoSel(new Set(protocols.map((p) => p.slug)));
+    setQuery('');
+  };
+  const progress = useMemo(() => new Set(inProgress), [inProgress]);
+  const hint =
+    view.fits || (view.right.length === 0 && view.left.length === 0)
+      ? ''
+      : view.right.length > 0
+        ? `Scroll sideways for ${joinNames(view.right)}.`
+        : `Scroll back for ${joinNames(view.left)}.`;
 
   return (
-    <div className="cc-compare">
-      <div className="cc-filters" role="group" aria-label="Compare matrix filters">
-        <fieldset>
-          <legend>Dimension groups</legend>
-          <div className="cc-checks">
-            {groups.map((g) => (
-              <label key={g.id} className="cc-check">
-                <input type="checkbox" checked={groupSel.has(g.id)} onChange={() => toggle(groupSel, g.id, setGroupSel)} />
-                {g.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Protocols</legend>
-          <div className="cc-checks">
-            {protocols.map((p) => (
-              <label key={p.slug} className="cc-check">
-                <input type="checkbox" checked={protoSel.has(p.slug)} onChange={() => toggle(protoSel, p.slug, setProtoSel)} />
-                {p.short}
-                {!covered.has(p.slug) && <span className="sr-only"> (in progress)</span>}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="cc-field">
-          <label htmlFor={`${uid}-q`}>Search cells</label>
-          <input
+    <div className="cc-mx__controls">
+      <div className="cc-toolbar" role="group" aria-label="Compare matrix filters" data-open={open ? '' : undefined}>
+        <div className="cc-toolbar__row cc-toolbar__row--dock">
+          <SearchField
             id={`${uid}-q`}
-            className="cc-input"
-            type="search"
+            label={
+              <>
+                Search<span className="sr-only"> cells</span>
+              </>
+            }
             value={query}
-            placeholder="For example: SD-JWT, refunds"
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
+            placeholder="Search cells: SD-JWT, refunds, USDC"
           />
+          <div className="cc-toolbar__end">
+            <button type="button" className="btn btn--sm cc-filters-btn" aria-expanded={open} aria-controls={`${uid}-chips`} onClick={() => setOpen(!open)}>
+              Filters{chipFilters > 0 ? ` (${chipFilters})` : ''}
+            </button>
+            <ToggleChip pressed={showDetail} onToggle={() => setShowDetail(!showDetail)}>
+              Details
+            </ToggleChip>
+            <button type="button" className="btn btn--ghost btn--sm cc-reset" onClick={reset} disabled={!filtered}>
+              Reset<span className="cc-reset__more"> filters</span>
+              {active > 0 ? ` (${active})` : ''}
+            </button>
+          </div>
         </div>
-        <div className="cc-actions">
-          <label className="cc-check">
-            <input type="checkbox" checked={showDetail} onChange={() => setShowDetail(!showDetail)} />
-            Show details
-          </label>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setGroupSel(new Set());
-              setProtoSel(new Set(protocols.map((p) => p.slug)));
-              setQuery('');
-            }}
-          >
-            Reset filters
-          </button>
-        </div>
-      </div>
-      <p className="cc-count" aria-live="polite">
-        Showing {rows.length} of {dimensions.length} dimensions for {visibleProtocols.length} of {protocols.length} protocols.
-        {groupSel.size === 0 ? ' No group filter applied.' : ''}
-      </p>
-      {/* Focusable so keyboard users can scroll the wide table (WCAG 2.1.1). */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <div className="cc-frame" role="region" aria-labelledby={`${uid}-cap`} tabIndex={0}>
-        <table className="cc-table">
-          <caption id={`${uid}-cap`}>
-            Compare matrix: one row per dimension, one column per protocol. Each cell gives the value, its confidence and its
-            sources.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Dimension</th>
-              {visibleProtocols.map((p) => (
-                <th key={p.slug} scope="col" className="cc-cell">
-                  <ProtocolLabel p={p} />
-                  {!covered.has(p.slug) && (
-                    <div>
-                      <InProgressTag />
-                    </div>
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {grouped.length === 0 && (
-              <tr>
-                <td colSpan={visibleProtocols.length + 1} className="cc-cell--empty">
-                  No dimension matches these filters. Clear the search text or choose Reset filters.
-                </td>
-              </tr>
-            )}
-            {grouped.map((g) => [
-              <tr key={`g-${g.id}`} className="cc-group">
-                <th scope="colgroup" colSpan={visibleProtocols.length + 1}>
+        <div className="cc-toolbar__chips" id={`${uid}-chips`}>
+          <div className="cc-chips" role="group" aria-labelledby={`${uid}-gl`}>
+            <span className="cc-chips__label" id={`${uid}-gl`}>
+              Groups
+            </span>
+            <div className="cc-chips__list">
+              {groups.map((g) => (
+                <ToggleChip key={g.id} pressed={groupSel.has(g.id)} onToggle={() => setGroupSel(toggleInSet(groupSel, g.id))} count={g.count}>
                   {g.label}
-                </th>
-              </tr>,
-              ...g.dims.map((d) => (
-                <tr key={d.id} id={`dim-${d.id}`}>
-                  <th scope="row">{d.label}</th>
-                  {visibleProtocols.map((p) => {
-                    const c = idx.get(cellKey(p.slug, d.id));
-                    if (!c)
-                      return (
-                        <td key={p.slug} className="cc-cell cc-cell--empty">
-                          {covered.has(p.slug) ? 'No entry yet' : <InProgressTag />}
-                        </td>
-                      );
-                    return (
-                      <td key={p.slug} className="cc-cell">
-                        <div className="cc-cell__value">{c.value}</div>
-                        {showDetail && c.detail && <div className="cc-cell__detail">{c.detail}</div>}
-                        <div className="cc-cell__meta">
-                          <ConfBadge confidence={c.confidence} />
-                          <CiteMarker sources={c.sources} numbers={numbers} />
-                        </div>
-                      </td>
-                    );
-                  })}
-                </tr>
-              )),
-            ])}
-          </tbody>
-        </table>
+                </ToggleChip>
+              ))}
+            </div>
+          </div>
+          <div className="cc-chips" role="group" aria-labelledby={`${uid}-pl`}>
+            <span className="cc-chips__label" id={`${uid}-pl`}>
+              Protocols
+            </span>
+            <div className="cc-chips__list">
+              {protocols.map((p) => (
+                <ToggleChip key={p.slug} family={p.family} pressed={protoSel.has(p.slug)} onToggle={() => setProtoSel(toggleInSet(protoSel, p.slug))}>
+                  {p.short}
+                  {progress.has(p.slug) && <span className="sr-only"> (in progress)</span>}
+                </ToggleChip>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
+      <div className="cc-mx__status">
+        <p className="cc-count" aria-live="polite">
+          Showing {shown} of {total} dimensions for {protoSel.size} of {protocols.length} protocols.
+        </p>
+        {hint && <p className="cc-mx__hint">{hint}</p>}
+        {hint && (
+          <span className="cc-mx__pager">
+            <button type="button" className="btn btn--sm cc-mx__page" onClick={() => page(-1)} disabled={view.atStart} aria-label="Earlier columns">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+            <button type="button" className="btn btn--sm cc-mx__page" onClick={() => page(1)} disabled={view.atEnd} aria-label="Later columns">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          </span>
+        )}
+      </div>
+      {shown === 0 && (
+        <div className="card cc-empty" role="status">
+          <p>No dimension matches these filters. Clear the search text or reset the filters.</p>
+          <p>
+            <button type="button" className="btn btn--sm" onClick={reset}>
+              Reset filters
+            </button>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

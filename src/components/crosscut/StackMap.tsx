@@ -1,164 +1,103 @@
 /**
- * Stack map (ATLAS_PROMPT.md 4.5): layer rows by protocol columns, drawn with
- * @xyflow/react. Each protocol is a span over its primary layer (solid, tinted)
- * and secondary layers (dashed), joined by a vertical line. Blocks are links to
- * the protocol page. The page also renders a static table with the same data.
+ * Stack map (ATLAS_PROMPT.md 4.5), rendered on the server only as one real table drawn like the diagram: layers as
+ * rows (their names in a sticky first column), protocols as columns (monogram and name in the header). Each covered
+ * cell is a block that links to the protocol page: solid and tinted for the primary layer, dashed for a secondary
+ * one. A connector joins a protocol's blocks; it is dashed where the span skips a layer.
  */
-import { useMemo } from 'react';
-import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  Handle,
-  Position,
-  ReactFlow,
-  type Edge,
-  type Node,
-  type NodeProps,
-} from '@xyflow/react';
-import '@xyflow/react/dist/base.css';
 import { C_FAMILY_LABELS } from './lib/constants';
-import { DEFAULT_GEOMETRY, layerRows, layoutStack, spanLinks } from './lib/stack';
+import { layerRows, stackColumn } from './lib/stack';
 import type { ProtocolInfo } from './lib/protocols';
+import { MonoTile } from './parts';
 
 export interface StackMapProps {
   protocols: ProtocolInfo[];
+  captionId: string;
 }
 
-type LaneData = { label: string };
-type HeadData = { p: ProtocolInfo };
-type BlockData = { p: ProtocolInfo; layerLabel: string; coverage: 'primary' | 'secondary' };
-
-const hidden = { opacity: 0, pointerEvents: 'none' as const, width: 1, height: 1, minWidth: 0, minHeight: 0, border: 0 };
-
-function LaneNode({ data }: NodeProps<Node<LaneData>>) {
-  return <div className="cc-stack-lane">{data.label}</div>;
-}
-
-function HeadNode({ data }: NodeProps<Node<HeadData>>) {
-  const p = data.p;
+export default function StackMap({ protocols, captionId }: StackMapProps) {
+  const placed = protocols.filter((p) => p.layerPrimary);
+  const rows = layerRows();
+  const columns = placed.map((p) => ({ p, cells: stackColumn(p) }));
   return (
-    <div className="cc-stack-head">
-      <span className="cc-mono" data-family={p.family ?? undefined} title={p.name}>
-        {p.monogram}
-      </span>
-    </div>
-  );
-}
-
-function BlockNode({ data }: NodeProps<Node<BlockData>>) {
-  const { p, layerLabel, coverage } = data;
-  const label = `${p.short}: ${coverage} layer ${layerLabel}${p.family ? ` (family: ${C_FAMILY_LABELS[p.family]})` : ''}`;
-  const body = (
-    <>
-      <Handle type="target" position={Position.Top} style={hidden} isConnectable={false} />
-      <span className="cc-stack-block__name">{p.short}</span>
-      <span className="cc-stack-block__cov">{coverage === 'primary' ? 'Primary' : 'Secondary'}</span>
-      <Handle type="source" position={Position.Bottom} style={hidden} isConnectable={false} />
-    </>
-  );
-  return p.hasPage ? (
-    <a className="cc-stack-block nodrag nopan" href={`/p/${p.slug}/`} data-family={p.family ?? undefined} data-coverage={coverage} aria-label={label}>
-      {body}
-    </a>
-  ) : (
-    <span className="cc-stack-block cc-stack-block--off" data-family={p.family ?? undefined} data-coverage={coverage} aria-label={`${label}, page in progress`}>
-      {body}
-    </span>
-  );
-}
-
-const nodeTypes = { lane: LaneNode, head: HeadNode, block: BlockNode };
-
-export default function StackMap({ protocols }: StackMapProps) {
-  const g = DEFAULT_GEOMETRY;
-  const headH = 48;
-  const { nodes, edges } = useMemo(() => {
-    const placed = protocols.filter((p) => p.layerPrimary);
-    const rows = layerRows();
-    const width = g.laneLabelWidth + placed.length * g.colWidth;
-    const n: Node[] = [];
-    rows.forEach((r, i) =>
-      n.push({
-        id: `lane-${r.id}`,
-        type: 'lane',
-        position: { x: 0, y: headH + i * g.rowHeight },
-        data: { label: r.label },
-        width,
-        height: g.rowHeight,
-        draggable: false,
-        selectable: false,
-        focusable: false,
-        zIndex: 0,
-      }),
-    );
-    placed.forEach((p, col) =>
-      n.push({
-        id: `head-${p.slug}`,
-        type: 'head',
-        position: { x: g.laneLabelWidth + col * g.colWidth, y: 0 },
-        data: { p },
-        width: g.colWidth,
-        height: headH,
-        draggable: false,
-        selectable: false,
-        focusable: false,
-      }),
-    );
-    const blocks = layoutStack(placed, g);
-    const bySlug = new Map(placed.map((p) => [p.slug, p]));
-    const labels = new Map(rows.map((r) => [r.id, r.label]));
-    for (const b of blocks) {
-      n.push({
-        id: b.id,
-        type: 'block',
-        position: { x: b.x, y: headH + b.y },
-        data: { p: bySlug.get(b.protocol as ProtocolInfo['slug']), layerLabel: labels.get(b.layer) ?? b.layer, coverage: b.coverage },
-        width: b.width,
-        height: b.height,
-        draggable: false,
-        selectable: false,
-        focusable: false,
-        zIndex: 2,
-      });
-    }
-    const e: Edge[] = spanLinks(blocks).map(([a, b]) => ({
-      id: `${a.id}->${b.id}`,
-      source: a.id,
-      target: b.id,
-      type: 'straight',
-      focusable: false,
-      selectable: false,
-      style: { strokeWidth: 2, strokeDasharray: b.rowIndex - a.rowIndex > 1 ? '4 4' : undefined },
-      zIndex: 1,
-    }));
-    return { nodes: n, edges: e };
-  }, [protocols, g]);
-
-  return (
-    <div className="cc-stack">
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        fitView
-        fitViewOptions={{ padding: 0.04, minZoom: 0.5 }}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        elementsSelectable={false}
-        nodesFocusable={false}
-        edgesFocusable={false}
-        zoomOnScroll={false}
-        preventScrolling={false}
-        panOnScroll={false}
-        minZoom={0.5}
-        maxZoom={2}
-        proOptions={{ hideAttribution: true }}
-        aria-label="Stack map: layers as rows, protocols as columns"
-      >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="var(--border)" />
-        <Controls showInteractive={false} position="bottom-right" />
-      </ReactFlow>
-    </div>
+    <table className="stackmap" style={{ ['--stack-cols' as string]: placed.length }}>
+      <caption id={captionId} className="sr-only">
+        Stack map: layers as rows, protocols as columns. Each cell says whether the layer is the protocol's primary layer, a
+        secondary layer or not covered.
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" className="stackmap__corner">
+            Layer
+          </th>
+          {placed.map((p) => (
+            <th key={p.slug} scope="col" className="stackmap__proto" data-family={p.family ?? undefined}>
+              {p.hasPage ? (
+                <a className="stackmap__head" href={`/p/${p.slug}/`}>
+                  <MonoTile p={p} />
+                  <span className="stackmap__name">{p.short}</span>
+                </a>
+              ) : (
+                <span className="stackmap__head">
+                  <MonoTile p={p} />
+                  <span className="stackmap__name">{p.short}</span>
+                </span>
+              )}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={r.id}>
+            <th scope="row">{r.label}</th>
+            {columns.map(({ p, cells }) => {
+              const c = cells[i]!;
+              const word = c.coverage === 'primary' ? 'Primary' : 'Secondary';
+              const label = `${p.short} ${word}: ${r.label} layer${p.family ? ` (family: ${C_FAMILY_LABELS[p.family]})` : ''}`;
+              return (
+                <td
+                  key={p.slug}
+                  data-coverage={c.coverage ?? 'none'}
+                  data-top={c.top ?? undefined}
+                  data-bottom={c.bottom ?? undefined}
+                  data-family={p.family ?? undefined}
+                >
+                  {c.coverage ? (
+                    p.hasPage ? (
+                      <a className="cc-stack-block" href={`/p/${p.slug}/`} data-coverage={c.coverage} aria-label={label}>
+                        <span className="cc-stack-block__name">{p.short}</span>
+                        <span className="cc-stack-block__cov">{word}</span>
+                      </a>
+                    ) : (
+                      <span className="cc-stack-block cc-stack-block--off" data-coverage={c.coverage} aria-label={`${label}, page in progress`} role="img">
+                        <span className="cc-stack-block__name">{p.short}</span>
+                        <span className="cc-stack-block__cov">{word}</span>
+                      </span>
+                    )
+                  ) : (
+                    <span className="sr-only">Not covered</span>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Family</th>
+          {placed.map((p) => (
+            <td key={p.slug} data-family={p.family ?? undefined}>
+              {p.family && (
+                <span className="stackmap__family">
+                  <span className="dot" data-family={p.family} aria-hidden="true" />
+                  {C_FAMILY_LABELS[p.family]}
+                </span>
+              )}
+            </td>
+          ))}
+        </tr>
+      </tfoot>
+    </table>
   );
 }
