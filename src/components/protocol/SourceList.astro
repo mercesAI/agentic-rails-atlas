@@ -3,6 +3,11 @@
  * Footer numbered source list. Item N carries id="src-N" so `<Cite>` markers
  * and the citation drawer can link to it. Unknown ids still get a numbered row.
  * Styles: ./source-list.css (they win inside .prose, where hubs and tools render the list).
+ *
+ * Protocol pages (/p/...) show the list open: it is the page footer, and the rail and the section bar point at it.
+ * Every other page (hubs, tools, scenario, persona and orbit pages) gets it collapsed in a disclosure that names the
+ * count, still rendered on the server; a link or deep link to #src-N or #sources opens it, and printing opens it too.
+ * `open` overrides that choice for one call site.
  */
 import ExternalLink from '../ui/ExternalLink.astro';
 import { getPageContext } from '../../lib/citations';
@@ -10,8 +15,11 @@ import './source-list.css';
 
 export interface Props {
   page: string;
+  /** Show the list open (default: open on protocol pages, collapsed elsewhere). */
+  open?: boolean;
 }
 const { page } = Astro.props;
+const open = Astro.props.open ?? Astro.url.pathname.startsWith('/p/');
 const ctx = getPageContext(page);
 const order = ctx?.order ?? [];
 const TYPE_LABELS: Record<string, string> = {
@@ -28,16 +36,31 @@ const TYPE_LABELS: Record<string, string> = {
   other: 'Other',
 };
 const noun = order.length === 1 ? 'source' : 'sources';
+const fold = !open && order.length > 0;
+/** The list sits in a disclosure when folded, else in a plain wrapper. */
+const Body = fold ? 'details' : 'div';
 ---
-<section class="source-list" id="sources" aria-labelledby="sources-h">
-  <div class="source-list__head">
-    <h2 id="sources-h" class="source-list__h">Sources</h2>
-    {order.length > 0 && <p class="source-list__count">{order.length}<span class="sr-only"> {noun}</span></p>}
-  </div>
+<section class:list={['source-list', { 'source-list--fold': fold }]} id="sources" aria-labelledby="sources-h">
+  {fold ? (
+    /* The disclosure row reads as the heading; the real h2 stays in the outline for screen readers. */
+    <h2 id="sources-h" class="sr-only">Sources</h2>
+  ) : (
+    <div class="source-list__head">
+      <h2 id="sources-h" class="source-list__h">Sources</h2>
+      {order.length > 0 && <p class="source-list__count">{order.length}<span class="sr-only"> {noun}</span></p>}
+    </div>
+  )}
   {order.length === 0 ? (
     <p class="source-list__lede">No sources are attached to this page yet.</p>
   ) : (
-    <>
+    <Body class:list={[fold ? 'disclosure source-list__fold' : 'source-list__body']} data-source-fold={fold ? '' : undefined}>
+      {fold && (
+        <summary>
+          <span>Sources</span>
+          <span class="source-list__count"><span class="sr-only">(</span>{order.length}<span class="sr-only">)</span></span>
+          <span class="source-list__hint" aria-hidden="true"><span class="source-list__hint-show">Show the list</span><span class="source-list__hint-hide">Hide the list</span></span>
+        </summary>
+      )}
       <ol class="source-list__items">
         {order.map((id, i) => {
           const s = ctx?.sources.get(id);
@@ -60,6 +83,87 @@ const noun = order.length === 1 ? 'source' : 'sources';
           );
         })}
       </ol>
-    </>
+    </Body>
   )}
 </section>
+
+<script>
+  // The collapsed list opens when something points into it: a link on the page (the drawer's "Jump to source n", a
+  // flow player's source numbers), the address (#src-n or #sources, also after a client-side navigation), and printing
+  // (a closed disclosure does not print). An opening for a link or the address is instant, so the page is already as
+  // tall as it will be when the browser or the router scrolls to the entry.
+  const FOLD = 'details[data-source-fold]';
+  const targetOf = (hash: string): HTMLElement | null => {
+    if (hash.length < 2) return null;
+    try {
+      return document.getElementById(decodeURIComponent(hash.slice(1)));
+    } catch {
+      return null;
+    }
+  };
+  const foldFor = (target: HTMLElement | null): HTMLDetailsElement | null =>
+    target?.closest<HTMLDetailsElement>(FOLD) ?? (target?.id === 'sources' ? target.querySelector<HTMLDetailsElement>(FOLD) : null);
+  /**
+   * Opens the fold that holds `target` without its height transition (also one the browser has just opened for the
+   * fragment, whose transition would otherwise still hold the list at zero height); true when it holds the target.
+   */
+  const reveal = (target: HTMLElement | null): boolean => {
+    const fold = foldFor(target);
+    if (!fold) return false;
+    fold.setAttribute('data-instant', '');
+    fold.open = true;
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => fold.removeAttribute('data-instant')));
+    return true;
+  };
+  let landing = 0;
+  /**
+   * Brings an entry of the list into view, and puts it back once or twice while content above it settles (fonts,
+   * islands), unless the reader has scrolled meanwhile.
+   */
+  const land = (target: HTMLElement) => {
+    const ticket = ++landing;
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    let y = window.scrollY;
+    let top = target.getBoundingClientRect().top;
+    for (const ms of [250, 800]) {
+      window.setTimeout(() => {
+        if (ticket !== landing || window.scrollY !== y || !target.isConnected) return;
+        if (Math.abs(target.getBoundingClientRect().top - top) > 4) {
+          target.scrollIntoView({ block: 'start', behavior: 'instant' });
+          y = window.scrollY;
+          top = target.getBoundingClientRect().top;
+        }
+      }, ms);
+    }
+  };
+  /** The address points into the list: open it and bring the entry into view. */
+  const fromAddress = () => {
+    const target = targetOf(location.hash);
+    if (target && reveal(target)) land(target.id === 'sources' ? (target.querySelector<HTMLElement>(FOLD) ?? target) : target);
+  };
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href*="#"]');
+      // Citation markers open the drawer instead (it prevents the jump); without it the address change opens the list.
+      if (!a || a.hasAttribute('data-cite')) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin === location.origin && url.pathname === location.pathname) reveal(targetOf(url.hash));
+    },
+    true,
+  );
+  window.addEventListener('hashchange', fromAddress);
+  // On the first load the script may run after the router's first page-load event: check the address now as well.
+  document.addEventListener('astro:page-load', fromAddress);
+  fromAddress();
+  const openedForPrint: HTMLDetailsElement[] = [];
+  window.addEventListener('beforeprint', () => {
+    for (const fold of document.querySelectorAll<HTMLDetailsElement>(FOLD)) {
+      if (fold.open) continue;
+      fold.open = true;
+      openedForPrint.push(fold);
+    }
+  });
+  window.addEventListener('afterprint', () => openedForPrint.splice(0).forEach((fold) => (fold.open = false)));
+</script>

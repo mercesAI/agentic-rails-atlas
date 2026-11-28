@@ -53,22 +53,32 @@
 /* Collapsed form (hubs, tools and detail pages): the heading row is the disclosure, with the count. The visible
    summary text repeats the visually hidden h2, which keeps the page's heading outline. */
 .source-list .source-list__fold > summary {
-  min-height: 3rem; gap: 0.7rem; color: var(--fg);
+  width: fit-content; min-height: 3rem; gap: 0.7rem; padding-inline: 0.15rem 0.5rem; color: var(--fg);
   font-family: var(--font-heading); font-size: var(--text-xl); font-weight: 650; letter-spacing: -0.01em;
+  transition: var(--tr-ui);
 }
-.source-list .source-list__fold > summary:hover { color: var(--fg); }
+.source-list .source-list__fold > summary:hover { color: var(--fg); background: var(--surface-hover); }
 .source-list .source-list__fold > summary::before { width: 0.55rem; height: 0.55rem; margin-right: 0.2rem; color: var(--fg-muted); }
 .source-list .source-list__fold > summary:hover::before { color: var(--fg); }
 .source-list .source-list__fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .source-list .source-list__hint { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 400; letter-spacing: 0; color: var(--fg-muted); }
+.source-list .source-list__fold > summary:hover .source-list__hint { color: var(--link-hover); }
 .source-list .source-list__fold[open] .source-list__hint-show,
 .source-list .source-list__fold:not([open]) .source-list__hint-hide { display: none; }
+.source-list .source-list__fold .source-list__items { margin-top: var(--space-4); }
+/* Root scroll padding clears the header; the entry keeps a little air above its tinted plate. */
+.source-list .source-list__fold .source-list__items > li { scroll-margin-top: 0.75rem; }
+/* Opened for a link or the address: no height transition, so the page has its full height before the jump. */
+.source-list .source-list__fold[data-instant]::details-content { transition: none; }
 
 @media (max-width: 640px) {
   .source-list .source-list__items { padding-left: 2.75rem; }
   .source-list .source-list__items > li:target::before { left: -2.75rem; }
 }
 
+/* Print shows the whole list: the page script opens the disclosure before printing, and where the browser supports
+   the content pseudo-element a closed one shows its list anyway. */
 @media print {
   .source-list .source-list__fold > summary::before, .source-list .source-list__hint { display: none; }
+  .source-list .source-list__fold::details-content { content-visibility: visible; block-size: auto; }
 }
