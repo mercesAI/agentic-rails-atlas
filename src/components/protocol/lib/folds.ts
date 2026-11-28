@@ -9,6 +9,17 @@
  * Safe to call on every astro:page-load; returns a cleanup function.
  */
 
+/**
+ * Opens a disclosure at once: without its height transition (data-instant, ui.css), so the page has its full height
+ * in the frame that jumps to the target and nothing below the landing moves a frame later.
+ */
+function openNow(d: HTMLDetailsElement): void {
+  d.setAttribute('data-instant', '');
+  d.open = true;
+  const view = d.ownerDocument.defaultView ?? window;
+  view.requestAnimationFrame(() => view.requestAnimationFrame(() => d.removeAttribute('data-instant')));
+}
+
 /** Opens every closed <details> around `target` (and its own data-open-on-target fold); true when one opened. */
 export function revealTarget(target: Element): boolean {
   let opened = false;
@@ -16,13 +27,13 @@ export function revealTarget(target: Element): boolean {
     // A target in the summary of a closed disclosure is on screen already; only the ones around it must open.
     const inSummary = target.closest('summary')?.parentElement === d;
     if (!d.open && !inSummary) {
-      d.open = true;
+      openNow(d);
       opened = true;
     }
   }
   const own = target.querySelector<HTMLDetailsElement>(':scope > details[data-open-on-target]');
   if (own && !own.open) {
-    own.open = true;
+    openNow(own);
     opened = true;
   }
   return opened;
