@@ -247,7 +247,7 @@ export function initProtocolReader(): () => void {
     const name = make('p', 'sec-sources__name');
     name.append(make('span', 'sec-sources__letter', id.charAt(0).toUpperCase()), ` ${h ? headingText(h).replace(/^[A-Z]\.\s*/, '') : ''} `);
     const count = make('span', 'sec-sources__count', String(ns.length));
-    count.setAttribute('aria-label', `${ns.length} ${ns.length === 1 ? 'source' : 'sources'}`);
+    count.append(make('span', 'sr-only', ns.length === 1 ? ' source' : ' sources'));
     name.append(count);
     const parts: Node[] = [name];
     if (!ns.length) parts.push(make('p', 'sec-sources__empty', emptyNotes[id] ?? 'No sources cited in this section.'));
