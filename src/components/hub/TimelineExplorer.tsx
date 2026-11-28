@@ -129,7 +129,7 @@ function CiteMarker({ e }: { e: HubEvent }) {
 
 function EventCard({ e, lane, showLane }: { e: HubEvent; lane: LaneInfo | undefined; showLane: boolean }) {
   return (
-    <li className="tl-event" data-family={lane?.family} data-group={lane?.group}>
+    <li className="tl-event" data-family={lane?.family}>
       <div className="tl-event__head">
         <time dateTime={e.date} className="tl-event__date">
           {e.date}
@@ -263,12 +263,15 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
   const active = laneSel.size + kindSel.size + confSel.size;
   const isDefault = active === 0 && query === '' && from === preset.from && to === preset.to;
 
-  // Bring a deep-linked lane into view once its row is drawn from the loaded data (the controls sit above it).
+  // Bring a deep-linked lane into view once its row is drawn from the loaded data (the controls sit above it): the
+  // chart with its axis, opened at its earliest end so the lane reads from its start (the frame runs right to left).
   useEffect(() => {
     if (!jumpLane || !ready) return;
     const row = document.getElementById(`lane-${jumpLane}`);
     if (!row) return;
-    row.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    const chart = row.closest<HTMLElement>('.tl-chart');
+    chart?.scrollTo({ left: -chart.scrollWidth });
+    (row.closest<HTMLElement>('.tl-body') ?? row).scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
     setJumpLane(null);
   }, [jumpLane, ready, visibleLanes.length]);
 
@@ -354,7 +357,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
           from <time dateTime={shown.first}>{shown.first}</time> to <time dateTime={shown.last}>{shown.last}</time>
         </>
       )}
-      {view === 'lanes' && `, grouped by ${axis.mode}`}.
+      {view === 'lanes' && <span className="tl-status__mode">, grouped by {axis.mode}</span>}.
     </>
   );
 
@@ -394,7 +397,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
               className="input tl-search__input"
               type="search"
               value={query}
-              placeholder="Search titles and details"
+              placeholder="Search events"
               disabled={!ready}
               onChange={(e) => {
                 setQuery(e.currentTarget.value);
@@ -415,7 +418,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
               type="button"
               className="btn btn--sm tl-filters-btn"
               aria-expanded={filtersOpen}
-              aria-controls="tl-range tl-filters"
+              aria-controls="tl-years tl-filters"
               disabled={!ready}
               onClick={() => setFiltersOpen(!filtersOpen)}
             >
@@ -427,7 +430,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
               Reset
             </button>
           </div>
-          <div className="tl-range" id="tl-range">
+          <div className="tl-range">
             <div
               className="segmented tl-seg tl-zoom"
               role="group"
@@ -453,7 +456,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
                 </button>
               ))}
             </div>
-            <div className="tl-years">
+            <div className="tl-years" id="tl-years">
               <label className="tl-years__field">
                 <span>From</span>
                 <select
@@ -583,7 +586,15 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
             <a className="tl-skip" href="#tl-panel" data-print="hide">
               Skip the lanes
             </a>
-            <div className="tl-chart" role="region" aria-label="Timeline lanes" data-mode={axis.mode} style={vars({ '--units': units })}>
+            <div
+              className="tl-chart"
+              role="region"
+              aria-label="Timeline lanes"
+              data-mode={axis.mode}
+              data-axis-start={axis.start}
+              data-axis-end={axis.end}
+              style={vars({ '--units': units })}
+            >
               <div className="tl-chart__inner">
                 <div className="tl-axis" aria-hidden="true">
                   <span className="tl-corner" />
@@ -711,11 +722,16 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
                 {current ? `${currentLane?.label ?? current.lane}, ${current.period}` : 'Latest events'}
               </h2>
               <p className="tl-panel__sub">
-                {current
-                  ? `${plural(current.events.length, 'event')}, newest first.`
-                  : panelEvents.length > 0
-                    ? `The ${plural(panelEvents.length, 'newest event')} in this view. Select a marker to read the events of one ${axis.mode}.`
-                    : 'No events in this view.'}
+                {current ? (
+                  `${plural(current.events.length, 'event')}, newest first.`
+                ) : panelEvents.length > 0 ? (
+                  <>
+                    The {plural(panelEvents.length, 'newest event')} in this view.
+                    <span className="tl-js-only"> Select a marker to read the events of one {axis.mode}.</span>
+                  </>
+                ) : (
+                  'No events in this view.'
+                )}
               </p>
               {current && (
                 <div className="tl-panel__actions">
@@ -739,8 +755,8 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
         <div className="tl-list">
           {listEvents.length === 0 && empty}
           {groupByYear(listEvents.slice(0, listLimit), 'desc').map(([year, list]) => (
-            <section key={year} className="tl-list__year" aria-labelledby={`tl-y-${year}`}>
-              <h2 id={`tl-y-${year}`} className="tl-list__h">
+            <section key={year} className="tl-list__year">
+              <h2 className="tl-list__h">
                 {year} <span className="tl-list__n">{plural(perYear[String(year)] ?? list.length, 'event')}</span>
               </h2>
               <ol className="tl-list__events">

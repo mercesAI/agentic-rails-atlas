@@ -84,7 +84,7 @@
 .tl[data-failed] .tl-status { color: var(--fg); font-weight: 560; }
 .tl-nojs { display: none; }
 :root:not(.js) .tl-nojs { display: block; font-size: var(--text-sm); color: var(--fg-muted); }
-:root:not(.js) .tl-toolbar { display: none; }
+:root:not(.js) :is(.tl-toolbar, .tl-keys, .tl-js-only, .tl-skip) { display: none; }
 
 /* ---------------------------------------------------------------- chart and panel layout */
 .tl-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
@@ -265,7 +265,8 @@ a.tl-row__name:hover { text-decoration-color: currentColor; }
 .tl-event__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; font-size: var(--text-sm); line-height: 1.4; color: var(--fg-muted); }
 .tl-event__date { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg); }
 .tl-event__lane { font-weight: 600; color: var(--family-ink, var(--fg-muted)); }
-.tl-event[data-group='global'] .tl-event__lane { font-style: italic; }
+/* A lane without a family is a global one (standards, policy, market, prehistory). */
+.tl-event:not([data-family]) .tl-event__lane { font-style: italic; }
 .tl-event__title { max-width: 80ch; font-weight: 600; line-height: var(--leading-snug); color: var(--fg); text-wrap: pretty; }
 .tl-event__detail { max-width: 80ch; font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); text-wrap: pretty; }
 /* A word with nowhere to break (a hex address) keeps its line and scrolls in place when the column is narrower. */
@@ -287,11 +288,11 @@ a.tl-row__name:hover { text-decoration-color: currentColor; }
 }
 
 /* ---------------------------------------------------------------- narrower screens */
-/* Below 900 px the zoom, the years and the chip rows fold behind the Filters button. */
+/* Below 900 px the years and the chip rows fold behind the Filters button; the zoom presets stay. */
 @media (max-width: 899.98px) {
   .tl-filters-btn__more { display: none; }
   .tl-filters-btn__all { display: inline; }
-  .tl-toolbar:not([data-open]) :is(.tl-range, .tl-filters) { display: none; }
+  .tl-toolbar:not([data-open]) :is(.tl-years, .tl-filters) { display: none; }
   .tl-toolbar__row { row-gap: var(--space-3); }
   .tl-toolbar__acts { margin-left: auto; }
   .tl-range { flex-basis: 100%; margin-left: 0; }
@@ -301,6 +302,9 @@ a.tl-row__name:hover { text-decoration-color: currentColor; }
   /* The three confidence counts share one chip, which wraps inside itself on the narrowest screens. */
   .tl-stat--conf { flex-wrap: wrap; gap: 0 var(--space-3); border-radius: var(--radius-lg); }
   .tl-search { flex-basis: 100%; max-width: none; }
+  .tl-toolbar__row { row-gap: var(--space-2); }
+  /* The legend names the bucket, so the status fits one line. */
+  .tl-status__mode { display: none; }
   .tl-chips { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   .tl-chips__label { padding-top: 0; }
   /* A chip row scrolls sideways in one line instead of stacking rows of chips. */
@@ -314,11 +318,17 @@ a.tl-row__name:hover { text-decoration-color: currentColor; }
   .tl-row__label { padding-left: var(--space-3); }
   .tl-panel { padding: var(--space-4) var(--space-4) var(--space-5); }
 }
-/* The four zoom presets do not fit one row on a phone: two rows, the pressed one filled (no sliding thumb). */
+/* On a phone the four zoom presets share the full width in one row, a little tighter, so their widths follow their
+   labels: the pressed one is filled instead of the sliding thumb, which needs equal widths. Below 360 px they take
+   two rows. */
 @media (max-width: 560px) {
-  .tl-zoom { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .tl-zoom { width: 100%; }
   .tl-zoom::before { display: none; }
+  .tl-zoom .segmented__btn { padding-inline: 0.2rem; font-size: 0.8125rem; }
   .tl-zoom .segmented__btn[aria-pressed='true'] { color: var(--accent-fg); background: var(--accent); }
+}
+@media (max-width: 359.98px) {
+  .tl-zoom { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ================================================================ what's new */

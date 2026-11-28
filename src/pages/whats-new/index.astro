@@ -103,7 +103,7 @@ type Ev = HubEvent;
             const card = (e: Ev, later: boolean) => {
               const lane = laneOf.get(e.lane);
               return (
-                <li class="tl-event" data-family={lane?.family} data-group={lane?.group} data-wn-event={later ? 'later' : ''} data-lane={e.lane}>
+                <li class="tl-event" data-family={lane?.family} data-lane={e.lane} data-later={later || undefined}>
                   <div class="tl-event__head">
                     {later && <time datetime={e.date} class="tl-event__date">{e.date}</time>}
                     <span class="tl-event__lane">{lane?.short ?? e.lane}</span>
@@ -115,14 +115,15 @@ type Ev = HubEvent;
                 </li>
               );
             };
+            // A day is a heading and its list, not a named region: 60-odd regions would crowd the landmark list.
             const day = (d: { date: string; events: Ev[] }) => (
-              <section class="wn-day" id={`day-${d.date}`} aria-labelledby={`day-${d.date}-h`} data-wn-group>
+              <div class="wn-day" id={`day-${d.date}`} data-wn-group>
                 <div class="wn-day__rail">
-                  <h3 class="wn-day__date" id={`day-${d.date}-h`}><time datetime={d.date}>{d.date}</time></h3>
+                  <h3 class="wn-day__date"><time datetime={d.date}>{d.date}</time></h3>
                   <p class="wn-day__n" data-wn-count>{plural(d.events.length, 'event')}</p>
                 </div>
                 <ol class="wn-day__events">{d.events.map((e) => card(e, false))}</ol>
-              </section>
+              </div>
             );
             return (
               <>

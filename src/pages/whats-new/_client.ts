@@ -12,7 +12,7 @@ const ROOT = '[data-wn]';
 
 function setup(root: HTMLElement): void {
   const chips = [...root.querySelectorAll<HTMLButtonElement>('button[data-wn-lane]')];
-  const items = [...root.querySelectorAll<HTMLElement>('[data-wn-event]')];
+  const items = [...root.querySelectorAll<HTMLElement>('li[data-lane]')];
   const groups = [...root.querySelectorAll<HTMLElement>('[data-wn-group]')];
   const older = root.querySelector<HTMLDetailsElement>('details[data-wn-older]');
   const olderCount = root.querySelector<HTMLElement>('[data-wn-older-count]');
@@ -20,19 +20,19 @@ function setup(root: HTMLElement): void {
   const reset = root.querySelector<HTMLButtonElement>('[data-wn-reset]');
   const selected = new Set<string>();
 
-  const visible = (scope: ParentNode) => [...scope.querySelectorAll<HTMLElement>('[data-wn-event]')].filter((el) => !el.hidden).length;
-  // The status counts the window's events; events dated after the build (data-wn-event="later") are filtered too.
-  const inWindow = items.filter((el) => el.dataset.wnEvent !== 'later').length;
+  const visible = (scope: ParentNode) => [...scope.querySelectorAll<HTMLElement>('li[data-lane]')].filter((el) => !el.hidden).length;
+  // The status counts the window's events; events dated after the build (data-later) are filtered too.
+  const inWindow = items.filter((el) => el.dataset.later === undefined).length;
   const apply = () => {
     const filtered = selected.size > 0;
     let shown = 0;
     for (const el of items) {
       const on = !filtered || selected.has(el.dataset.lane ?? '');
       el.hidden = !on;
-      if (on && el.dataset.wnEvent !== 'later') shown += 1;
+      if (on && el.dataset.later === undefined) shown += 1;
     }
     for (const g of groups) {
-      const total = g.querySelectorAll('[data-wn-event]').length;
+      const total = g.querySelectorAll('li[data-lane]').length;
       const n = visible(g);
       g.hidden = n === 0;
       const line = g.querySelector<HTMLElement>('[data-wn-count]');
@@ -64,10 +64,14 @@ function setup(root: HTMLElement): void {
   apply();
 }
 
-/** Opens the older days without their height transition when the address points into them. */
+/**
+ * When the address points into the older days, opens them without their height transition and brings the target
+ * into view. The browser may have opened the disclosure for the fragment already, mid-transition, and scrolled to
+ * where the target was while the list was still collapsed, so the target is scrolled to again either way.
+ */
 function revealTarget(): void {
   const older = document.querySelector<HTMLDetailsElement>(`${ROOT} details[data-wn-older]`);
-  if (!older || older.open || location.hash.length < 2) return;
+  if (!older || location.hash.length < 2) return;
   let id: string;
   try {
     id = decodeURIComponent(location.hash.slice(1));
@@ -78,8 +82,10 @@ function revealTarget(): void {
   if (!target || !older.contains(target)) return;
   older.setAttribute('data-instant', '');
   older.open = true;
-  target.scrollIntoView({ block: 'start' });
-  requestAnimationFrame(() => requestAnimationFrame(() => older.removeAttribute('data-instant')));
+  requestAnimationFrame(() => {
+    target.scrollIntoView({ block: 'start' });
+    requestAnimationFrame(() => older.removeAttribute('data-instant'));
+  });
 }
 
 let opened: HTMLDetailsElement[] = [];
