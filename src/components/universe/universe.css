@@ -42,7 +42,7 @@
 .universe__dialog .u-seg { width: 100%; }
 .universe__dialog .u-seg .segmented__btn { min-height: 2.375rem; padding: 0 0.4rem; }
 .universe__dialog .u-persona__panel { right: auto; left: 0; max-width: calc(100vw - 2rem); }
-.universe__dialog .universe__body { padding: 0; background: none; box-shadow: none; }
+.universe__dialog .universe__body { padding: 0; background: none; box-shadow: none; --u-plate: var(--bg); }
 .universe__dialog .universe__body::before, .universe__dialog .universe__body::after { display: none; }
 /* Under the chart: the zoom buttons, then the caveat; the view's name is already on the switch above. */
 .universe__dialog .universe__chart { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
@@ -134,6 +134,8 @@
   grid-template-columns: minmax(0, 1fr) 20rem;
   padding: var(--space-5); border-radius: var(--radius-xl);
   background: var(--bg-elevated); box-shadow: var(--elev-1);
+  /* The plate's color, under the captions that knock out the lines behind them. */
+  --u-plate: var(--bg-elevated);
 }
 /* The graticule: fine coordinate lines every 48 px, faded toward the edges. */
 .universe__body::before {
@@ -255,7 +257,12 @@
   display: grid; justify-items: center; gap: 2px; width: max-content; max-width: max(150px, 17cqw);
   text-align: center; pointer-events: none;
   /* A knockout halo in the plate color lets relation lines pass behind the captions. */
-  text-shadow: 0 0 2px var(--bg-elevated), 0 0 4px var(--bg-elevated), 0 0 8px var(--bg-elevated);
+  text-shadow: 0 0 2px var(--u-plate), 0 0 4px var(--u-plate), 0 0 8px var(--u-plate);
+}
+/* Each caption also sits on a patch of the plate's own color (a spread shadow, so nothing reflows): a relation line or
+   a guide passes behind the words, never through their letters. */
+.ub__below :is(.ub__tagline, .ub__status, .ub__name, .ub__date) {
+  background: var(--u-plate); border-radius: 3px; box-shadow: 0 0 0 3px var(--u-plate);
 }
 /* Captions change with the view (taglines, names, dates): after a switch they fade in behind the glide. */
 .ub__below[data-fade] { animation: fade-in var(--dur-base) var(--ease-out) var(--dur-fast) both; }

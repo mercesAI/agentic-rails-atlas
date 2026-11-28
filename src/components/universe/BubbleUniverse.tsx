@@ -1011,6 +1011,7 @@ function Stage(props: StageProps) {
 
               {sorted.map((p, i) => {
                 const n = layout.nodes[p.slug];
+                const monoFor = (q: UniverseProtocol) => mode === 'layers' || (layout.compact && !/\s/.test(q.bubbleLabel) && q.bubbleLabel.length > 6);
                 if (!n) return null;
                 const rel = relevanceOf(personaMap, persona || null, p.slug);
                 const ring = ringStyle(p.rails);
@@ -1049,15 +1050,19 @@ function Stage(props: StageProps) {
                     onKeyDown={(e) => props.onBubbleKey(e, p.slug)}
                   >
                     <span className="ub__disc" style={{ viewTransitionName: `bubble-${p.slug}` }}>
-                      {/* Layers draws small discs: the monogram fits inside, the name goes under it. */}
-                      {mode === 'layers' ? (
+                      {/* Layers draws small discs: the monogram fits inside, the name goes under it. So do the small
+                          discs of the other views for a one-word label too long for them (ERC-8004): it never breaks
+                          at its hyphen and never runs into the ring. */}
+                      {monoFor(p) ? (
                         <span className="ub__label ub__label--mono" aria-hidden="true">{p.monogram}</span>
                       ) : (
-                        <span className="ub__label">{p.bubbleLabel}</span>
+                        <span className="ub__label">
+                          <Unbroken text={p.bubbleLabel} />
+                        </span>
                       )}
                     </span>
                     <span className="ub__below" key={mode} data-fade={changed ? 'true' : undefined}>
-                      {mode === 'layers' ? <span className="ub__name">{p.bubbleLabel}</span> : null}
+                      {monoFor(p) ? <span className="ub__name">{p.bubbleLabel}</span> : null}
                       {layout.compact ? null : <span className="ub__tagline">{p.tagline}</span>}
                       <span className="ub__status" data-status={p.status}>
                         <span className="ub__dot" aria-hidden="true" />
