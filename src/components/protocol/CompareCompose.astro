@@ -1,8 +1,9 @@
 ---
 /**
- * Section P: the writer's "Compare and compose" text (slot), then one card per neighbor from relations.json
- * (both directions: the relations this protocol records and the ones its neighbors record), this protocol's
- * column of compare.json in a disclosure, and links to the matrix and to the scenarios that use it.
+ * Section P: one card per neighbor from relations.json (both directions: the relations this protocol records and the
+ * ones its neighbors record), then the writer's "Compare and compose" text (slot) with its first paragraph shown and
+ * the rest in a disclosure, this protocol's column of compare.json in a disclosure, and links to the matrix and to
+ * the scenarios that use it.
  * A neighbor card shows the relation types as chips and one relation note (this protocol's own, when it has
  * one); the other notes and their sources are behind "Details".
  */
@@ -16,6 +17,7 @@ import type { CompareCell, ProtocolMeta, Relation } from '../../lib/schemas';
 import { getOrbitEntries, getScenarioEntries } from '../../lib/content';
 import { FAMILY_LABELS } from '../../lib/taxonomy';
 import { breakHtml } from '../../lib/break-points';
+import { splitFirstBlock, wordCount } from './lib/html-blocks';
 import { shortName, stackOrder } from '../site/protocol-groups';
 import { RELATION_LABELS } from './labels';
 
@@ -74,8 +76,14 @@ const pieces = (text: string) => text.split(DATE_SPLIT);
  */
 const timeDates = (h: string) => h.replace(/(^|>)([^<]+)/g, (_m, open: string, text: string) => open + text.replace(/(?<![\d-])(\d{4}-\d{2}-\d{2})(?![\d-])/g, '<time datetime="$1">$1</time>'));
 const written = breakHtml(timeDates(Astro.slots.has('default') ? await Astro.slots.render('default') : html));
+/**
+ * The written comparison after the neighbor cards: its first block shows, the rest waits in a disclosure that says
+ * how many words it holds (counted here, without the citation markers). A link into it, find in page and print open
+ * it (the browser, lib/folds.ts and protocol-build.css).
+ */
+const { lead: writtenLead, rest: writtenRest } = splitFirstBlock(written.trim());
+const restWords = wordCount(writtenRest);
 ---
-{written.trim() ? <div class="prose compare-text" set:html={written} /> : <p class="in-progress"><span class="in-progress__mark" aria-hidden="true"></span><span>The written comparison is in progress.</span></p>}
 <h3 id="p-compare-relations">Relations to other protocols</h3>
 {neighbors.length === 0 ? (
   <p>No relation is recorded yet.</p>
@@ -119,6 +127,20 @@ const written = breakHtml(timeDates(Astro.slots.has('default') ? await Astro.slo
       );
     })}
   </ul>
+)}
+{writtenLead ? (
+  <>
+    <h3 id="p-compare-written">Written comparison</h3>
+    <div class="prose compare-text" set:html={writtenLead} />
+    {writtenRest && (
+      <details class="disclosure compare-text__more" data-print-open>
+        <summary>Read the rest of the comparison<span class="compare-text__count">{restWords} words</span></summary>
+        <div class="prose compare-text" set:html={writtenRest} />
+      </details>
+    )}
+  </>
+) : (
+  <p class="in-progress"><span class="in-progress__mark" aria-hidden="true"></span><span>The written comparison is in progress.</span></p>
 )}
 {sortedCells.length > 0 && (
   <details class="disclosure compare-cells">
