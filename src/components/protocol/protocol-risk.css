@@ -1,0 +1,59 @@
+/* Protocol page risk sections: security, controls, compliance, observability, and the metric chart. */
+
+/* ---------------------------------------------------------------- security, controls, compliance, observability */
+.threat-table th[scope='row'] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-weight: 400; min-width: 16rem; }
+.threat__title { font-weight: 600; }
+.threat__desc, .threat__pre, .threat__impact { font-size: 0.875rem; color: var(--fg-muted); }
+.stride { font-family: var(--font-mono); font-weight: 700; text-decoration: none; }
+.mitig, .support { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; font-size: 0.875rem; }
+.mitig__mark, .support__mark { width: 0.65rem; height: 0.65rem; border-radius: 50%; border: 1.5px solid var(--c, var(--fg-subtle)); }
+.mitig[data-mitigated='yes'], .support[data-support='native'] { --c: var(--support-native); }
+.mitig[data-mitigated='yes'] .mitig__mark, .support[data-support='native'] .support__mark { background: var(--c); }
+.mitig[data-mitigated='partial'], .support[data-support='partial'] { --c: var(--support-partial); }
+.mitig[data-mitigated='partial'] .mitig__mark, .support[data-support='partial'] .support__mark { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
+.support[data-support='external'] { --c: var(--support-external); }
+.support[data-support='external'] .support__mark { border-style: double; border-width: 3px; }
+.mitig[data-mitigated='no'], .support[data-support='none'] { --c: var(--support-none); }
+.mitig[data-mitigated='no'] .mitig__mark, .support[data-support='none'] .support__mark { border-style: dashed; }
+.scenario-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+@media (min-width: 900px) { .scenario-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.scenario-card { padding: 0.9rem 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 0.9375rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; align-content: start; }
+.scenario-card h4 { margin: 0 !important; }
+.scenario-card ol { padding-left: 1.2rem; list-style: decimal; }
+.finding-list, .gap-list, .indexer-list, .sdk-list, .relation-list { padding-left: 1.2rem; list-style: disc; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+.finding-list > li, .gap-list > li, .indexer-list > li, .sdk-list > li, .relation-list > li { min-width: 0; overflow-wrap: anywhere; }
+.finding-list time { font-family: var(--font-mono); font-size: 0.85em; color: var(--fg-muted); }
+.control-points { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.control-points dt { font-weight: 600; }
+.control-points dd { margin: 0.1rem 0 0; color: var(--fg-muted); }
+.checklist { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.checklist li { display: grid; grid-template-columns: 1rem 1fr; gap: 0.6rem; align-items: start; }
+.checklist__box { width: 0.9rem; height: 0.9rem; margin-top: 0.3rem; border: 1.5px solid var(--fg-subtle); border-radius: 2px; }
+.compliance-table__topic th { background: var(--bg-sunken); font-family: var(--font-heading); }
+.obs-score { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.obs-score__value { font-size: 1rem; color: var(--fg-muted); }
+.obs-score__num { font-family: var(--font-heading); font-size: 2rem; color: var(--fg); margin-right: 0.2rem; }
+.obs-score__meter { display: flex; gap: 4px; }
+.obs-score__seg { width: 2.25rem; height: 0.5rem; border-radius: 2px; border: 1px solid var(--border-strong); }
+.obs-score__seg[data-on] { background: var(--family-fill, var(--accent)); border-color: var(--family-fill, var(--accent)); }
+.obs-score__reasons { padding-left: 1.2rem; list-style: disc; font-size: 0.9375rem; }
+.sdk-list__reg { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg-muted); }
+
+.metric-chart { margin-top: 1.5rem; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.metric-chart__title { font-family: var(--font-heading); font-weight: 600; }
+.metric-chart__unit { font-family: var(--font-body); font-weight: 400; color: var(--fg-muted); font-size: 0.875rem; }
+.metric-chart__legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; list-style: none; padding: 0; margin: 0.5rem 0; font-size: 0.875rem; color: var(--fg-muted); }
+.metric-chart__legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.metric-chart__scroll { overflow-x: auto; position: relative; }
+.metric-chart__svg { width: 100%; min-width: 520px; height: auto; display: block; }
+.metric-chart__grid { stroke: var(--border); stroke-width: 1; }
+.metric-chart__axis { stroke: var(--border-strong); stroke-width: 1; }
+.metric-chart__tick { font-family: var(--font-mono); font-size: 12px; fill: var(--fg-muted); }
+.metric-chart__axis-label { font-size: 13px; fill: var(--fg-muted); }
+.metric-chart__direct { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); }
+.metric-chart__mark { stroke: var(--bg-elevated); stroke-width: 2; }
+.metric-chart__source { margin-top: 0.4rem; font-size: 0.875rem; color: var(--fg-muted); }
+.metric-chart__table summary { cursor: pointer; font-size: 0.875rem; color: var(--link); margin-top: 0.4rem; }
+
+/* ---------------------------------------------------------------- print */
+@media print { .scenario-card { break-inside: avoid; } }

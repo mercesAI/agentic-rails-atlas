@@ -1,0 +1,55 @@
+/* Protocol page lists: personas, resources, publications and the dated timeline. */
+
+/* ---------------------------------------------------------------- personas */
+.persona-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 900px) { .persona-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.persona-card { padding: 1rem 1.1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; align-content: start; }
+.persona-card h3 { margin: 0 !important; font-size: 1.05rem !important; }
+.persona-card h4 { font-size: 0.75rem !important; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-subtle); margin: 0.6rem 0 0.2rem !important; font-family: var(--font-mono); }
+.persona-card__role { color: var(--fg-muted); font-size: 0.9375rem; }
+.persona-card__cols { display: grid; gap: 0.2rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); font-size: 0.875rem; }
+.persona-card ul, .persona-card ol { padding-left: 1.1rem; font-size: 0.875rem; }
+.persona-card ul { list-style: disc; }
+.persona-card ol { list-style: decimal; }
+.persona-card__more summary { cursor: pointer; color: var(--link); font-size: 0.875rem; }
+.persona-card__story { font-size: 0.9375rem; font-style: italic; color: var(--fg-muted); }
+.persona-card__link { font-size: 0.875rem; }
+.resp-table td { text-align: center; font-size: 0.875rem; }
+.resp-table td[data-mark='owns'] { font-weight: 700; color: var(--fg); }
+.resp-table td[data-mark='implements'] { font-weight: 600; }
+.resp-table td[data-mark='observes'], .resp-table td[data-mark='relies-on'] { color: var(--fg-muted); }
+
+/* ---------------------------------------------------------------- resources and publications */
+.resource-list, .pub-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.resource, .pub { padding: 0.75rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.resource__title, .pub__title { font-weight: 500; }
+.resource__star { display: inline-grid; place-items: center; width: 1.2rem; margin-right: 0.3rem; color: var(--family-ink, var(--accent)); font-weight: 700; }
+.resource__meta, .pub__meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.875rem; color: var(--fg-muted); }
+.resource__badge { padding: 0 0.45rem; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--fg); }
+.resource__badge[data-badge='official'] { border-style: solid; border-width: 2px; }
+.resource__badge[data-badge='community'] { border-style: dashed; }
+.resource__badge[data-badge='academic'] { border-style: double; border-width: 3px; }
+.resource__note, .pub__summary { font-size: 0.9375rem; }
+.resource__gh, .pub__verified { font-size: 0.875rem; color: var(--fg-muted); }
+.pub-none { padding: 0.75rem 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.pub__flag { font-size: 0.8125rem; }
+.pub__why { font-size: 0.9375rem; color: var(--fg-muted); }
+.pub__bib { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
+.pub__bib details { flex: 1 1 100%; }
+.pub__bib summary { cursor: pointer; font-size: 0.875rem; color: var(--link); }
+.pub__bib pre { margin-top: 0.4rem; font-size: 0.8125rem; white-space: pre-wrap; }
+.pub__bib pre code { font-size: 1em; }
+
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.timeline__item { position: relative; }
+.timeline__dot { position: absolute; left: calc(-1.25rem - 6px); top: 0.4rem; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--family-fill, var(--accent)); }
+.timeline__item[data-kind='security'] .timeline__dot { border-style: dashed; }
+.timeline__item[data-kind='release'] .timeline__dot, .timeline__item[data-kind='launch'] .timeline__dot { background: var(--family-fill, var(--accent)); }
+.timeline__head { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.875rem; color: var(--fg-muted); }
+.timeline__date { font-family: var(--font-mono); color: var(--fg); }
+.timeline__kind { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; }
+.timeline__title { font-weight: 500; margin-top: 0.15rem; }
+.timeline__detail { font-size: 0.9375rem; color: var(--fg-muted); }
+
+/* ---------------------------------------------------------------- print */
+@media print { .persona-card { break-inside: avoid; } }

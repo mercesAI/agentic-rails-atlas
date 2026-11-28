@@ -1,0 +1,195 @@
+/* Diagrams on protocol and scenario pages: the figure, the flow player and the state machine explorer,
+   plus the figure, full-screen dialog and halo rules for the rendered Mermaid SVG. */
+
+/* ---------------------------------------------------------------- figure, dialog and theme variants (rendered SVG) */
+/* Diagrams: both theme variants are inlined; CSS shows the matching one. */
+.diagram[data-theme-variant='light'] { display: none; }
+:root[data-theme='light'] .diagram[data-theme-variant='light'] { display: block; }
+:root[data-theme='light'] .diagram[data-theme-variant='dark'] { display: none; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .diagram[data-theme-variant='light'] { display: block; }
+  :root:not([data-theme]) .diagram[data-theme-variant='dark'] { display: none; }
+}
+/* Diagrams keep their natural size (set from the viewBox at build time); the canvas scrolls sideways.
+   A diagram wider than its column is fitted to the column as a preview (data-fit, set by the figure script);
+   the full-screen dialog is the reading view. */
+.diagram svg { flex: none; }
+/* Print keeps the width cap that print.css sets on the svg. */
+@media not print { .diagram svg { max-width: none; } }
+.diagram-figure__canvas[data-fit] { overflow: hidden; cursor: zoom-in; }
+.diagram-figure__canvas[data-fit] .diagram svg { width: 100%; height: auto; max-width: 100%; }
+/* Labels that may cross a lifeline or an edge get a knockout halo in the color of the surface the diagram sits on (paint-order draws the stroke under the fill). */
+.diagram-figure { --diagram-surface: var(--bg-elevated); }
+.diagram-dialog__body { --diagram-surface: var(--bg); }
+.diagram svg :is(.messageText, .edgeLabel text, .edgeLabel tspan) {
+  paint-order: stroke !important; stroke: var(--diagram-surface, var(--bg)) !important; stroke-width: 4px !important; stroke-linejoin: round !important;
+}
+.diagram-figure__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.5rem; }
+.diagram-figure__hint { margin: 0; font-size: 0.875rem; color: var(--fg-muted); }
+.diagram-figure__hint[hidden] { display: none; }
+.diagram-figure__size { margin-left: auto; min-height: 2rem; font-size: 0.875rem; padding: 0.25rem 0.7rem; }
+.diagram-figure__size[hidden] { display: none; }
+.diagram-figure__size[aria-pressed='true'] { color: var(--fg); background: var(--surface-hover); }
+.diagram-figure__size[hidden] + .diagram-figure__fs, .diagram-figure__fs:first-child { margin-left: auto; }
+.diagram-figure__fs { min-height: 2rem; font-size: 0.875rem; padding: 0.25rem 0.7rem; }
+.diagram-figure__canvas { overflow-x: auto; overflow-y: hidden; }
+.diagram-figure__canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.diagram-dialog {
+  width: min(96vw, 110rem); height: min(92vh, 100rem); max-width: none; max-height: none; padding: 0; margin: auto;
+  color: var(--fg); background: var(--bg-elevated); border: 0; border-radius: var(--radius-lg); box-shadow: var(--elev-3);
+}
+.diagram-dialog[open] { display: flex; flex-direction: column; animation: pop-in var(--dur-base) var(--ease-enter); }
+.diagram-dialog::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.diagram-dialog__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); }
+.diagram-dialog__title { margin: 0; font-size: 1rem; }
+.diagram-dialog__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.diagram-dialog__level { min-width: 3.5ch; font-variant-numeric: tabular-nums; color: var(--fg-muted); font-size: 0.875rem; }
+.diagram-dialog__body { flex: 1; min-height: 0; overflow: auto; padding: 1rem; background: var(--bg); }
+/* A diagram narrower than the body (after Fit or on a small drawing) sits centered; a wider one stays left-aligned and scrolls. */
+.diagram-dialog__body .diagram { width: max-content; max-width: none; margin: 0 auto; }
+.diagram-dialog__body:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.diagram-figure__notes dl { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: 0.35rem 1rem; margin: 0.5rem 0 0; }
+.diagram-figure__notes dt { font-weight: 600; color: var(--fg); }
+.diagram-figure__notes dd { margin: 0; }
+@media (max-width: 640px) { .diagram-figure__notes dl { grid-template-columns: 1fr; gap: 0.15rem; } .diagram-figure__notes dd { margin-bottom: 0.5rem; } }
+@media print { .diagram-figure__tools, .diagram-dialog { display: none !important; } }
+
+/* ---------------------------------------------------------------- diagrams */
+.diagram-figure { margin: 1.25rem 0 0; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.diagram-figure__title { margin: 0 0 0.75rem !important; font-size: 1rem !important; }
+/* scrolling is set in prose.css */
+/* A lazy diagram's placeholder reserves the size the drawing will take: the fitted width rule of prose.css
+   (column width at most, natural width at least) applied to its build-time natural size, or the natural size
+   when the reader chose "Actual size". Revealing it then never moves the page, so section jumps, contents
+   links and deep links stay where they landed. Without scripting the drawing never loads and the box stays
+   one line tall. */
+.diagram-figure__placeholder { display: grid; place-items: center; min-height: 3rem; }
+@media (scripting: enabled) {
+  .diagram-figure__placeholder[style] { width: min(100%, calc(var(--dw) * 1px)); aspect-ratio: var(--dw) / var(--dh); min-height: 0; }
+  .diagram-figure__canvas[data-actual-size] .diagram-figure__placeholder[style] { width: calc(var(--dw) * 1px); max-width: none; }
+}
+.diagram-figure__loading { margin: 0; font-size: 0.875rem; color: var(--fg-muted); }
+.diagram-figure__missing pre { max-height: 22rem; }
+.diagram-figure__note { font-size: 0.875rem; color: var(--fg-muted); margin-bottom: 0.5rem; }
+.diagram-figure figcaption { margin-top: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; font-size: 0.875rem; color: var(--fg-muted); }
+.diagram-figure__caption { color: var(--fg); }
+.diagram-figure__alt summary { cursor: pointer; color: var(--link); }
+.diagram-figure__alt ol { margin-top: 0.4rem; padding-left: 1.3rem; list-style: decimal; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+
+/* ---------------------------------------------------------------- flow player */
+.fp { margin-top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; gap: 0.9rem; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.fp__toolbar { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.fp__toolbar .btn { min-height: 2.25rem; }
+.fp__play { min-width: 5.5rem; justify-content: center; }
+.fp__field, .fp__check { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; color: var(--fg-muted); min-height: 2.25rem; }
+.fp__field select, .notes-panel__field select {
+  font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0.2rem 0.4rem;
+}
+.fp__check input { accent-color: var(--accent); width: 1rem; height: 1rem; }
+.fp__stage { position: relative; padding: 0.75rem 0.5rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-sunken); }
+.fp__stage[data-boundary] { border: 2px dashed var(--diagram-boundary); }
+.fp__lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.fp__lane { text-align: center; min-width: 0; }
+.fp__actor {
+  display: inline-block; max-width: 100%; padding: 0.25rem 0.4rem; font-size: 0.8125rem; line-height: 1.25;
+  color: var(--fg-muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.fp__lane[data-active] .fp__actor { color: var(--fg); border-color: var(--border-strong); box-shadow: 0 0 0 1px var(--accent); }
+.fp__track { position: relative; height: 2.5rem; margin-top: 0.4rem; }
+.fp__track::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 1px dotted var(--border); }
+.fp__arrow { position: absolute; top: 50%; height: 2px; background: var(--diagram-line); transition: left var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out); }
+.fp__arrow::after { content: ''; position: absolute; top: -5px; border: 6px solid transparent; }
+.fp__arrow[data-dir='right']::after { right: -2px; border-left-color: var(--diagram-line); border-right-width: 0; }
+.fp__arrow[data-dir='left']::after { left: -2px; border-right-color: var(--diagram-line); border-left-width: 0; }
+.fp__arrow-label {
+  position: absolute; left: 50%; top: -1.35rem; transform: translateX(-50%);
+  font-family: var(--font-mono); font-size: 0.75rem; color: var(--fg); background: var(--bg-sunken); padding: 0 0.3rem;
+}
+.fp__self { position: absolute; top: 15%; width: 1.6rem; height: 70%; border: 2px solid var(--diagram-line); border-left: 0; border-radius: 0 999px 999px 0; }
+.fp__boundary { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.4rem; font-size: 0.875rem; color: var(--fg); }
+.fp__boundary-mark { width: 0.9rem; height: 0.9rem; border: 2px dashed var(--diagram-boundary); border-radius: 2px; }
+.fp__detail { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 0.45rem; }
+.fp__detail > *, .fp__stage, .fp__toolbar { min-width: 0; max-width: 100%; }
+.fp__text, .fp__title, .fp__route, .fp__note { overflow-wrap: anywhere; }
+.fp__count { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg-subtle); display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.fp__route { color: var(--fg-muted); }
+.fp__title { font-size: 1.05rem !important; margin: 0 !important; }
+.fp__text { color: var(--fg); }
+.fp__payload { margin: 0.25rem 0 0; min-width: 0; max-width: 100%; }
+.fp__payload figcaption { font-size: 0.8125rem; color: var(--fg-muted); margin-bottom: 0.3rem; }
+.fp__payload pre { max-height: 18rem; max-width: 100%; overflow: auto; font-size: 0.875rem; white-space: pre; }
+.fp__payload-note { margin: 0; font-size: 0.875rem; color: var(--fg-muted); }
+.fp__payload-note:not(:empty) { margin-top: 0.25rem; }
+.fp__failures { padding: 0.6rem 0.8rem; border-left: 3px solid var(--confidence-unverified); background: var(--bg-sunken); border-radius: var(--radius-sm); font-size: 0.9375rem; }
+.fp__failures-title { font-weight: 600; margin-bottom: 0.3rem; }
+.fp__failures ul { padding-left: 1.1rem; list-style: disc; }
+.fp__note { font-size: 0.875rem; color: var(--fg-muted); }
+.fp__steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; max-height: 15rem; overflow-y: auto; }
+.fp__step-btn {
+  width: 100%; display: flex; gap: 0.5rem; align-items: baseline; padding: 0.3rem 0.5rem; text-align: left;
+  font: inherit; font-size: 0.875rem; color: var(--fg-muted); background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+}
+.fp__step-btn:hover { background: var(--surface-hover); color: var(--fg); }
+.fp__step-btn[aria-current] { color: var(--fg); background: var(--surface); box-shadow: inset 2px 0 0 var(--accent); }
+.fp__step-n { font-family: var(--font-mono); min-width: 1.5rem; color: var(--fg-subtle); }
+.fp__step-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fp__tag { font-size: 0.75rem; padding: 0 0.35rem; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--fg-muted); white-space: nowrap; }
+.fp__meta { font-size: 0.875rem; color: var(--fg-muted); }
+.fp[data-reduced-motion] .fp__arrow { transition: none; }
+
+/* ---------------------------------------------------------------- state machine */
+.sm { margin-top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.sm__canvas { overflow-x: auto; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.25rem; }
+.sm__svg { display: block; max-width: none; height: auto; }
+.sm__svg text { font-family: var(--font-body); font-size: 13px; fill: var(--diagram-text); pointer-events: none; }
+.sm__node rect { fill: var(--diagram-node-bg); stroke: var(--diagram-node-border); stroke-width: 1.2; }
+.sm__node .sm__inner { fill: none; }
+.sm__start { fill: var(--diagram-text); }
+.sm__start-line { stroke: var(--diagram-text); stroke-width: 1.5; }
+.sm__node[data-active] rect:first-child { stroke: var(--accent); stroke-width: 2.5; }
+.sm__node { cursor: pointer; }
+.sm__edge { cursor: pointer; }
+.sm__edge-hit { fill: none; stroke: transparent; stroke-width: 14; }
+.sm__edge-line { fill: none; stroke: var(--diagram-line); stroke-width: 1.5; }
+.sm__edge[data-kind='back'] .sm__edge-line { stroke-dasharray: 5 4; }
+.sm__edge[data-selected] .sm__edge-line { stroke: var(--accent); stroke-width: 2.5; }
+.sm__arrowhead { fill: var(--diagram-line); }
+.sm__edge-dot { fill: var(--bg-elevated); stroke: var(--diagram-line); }
+.sm__edge[data-selected] .sm__edge-dot { stroke: var(--accent); stroke-width: 2; }
+.sm__edge-num { font-family: var(--font-mono) !important; font-size: 12px !important; }
+.sm__legend, .sm__meta { font-size: 0.875rem; color: var(--fg-muted); }
+.sm__panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 720px) { .sm__panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } }
+.sm__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; max-height: 16rem; overflow-y: auto; }
+.sm__tbtn {
+  width: 100%; display: flex; gap: 0.5rem; padding: 0.3rem 0.5rem; text-align: left; font: inherit; font-size: 0.875rem;
+  color: var(--fg-muted); background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+}
+.sm__tbtn:hover { background: var(--surface-hover); color: var(--fg); }
+.sm__tbtn[aria-pressed='true'] { color: var(--fg); background: var(--surface); box-shadow: inset 2px 0 0 var(--accent); }
+.sm__tnum { font-family: var(--font-mono); min-width: 1.4rem; color: var(--fg-subtle); }
+.sm__detail dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; font-size: 0.9375rem; }
+.sm__detail dt, .sm__notes dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-subtle); }
+.sm__detail dd, .sm__notes dd { margin: 0.1rem 0 0; overflow-wrap: anywhere; }
+.sm__state-note { margin-top: 0.75rem; font-size: 0.875rem; }
+.sm__notes summary { cursor: pointer; color: var(--link); font-size: 0.875rem; }
+.sm__notes dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin-top: 0.5rem; font-size: 0.875rem; }
+
+/* ---------------------------------------------------------------- small screens */
+@media (max-width: 480px) {
+  .fp { padding: 0.75rem; }
+  .fp__actor { font-size: 0.75rem; padding: 0.2rem; }
+}
+
+/* ---------------------------------------------------------------- print */
+@media print {
+  .fp__toolbar, .fp__steps, .sm__panel { display: none !important; }
+  .diagram-figure__alt { display: block; }
+  .fp, .sm { break-inside: avoid; }
+}
+
+/* Flows and state machines listed in meta.diagrams */
+.resolved-diagram__play { margin-top: 0.5rem; }
+.resolved-diagram__play summary { cursor: pointer; color: var(--link); font-size: 0.9375rem; }
