@@ -487,7 +487,10 @@ function PersonaPicker({
   );
 }
 
-/** Rings, bands, grid lines, layer spans, orbit arcs and guide labels of one view. */
+/**
+ * Rings, bands, grid lines, layer spans, orbit arcs and guide labels of one view. The portrait chart draws the shapes
+ * and the labels as two parts, so its relation lines pass between them: under every label, never over its letters.
+ */
 function Guides({
   id,
   geometry,
@@ -496,6 +499,7 @@ function Guides({
   leaving,
   entering,
   onDone,
+  part = 'all',
 }: {
   id: string;
   geometry: Geometry;
@@ -505,14 +509,19 @@ function Guides({
   /** Set after a view switch: the new layer starts just after the old one begins to fade. */
   entering?: boolean;
   onDone?: () => void;
+  part?: 'all' | 'shapes' | 'labels';
 }) {
   const { layout, orbit: orbitPlaced } = geometry;
+  const shapes = part !== 'labels';
+  const labels = part !== 'shapes';
   return (
     <g
       className={leaving ? 'u-guides u-guides--leaving' : 'u-guides'}
       data-enter={entering ? '' : undefined}
       onAnimationEnd={leaving ? (e) => e.target === e.currentTarget && onDone?.() : undefined}
     >
+      {shapes ? (
+        <>
       {(layout.guides.bands ?? []).map((b) => (
         <rect key={`band-${b.family}`} className="u-band" data-family={b.family} x={b.x} y={b.y} width={b.w} height={b.h} rx={14} />
       ))}
@@ -540,6 +549,10 @@ function Guides({
           </g>
         );
       })}
+        </>
+      ) : null}
+      {labels ? (
+        <>
       {(orbitPlaced?.arcs ?? []).map((arc) => (
         <g key={`arc-${arc.key}`}>
           <path id={`${id}-arc-${arc.key}`} d={arc.d} fill="none" stroke="none" />
@@ -564,6 +577,8 @@ function Guides({
           )}
         </text>
       ))}
+        </>
+      ) : null}
     </g>
   );
 }
@@ -1079,20 +1094,29 @@ function Stage(props: StageProps) {
     </defs>
   );
 
-  const guideLayers = (which: 'wide' | 'tall') => (
+  const guideLayers = (which: 'wide' | 'tall', part: 'all' | 'shapes' | 'labels' = 'all') => (
     <>
       {leaving ? (
         <Guides
-          key={`leaving-${which}-${leaving.key}`}
-          id={`${uid}-old-${which}-${leaving.key}`}
+          key={`leaving-${which}-${part}-${leaving.key}`}
+          id={`${uid}-old-${which}-${part}-${leaving.key}`}
           geometry={leaving[which]}
           bySlug={bySlug}
           active={null}
           leaving
-          onDone={() => setLeaving(null)}
+          part={part}
+          onDone={part === 'labels' ? undefined : () => setLeaving(null)}
         />
       ) : null}
-      <Guides key={`guides-${which}-${shown.key}`} id={`${uid}-${which}-${shown.key}`} geometry={props[which]} bySlug={bySlug} active={active} entering={changed} />
+      <Guides
+        key={`guides-${which}-${part}-${shown.key}`}
+        id={`${uid}-${which}-${part}-${shown.key}`}
+        geometry={props[which]}
+        bySlug={bySlug}
+        active={active}
+        entering={changed}
+        part={part}
+      />
     </>
   );
 
@@ -1182,7 +1206,7 @@ function Stage(props: StageProps) {
                   focusable="false"
                 >
                   {marker(`${markerId}-p`)}
-                  {guideLayers('tall')}
+                  {guideLayers('tall', 'shapes')}
                   <g className="u-edges u-edges--active">
                     {tallEdges.map(({ relation: r, d }, i) => (
                       <g key={`p-${r.from}-${r.to}-${r.type}-${i}`} data-type={r.type}>
@@ -1194,6 +1218,7 @@ function Stage(props: StageProps) {
                       </g>
                     ))}
                   </g>
+                  {guideLayers('tall', 'labels')}
                 </svg>
               ) : null}
 
