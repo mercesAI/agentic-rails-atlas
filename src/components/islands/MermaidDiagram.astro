@@ -175,7 +175,8 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
   <figcaption>
     {caption && <p id={`${domId}-cap`} class="diagram-figure__caption"><DatedText text={caption} /></p>}
     {/* One row: the disclosures, then the source of truth. The text alternative comes first, so when it opens and
-        takes the whole row its own summary stays where it was. */}
+        takes the whole row its own summary stays where it was. A state machine's notes follow under the row, so
+        they open at the full width and opening them moves nothing above. */}
     <div class="diagram-figure__foot">
       <details class="disclosure diagram-figure__alt">
         <summary>Text alternative</summary>
@@ -185,19 +186,6 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
           {!alt && !(p.altSteps && p.altSteps.length) && <p>Text alternative in progress.</p>}
         </div>
       </details>
-      {p.notes && p.notes.length > 0 && (
-        <details class="disclosure diagram-figure__notes">
-          <summary>State notes ({p.notes.length})</summary>
-          <dl class="diagram-figure__fold-body">
-            {p.notes.map((n) => (
-              <>
-                <dt>{n.label}</dt>
-                <dd><DatedText text={n.note} /></dd>
-              </>
-            ))}
-          </dl>
-        </details>
-      )}
       {p.generatedFrom && (
         <details class="disclosure diagram-figure__file">
           <summary>Repository file</summary>
@@ -209,6 +197,19 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
         {sot ? <a href={sot.url} rel="noopener noreferrer external"><DatedText text={sot.label} /><span class="sr-only"> (external link)</span></a> : 'not recorded'}
       </p>
     </div>
+    {p.notes && p.notes.length > 0 && (
+      <details class="disclosure diagram-figure__notes">
+        <summary>State notes ({p.notes.length})</summary>
+        <dl class="diagram-figure__fold-body">
+          {p.notes.map((n) => (
+            <>
+              <dt>{n.label}</dt>
+              <dd><DatedText text={n.note} /></dd>
+            </>
+          ))}
+        </dl>
+      </details>
+    )}
   </figcaption>
 </figure>
 

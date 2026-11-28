@@ -156,8 +156,9 @@
 .diagram-figure__missing pre { max-height: 22rem; }
 .diagram-figure__note { font-size: var(--text-sm); color: var(--fg-muted); margin-bottom: 0.5rem; }
 
-/* Foot: the caption at the reading width, the source of truth, then the disclosures (text alternative, state notes,
-   the repository file the drawing is generated from), each on its own row so opening one never moves another. */
+/* Foot: the caption at the reading width, then one row with the text alternative, the repository file the drawing is
+   generated from and the source of truth. An open text alternative takes the whole row (its summary stays first).
+   A state machine's notes come under the row, at the full width of the plate. */
 .diagram-figure figcaption {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); max-width: none;
   padding: var(--space-3) var(--space-5) var(--space-4); border-top: 1px solid var(--border);
@@ -168,13 +169,15 @@
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-1) var(--space-5); align-items: start;
 }
 .diagram-figure__foot > .diagram-figure__alt[open] { grid-column: 1 / -1; }
-.diagram-figure__foot > details > summary { min-height: 2rem; font-size: var(--text-sm); }
+:is(.diagram-figure__foot > details, .diagram-figure__notes) > summary { min-height: 2rem; font-size: var(--text-sm); }
+.diagram-figure figcaption > .diagram-figure__notes { margin-top: calc(var(--space-1) - var(--space-3)); }
 .diagram-figure .diagram-figure__sot { margin: 0; padding-block: 0.3rem; }
 .diagram-figure__sot-label { color: var(--fg-muted); }
 .diagram-figure__sot a { overflow-wrap: anywhere; }
 .diagram-figure__fold-body { margin: var(--space-1) 0 var(--space-3) 1.3rem; max-width: 46rem; color: var(--fg); }
 .diagram-figure__alt ol { margin: var(--space-2) 0 0; padding-left: 1.3rem; list-style: decimal; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
-.diagram-figure__notes dl.diagram-figure__fold-body { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: 0.35rem 1rem; }
+/* State names in a column as wide as the longest (15rem at most, then they wrap at spaces); the notes take the rest. */
+.diagram-figure__notes dl.diagram-figure__fold-body { display: grid; grid-template-columns: fit-content(15rem) minmax(0, 1fr); gap: 0.35rem 1.25rem; }
 .diagram-figure__notes dt { font-weight: 600; color: var(--fg); }
 .diagram-figure__notes dd { margin: 0; }
 .diagram-figure__file code { font-size: max(0.875rem, 0.92em); }

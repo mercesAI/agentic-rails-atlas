@@ -310,6 +310,20 @@ test.describe('diagrams stay readable', () => {
     await page.evaluate(() => localStorage.removeItem('atlas:diagram-size'));
   });
 
+  test('state notes open at the width of the plate', async ({ page }) => {
+    const figure = await stateFigure(page);
+    const notes = figure.locator('details.diagram-figure__notes');
+    await notes.locator('summary').click();
+    await expect(notes).toHaveAttribute('open', '');
+    await expect(notes.locator('dd').first()).toBeVisible();
+    const { note, plate } = await notes.evaluate((d) => ({
+      note: Math.min(...[...d.querySelectorAll('dd')].map((dd) => dd.getBoundingClientRect().width)),
+      plate: d.closest('figcaption')!.getBoundingClientRect().width,
+    }));
+    // Every note gets at least 20rem beside its state (most of the plate under it on a phone).
+    expect(note).toBeGreaterThanOrEqual(Math.min(320, plate * 0.7));
+  });
+
   test('full-screen dialog opens and closes with the keyboard', async ({ page }) => {
     const figure = await stateFigure(page);
     const button = figure.getByRole('button', { name: /View full screen/ });
