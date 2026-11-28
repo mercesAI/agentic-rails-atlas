@@ -149,10 +149,10 @@
 }
 /* Reading on, the dock stays off the text: it shows while the reader scrolls back up (data-up), at its own place at the
    end of the section (data-rest) or with the keyboard focus on it, and never while the keyboard focus moves through
-   the explanation (data-focus-in), so it never covers a focused link (lib/mode-dock.ts sets all three). */
+   the explanation (data-focus-in), so it never covers a focused link (lib/mode-dock.ts sets all three). Out of sight
+   it stays in the tab order (transparent and click-through, not hidden), so Tab still reaches it and shows it. */
 :root.js .mode-dock:not([data-rest]):is(:not([data-up]), [data-focus-in]) .mode-dock__link:not(:focus-visible) {
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transition: var(--tr-ui), visibility 0s linear var(--dur-fast);
+  opacity: 0; pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .mode-dock[data-bar-shown] .mode-dock__link,

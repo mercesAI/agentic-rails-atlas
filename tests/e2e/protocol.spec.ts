@@ -200,9 +200,9 @@ test.describe('reading modes on /p/x402/', () => {
     await page.mouse.move(400, 400);
     await page.mouse.wheel(0, 300);
     await expect(page.locator('[data-mode-dock]')).not.toHaveAttribute('data-bar-shown', '');
-    await expect(dock).toBeHidden();
+    await expect(dock).toHaveCSS('opacity', '0');
     await page.mouse.wheel(0, -200);
-    await expect(dock).toBeVisible();
+    await expect(dock).toHaveCSS('opacity', '1');
     await expect(dock).toBeInViewport();
     await expect(dock).toContainText('Practitioner');
     await dock.click();
@@ -217,12 +217,18 @@ test.describe('reading modes on /p/x402/', () => {
     await heading.scrollIntoViewIfNeeded();
     await page.mouse.move(400, 400);
     await page.mouse.wheel(0, -200);
-    await expect(dock).toBeVisible();
+    await expect(dock).toHaveCSS('opacity', '1');
     // A link that takes the focus from the keyboard is never under the dock.
     await heading.locator('a').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('[data-mode-dock]')).toHaveAttribute('data-focus-in', '');
-    await expect(dock).toBeHidden();
+    await expect(dock).toHaveCSS('opacity', '0');
+    // The dock itself stays in the tab order and shows when it has the focus.
+    await dock.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(dock).toBeFocused();
+    await expect(dock).toHaveCSS('opacity', '1');
   });
 });
 
