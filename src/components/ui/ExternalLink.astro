@@ -27,11 +27,12 @@ const loose = lastWord.length >= 20;
 <a href={href} class:list={['ext', loose && 'ext--loose', className]} rel="noopener noreferrer external" title={title}><Fragment set:html={label} /></a>
 
 <style is:global>
-  /* The glyph is the masked start padding of an inline box whose only content is a word joiner (U+2060): it is part
-     of the text run, so a line never breaks between the link's last word and its glyph. */
+  /* The glyph is the masked start padding of an inline box whose only content is a zero-width space (U+200B): a line
+     never breaks before that character, so the glyph stays with the link's last word, and it may break after it, so
+     text right after the link (no space between them) can still start the next line. */
   .ext::after {
-    content: '\2060';
-    content: '\2060' / ' (external link)';
+    content: '\200B';
+    content: '\200B' / ' (external link)';
     display: inline; padding-inline-start: 0.9em;
     background-color: currentColor; opacity: 0.75;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5h5v5M9.5 2.5 3 9' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right center / 0.7em 0.7em no-repeat;
