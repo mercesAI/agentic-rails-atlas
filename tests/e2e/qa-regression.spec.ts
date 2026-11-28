@@ -61,7 +61,8 @@ function builtPages(): string[] {
 
 test.describe('QA-002 to QA-004, QA-012: no sideways page scroll', () => {
   test.describe.configure({ timeout: 240_000 });
-  for (const width of [360, 375, 768, 1440]) {
+  // 320 px is a desktop window at 400 % zoom (WCAG 1.4.10 reflow).
+  for (const width of [320, 360, 375, 768, 1440]) {
     test(`no page scrolls horizontally at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       const failures: string[] = [];
@@ -84,6 +85,74 @@ test.describe('QA-002 to QA-004, QA-012: no sideways page scroll', () => {
       const col = await page.locator('.psec').first().boundingBox();
       expect(box!.x + box!.width, slug).toBeLessThanOrEqual(col!.x + col!.width + 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+  });
+});
+
+test.describe('wide pages line up with the header on large monitors', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) < 1024, 'desktop project only');
+  for (const width of [1920, 2560]) {
+    for (const url of ['/compare/', '/orbit/']) {
+      test(`${url} at ${width} px: the page title starts at the brand's left edge`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 1200 });
+        await page.goto(url);
+        const brand = await page.locator('.site-header .brand').boundingBox();
+        const title = await page.locator('main h1').first().boundingBox();
+        expect(brand && title).toBeTruthy();
+        expect(Math.abs(title!.x - brand!.x)).toBeLessThanOrEqual(1);
+      });
+    }
+  }
+});
+
+test.describe('header menus', () => {
+  test('a menu closes when focus leaves it, and ArrowDown opens it at the first item', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 1100, 'one-row header only');
+    await page.goto('/compare/');
+    const trigger = page.locator('.site-nav__group--protocols > .site-nav__trigger');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await trigger.click();
+    await expect(page.locator('#nav-protocols')).toBeVisible();
+    const links = await page.locator('#nav-protocols a').count();
+    for (let i = 0; i <= links; i++) await page.keyboard.press('Tab');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#nav-protocols')).toBeHidden();
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#nav-protocols a').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('#nav-protocols')).toBeHidden();
+  });
+
+  test('the phone sheet lists the eight protocols, says Close, and returns focus on Escape', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= 1100, 'menu sheet only');
+    await page.goto('/');
+    const menu = page.getByRole('button', { name: 'Menu' });
+    await menu.click();
+    await expect(page.locator('[data-menu-toggle]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('[data-menu-label]')).toHaveText('Close');
+    await expect(page.locator('#site-nav-panel .mega__item:visible')).toHaveCount(8);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-menu-toggle]')).toBeFocused();
+    await expect(page.locator('#site-nav-panel')).toBeHidden();
+  });
+});
+
+test.describe('header without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('menus stay reachable and controls that need a script are hidden', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.search-btn:visible')).toHaveCount(0);
+    await expect(page.locator('.theme-switch:visible')).toHaveCount(0);
+    if ((page.viewportSize()?.width ?? 0) >= 1100) {
+      await page.locator('.site-nav__group--protocols').hover();
+      await expect(page.locator('#nav-protocols')).toBeVisible();
+    } else {
+      const link = page.locator('a.menu-btn--link');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', '#site-footer-nav');
+      await expect(page.locator('#site-footer-nav')).toHaveCount(1);
     }
   });
 });
@@ -218,7 +287,8 @@ test.describe('QA-017 empty search results', () => {
   test('library, compare and glossary say when nothing matches', async ({ page }) => {
     // The library and compare search boxes live in client:visible islands; typing before
     // hydration leaves the text in the input without a React change event.
-    const hydratedSearch = () => page.locator('astro-island:not([ssr]) input[type="search"]').first();
+    // Scoped to main: the command palette's field (also a hydrated search input) sits outside it, in a closed dialog.
+    const hydratedSearch = () => page.locator('main astro-island:not([ssr]) input[type="search"]').first();
     await page.goto('/library/');
     await hydratedSearch().fill('zzzzqqq');
     await expect(page.getByText(/No entries match/)).toBeVisible();

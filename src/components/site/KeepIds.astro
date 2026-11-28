@@ -1,0 +1,11 @@
+---
+/**
+ * Plain text in which a hyphenated identifier that contains a digit (ERC-8004, draft-01, 2026-11-27) stays on
+ * one line instead of breaking at its hyphen. Other words wrap as usual.
+ */
+export interface Props {
+  text: string;
+}
+const parts = Astro.props.text.split(/(\S+-\S+)/);
+---
+{parts.map((p, i) => (i % 2 === 1 && /\d/.test(p) ? <span class="keep-id">{p}</span> : p))}

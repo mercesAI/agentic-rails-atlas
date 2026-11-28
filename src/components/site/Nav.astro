@@ -1,13 +1,19 @@
 ---
 /**
  * Site header. One row from 1100 px: brand, main navigation (Protocols and More open rich menus),
- * theme switch and search. Below 1100 px the navigation and the theme switch move into a sheet
- * behind the menu button; search stays in the bar. Behavior lives in lib/client/nav.ts.
+ * search, then the theme switch. Below 1100 px the navigation and the theme switch move into a sheet
+ * behind the menu button: the eight protocols as tiles grouped by family, then every other page, with
+ * no menu to open. Search stays in the bar. Behavior lives in lib/client/nav.ts.
+ *
+ * Without JavaScript nothing is dead: the menus open on hover and keyboard focus, the sheet's button
+ * becomes a link to the footer navigation, and the search and theme controls are hidden. The `js`
+ * class on <html> (set before paint in Base.astro) turns the scripted states on.
  */
 import { getProtocols } from '../../lib/content';
 import { SITE_NAME } from '../../lib/constants';
 import Monogram from '../ui/Monogram.astro';
 import ThemeToggle from '../islands/ThemeToggle';
+import SearchButton from './SearchButton.astro';
 import { PRIMARY_LINKS, MORE_LINKS, isCurrent } from './nav-links';
 import { groupByFamily, shortName } from './protocol-groups';
 
@@ -35,11 +41,12 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
       <nav aria-label="Main" class="site-nav">
         <ul class="site-nav__list">
           <li class="site-nav__home"><a class="site-nav__link" href="/" aria-current={path === '/' ? 'page' : undefined}>Home</a></li>
-          <li class="site-nav__group">
-            <button type="button" class="site-nav__trigger" aria-expanded="false" aria-controls="nav-protocols" data-disclosure data-current={inProtocols ? 'true' : undefined}>
+          <li class="site-nav__group site-nav__group--protocols" data-nav-group>
+            <button type="button" class="site-nav__trigger" aria-controls="nav-protocols" data-disclosure data-current={inProtocols ? 'true' : undefined}>
               Protocols<span class="caret" aria-hidden="true"></span>
             </button>
-            <div id="nav-protocols" class="site-nav__dropdown mega" hidden>
+            <span class="site-nav__label">Protocols</span>
+            <div id="nav-protocols" class="site-nav__dropdown mega">
               {protocols.length === 0 ? (
                 <p class="site-nav__empty">Protocol pages are in progress.</p>
               ) : (
@@ -55,6 +62,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
                                 <Monogram label={p.monogram} family={p.family} size="sm" />
                                 <span class="mega__text">
                                   <span class="mega__name">{shortName(p.name)}</span>
+                                  <span class="mega__short">{p.bubbleLabel}</span>
                                   <span class="mega__tagline">{p.tagline}</span>
                                 </span>
                               </a>
@@ -74,13 +82,14 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
             </div>
           </li>
           {PRIMARY_LINKS.map((l) => (
-            <li><a class="site-nav__link" href={l.href} aria-current={isCurrent(path, l.href) ? 'page' : undefined}>{l.label}</a></li>
+            <li class="site-nav__item"><a class="site-nav__link" href={l.href} aria-current={isCurrent(path, l.href) ? 'page' : undefined}>{l.label}</a></li>
           ))}
-          <li class="site-nav__group">
-            <button type="button" class="site-nav__trigger" aria-expanded="false" aria-controls="nav-more" data-disclosure data-current={inMore ? 'true' : undefined}>
+          <li class="site-nav__group site-nav__group--more" data-nav-group>
+            <button type="button" class="site-nav__trigger" aria-controls="nav-more" data-disclosure data-current={inMore ? 'true' : undefined}>
               More<span class="caret" aria-hidden="true"></span>
             </button>
-            <div id="nav-more" class="site-nav__dropdown site-nav__dropdown--more" hidden>
+            <span class="site-nav__label">More</span>
+            <div id="nav-more" class="site-nav__dropdown site-nav__dropdown--more">
               <ul class="more-menu">
                 {MORE_LINKS.map((l) => (
                   <li>
@@ -95,6 +104,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
           </li>
         </ul>
       </nav>
+      <SearchButton class="search-btn--panel" />
       <div class="site-header__controls">
         <span class="site-header__controls-label" aria-hidden="true">Theme</span>
         <ThemeToggle client:load />
@@ -102,15 +112,15 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
     </div>
 
     <div class="site-header__tools">
-      <button type="button" class="search-btn" data-open-palette aria-keyshortcuts="/ Control+K Meta+K">
-        <svg class="search-btn__icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-        <span class="search-btn__label">Search</span>
-        <kbd class="search-btn__kbd" aria-hidden="true">/</kbd>
-      </button>
+      <SearchButton class="search-btn--bar" />
       <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav-panel" data-menu-toggle>
         <span class="menu-btn__bars" aria-hidden="true"></span>
         <span class="menu-btn__label" data-menu-label>Menu</span>
       </button>
+      <a class="menu-btn menu-btn--link" href="#site-footer-nav">
+        <span class="menu-btn__bars" aria-hidden="true"></span>
+        <span class="menu-btn__label">Menu</span>
+      </a>
     </div>
   </div>
 </header>

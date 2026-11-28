@@ -1,7 +1,12 @@
 ---
-/** Site footer: the brand statement, three link columns (the eight protocols, tools, reference) and the build and disclaimer line. */
+/**
+ * Site footer: the brand statement, three link columns under real headings (the eight protocols with their
+ * monograms, tools, reference) and the build and disclaimer line. The footer navigation is also the menu of
+ * the page without JavaScript (the header's Menu link points here).
+ */
 import { SITE_NAME, ORG_NAME, ORG_URL, BUILD_DATE } from '../../lib/constants';
 import { getProtocols } from '../../lib/content';
+import Monogram from '../ui/Monogram.astro';
 import { MORE_LINKS, PRIMARY_LINKS } from './nav-links';
 import { stackOrder, shortName } from './protocol-groups';
 
@@ -33,23 +38,23 @@ const reference = [
         Notes, progress and quiz results stay in your browser and never leave it.
       </p>
     </div>
-    <nav aria-label="Footer" class="site-footer__nav">
+    <nav aria-label="Footer" class="site-footer__nav" id="site-footer-nav">
       {protocols.length > 0 && (
         <div class="site-footer__col site-footer__col--protocols">
-          <p class="site-footer__title">Protocols</p>
+          <h2 class="site-footer__title">Protocol pages</h2>
           <ul>
             {protocols.map((p) => (
-              <li><a href={`/p/${p.slug}/`} data-family={p.family}><span class="dot" data-family={p.family} aria-hidden="true"></span>{shortName(p.name)}</a></li>
+              <li><a href={`/p/${p.slug}/`} data-family={p.family}><Monogram label={p.monogram} family={p.family} size="sm" /><span class="site-footer__pname">{shortName(p.name)}</span><span class="site-footer__pshort">{p.bubbleLabel}</span></a></li>
             ))}
           </ul>
         </div>
       )}
       <div class="site-footer__col">
-        <p class="site-footer__title">Explore</p>
+        <h2 class="site-footer__title">Explore</h2>
         <ul>{explore.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
       </div>
       <div class="site-footer__col">
-        <p class="site-footer__title">Reference</p>
+        <h2 class="site-footer__title">Reference</h2>
         <ul>
           {reference.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
           <li><a href={ORG_URL} rel="noopener">{ORG_NAME}</a></li>

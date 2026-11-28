@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SECTION_IDS } from '@/lib/schemas';
 import { SECTION_GROUPS } from '@/components/protocol/section-groups';
 import { groupByFamily, shortName, stackOrder } from '@/components/site/protocol-groups';
+import { THEME_COLOR } from '@/lib/seo';
 
 const css = readFileSync(join(process.cwd(), 'src', 'styles', 'tokens.css'), 'utf8');
 
@@ -32,6 +33,37 @@ describe('tokens.css', () => {
     const system = block(':root:not([data-theme])');
     expect(Object.keys(chosen).length).toBeGreaterThan(40);
     expect(system).toEqual(chosen);
+  });
+
+  it('draws control boundaries at 3:1 or more against every surface, in both themes', () => {
+    const channel = (v: number) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex: string) => {
+      const n = hex.replace('#', '');
+      const [r, g, b] = [0, 2, 4].map((i) => channel(parseInt(n.slice(i, i + 2), 16)));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+    for (const theme of [block(':root {'), block(":root[data-theme='light']")]) {
+      for (const surface of ['--bg', '--bg-elevated', '--bg-sunken', '--surface', '--surface-hover']) {
+        expect(contrast(theme['--control-border']!, theme[surface]!), surface).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('paints the browser bar with the page ground of each theme', () => {
+    expect(THEME_COLOR.dark).toBe(block(':root {')['--bg']);
+    expect(THEME_COLOR.light).toBe(block(":root[data-theme='light']")['--bg']);
+  });
+
+  it('keeps the star field out of the light theme', () => {
+    expect(block(":root[data-theme='light']")['--star-field']).toBe('none');
+    expect(block(':root {')['--star-field']).toContain('radial-gradient');
   });
 
   it('has the type, space, radius and elevation scales', () => {

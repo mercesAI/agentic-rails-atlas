@@ -33,8 +33,10 @@ body {
   font-feature-settings: 'ss01' on;
   display: flex;
   flex-direction: column;
-  /* Full-bleed decorations (hero sky, footer motif) may reach the viewport edges; they never scroll the page sideways. */
-  overflow-x: clip;
+  /* The body is the inline-size container of full-bleed decorations (the home sky, the page header plate):
+     100cqw is the page width without the scrollbar, so a decoration as wide as the page never scrolls it
+     sideways. Nothing clips the page itself, so real sideways overflow stays visible to the tests. */
+  container-type: inline-size;
 }
 
 h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); color: var(--fg); text-wrap: balance; }
@@ -46,7 +48,7 @@ p, li { text-wrap: pretty; }
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
-:where(main):focus { outline: none; }
+:where(main):focus, [data-route-focus]:focus { outline: none; }
 
 /* Skip link */
 .skip-link {
@@ -63,8 +65,27 @@ p, li { text-wrap: pretty; }
   margin-inline: auto;
   padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) var(--space-10);
 }
-/* Wide pages (maps, matrices, card grids) keep the header's column on large monitors instead of hugging the left edge. */
-.site-main--wide { max-width: var(--page-max-wide); }
+/* Wide pages (maps, matrices, card grids) keep one centered column, aligned with the header's brand edge on any
+   monitor. Only a large frame marked data-breakout (a direct child of the column) grows past it on big screens,
+   by up to half the difference between --page-max-wide and --page-max on each side, never past the page gutters. */
+.site-main--wide { max-width: var(--page-max); }
+.site-main--wide > [data-breakout] {
+  --bleed: clamp(0px, (100cqw - var(--page-max)) / 2, (var(--page-max-wide) - var(--page-max)) / 2);
+  margin-inline: calc(-1 * var(--bleed));
+}
+
+/* The heading a link lands on flashes once; under reduced motion a static bar marks it instead. */
+:is(h2, h3, h4)[id]:target, :target > :first-child > :is(h2, h3):first-child { border-radius: var(--radius-sm); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(h2, h3, h4)[id]:target, :target > :first-child > :is(h2, h3):first-child { animation: target-flash 1.8s var(--ease-out) 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(h2, h3, h4)[id]:target, :target > :first-child > :is(h2, h3):first-child { box-shadow: -0.75rem 0 0 -0.5rem var(--accent); }
+}
+@keyframes target-flash {
+  0%, 35% { background-color: var(--selection); box-shadow: 0 0 0 0.35em var(--selection); }
+  100% { background-color: transparent; box-shadow: 0 0 0 0.35em transparent; }
+}
 
 /* View transitions: the root cross-fades; a named element (a home bubble and the monogram of its protocol page) glides. */
 ::view-transition-old(root),

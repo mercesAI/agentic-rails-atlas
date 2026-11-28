@@ -27,12 +27,30 @@ function Glyph({ theme }: { theme: ThemePref }) {
   );
 }
 
+/**
+ * The browser bar color: each theme-color meta (one per color scheme, from Base.astro) shows its own scheme's color
+ * under the system theme, and the chosen theme's color when the reader picks light or dark.
+ */
+function paintThemeColor(theme: ThemePref): void {
+  const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"][data-scheme]')];
+  const colorOf = (scheme: string) => metas.find((m) => m.dataset.scheme === scheme)?.getAttribute('data-color') ?? '';
+  for (const m of metas) {
+    if (!m.hasAttribute('data-color')) m.setAttribute('data-color', m.content);
+  }
+  for (const m of metas) {
+    const color = theme === 'system' ? colorOf(m.dataset.scheme ?? '') : colorOf(theme);
+    if (color) m.content = color;
+  }
+}
+
 /** System, light, dark. Sets data-theme on <html> (removed for system) and stores atlas:theme. */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<ThemePref>('system');
 
   useEffect(() => {
-    setTheme(readTheme());
+    const stored = readTheme();
+    setTheme(stored);
+    paintThemeColor(stored);
     const onChange = (e: Event) => setTheme((e as CustomEvent<ThemePref>).detail);
     document.addEventListener('atlas:theme', onChange);
     return () => document.removeEventListener('atlas:theme', onChange);
@@ -42,6 +60,7 @@ export default function ThemeToggle() {
     const apply = () => {
       saveTheme(next);
       setTheme(next);
+      paintThemeColor(next);
       document.dispatchEvent(new CustomEvent('atlas:theme', { detail: next }));
     };
     // Cross-fade the page into the new theme where the browser can; an instant switch otherwise and under reduced motion.
@@ -62,7 +81,7 @@ export default function ThemeToggle() {
   return (
     // Roving tabindex: the radios inside are the focus targets; arrow keys move the selection.
     // eslint-disable-next-line jsx-a11y/interactive-supports-focus
-    <div className="segmented segmented--icons theme-switch" role="radiogroup" aria-label="Theme" onKeyDown={onKeyDown}>
+    <div className="segmented segmented--icons segmented--quiet theme-switch" role="radiogroup" aria-label="Theme" onKeyDown={onKeyDown}>
       {THEMES.map((t) => (
         <button
           key={t}
