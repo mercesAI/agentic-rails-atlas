@@ -1283,7 +1283,7 @@ function Stage(props: StageProps) {
                         </>
                       )}
                     </span>
-                    <span className="ub__below" key={mode} data-fade={changed ? 'true' : undefined}>
+                    <span className="ub__below" key={mode} data-fade={changed ? 'true' : undefined} data-alt={alt ? 'true' : undefined}>
                       {mono ? <span className="ub__name">{p.bubbleLabel}</span> : null}
                       {alt ? <span className="ub__name ub__name--alt">{p.bubbleLabel}</span> : null}
                       {layout.compact ? null : <span className="ub__tagline">{p.tagline}</span>}
