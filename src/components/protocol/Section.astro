@@ -5,6 +5,7 @@
  * even when its data file is missing, so the coverage checker reports gaps.
  * The heading opens with a coordinate badge (the letter) and a tick-ruled divider;
  * the group and the position (for example "Understand 01/20") sit beside it as coordinates.
+ * The heading's text is a link to the section (#a-tldr), as MDX headings link to themselves: a click copies it.
  */
 import { SECTION_IDS, SECTION_TITLES, type SectionId } from '../../lib/schemas';
 import InProgress from './InProgress.astro';
@@ -29,7 +30,8 @@ const group = groupOf(id)?.label ?? '';
   data-state={missing ? 'in-progress' : undefined}
 >
   <div class="psec__head">
-    <h2 id={`${id}-h`} class="psec__h"><span class="psec__coord">{letter}<span class="psec__stop">.</span></span> {SECTION_TITLES[id]}</h2>
+    {/* The heading is a link to its section, so a click copies the section's address (lib/client/copy-link.ts). */}
+    <h2 id={`${id}-h`} class="psec__h"><a class="psec__link" href={`#${id}`}><span class="psec__coord">{letter}<span class="psec__stop">.</span></span> {SECTION_TITLES[id]}</a></h2>
     <p class="psec__meta" aria-hidden="true"><span>{group}</span><span class="psec__pos">{position}/{SECTION_IDS.length}</span></p>
   </div>
   <div class="tick-rule psec__rule" aria-hidden="true"></div>

@@ -1,7 +1,9 @@
 /**
  * Heading links that copy their address. A heading whose text is wrapped in a link to itself
- * (`<h3 id="x"><a href="#x">…</a></h3>`, as rehype-autolink-headings writes it in the built page) keeps its
- * jump, and a click on it also copies the page address with that fragment and says so in #copy-link-live.
+ * (`<h3 id="x"><a href="#x">…</a></h3>`, as rehype-autolink-headings writes it in the built page), or to the section
+ * it labels (a protocol section heading: `<section id="a-tldr" aria-labelledby="a-tldr-h">` with
+ * `<h2 id="a-tldr-h"><a href="#a-tldr">`), keeps its jump, and a click on it also copies the page address with that
+ * fragment and says so in #copy-link-live.
  * Nothing is inserted into the page: no button, no extra tab stop, and no heading changes size after load.
  * Headings inside a `[data-no-copy-link]` container (rails, card grids, islands) only jump.
  * Base.astro runs initCopyLinks on every page load.
@@ -44,14 +46,18 @@ async function copy(text: string): Promise<boolean> {
 }
 
 /**
- * The heading a link names when it is that heading's own anchor: the link is the heading's only element child,
- * its href is the heading's id, and the heading sits in <main> outside any `[data-no-copy-link]` container.
+ * The heading a link names when it is that heading's own anchor: the link is the heading's only element child, its
+ * href is the heading's id or the id of the element the heading labels (aria-labelledby), and the heading sits in
+ * <main> outside any `[data-no-copy-link]` container.
  */
 export function headingOfAnchor(a: Element | null): HTMLElement | null {
   if (a?.tagName !== 'A') return null;
   const h = a.parentElement;
   if (!h || !/^H[2-4]$/.test(h.tagName) || !h.id) return null;
-  if (a.getAttribute('href') !== `#${h.id}` || h.firstElementChild !== a || h.childElementCount !== 1) return null;
+  if (h.firstElementChild !== a || h.childElementCount !== 1) return null;
+  const href = a.getAttribute('href') ?? '';
+  const labelled = h.closest(`[aria-labelledby="${CSS.escape(h.id)}"]`);
+  if (href !== `#${h.id}` && !(labelled?.id && href === `#${labelled.id}`)) return null;
   if (!h.closest('main') || h.closest('[data-no-copy-link]')) return null;
   return h;
 }
@@ -69,13 +75,18 @@ export function initCopyLinks(): void {
     const h = headingOfAnchor(a ?? null);
     if (!a || !h) return;
     // The jump itself goes ahead (the router or the browser moves to the heading and updates the address).
-    const url = `${location.origin}${location.pathname}#${h.id}`;
+    const url = `${location.origin}${location.pathname}${a.getAttribute('href')}`;
     void copy(url).then((ok) => {
       window.clearTimeout(timers.get(a));
+      // The heading carries the state too, so a protocol section heading can confirm it in its coordinates row.
       a.setAttribute('data-copied', '');
+      h.setAttribute('data-copied', '');
       timers.set(
         a,
-        window.setTimeout(() => a.removeAttribute('data-copied'), COPIED_MS),
+        window.setTimeout(() => {
+          a.removeAttribute('data-copied');
+          h.removeAttribute('data-copied');
+        }, COPIED_MS),
       );
       announce(ok ? 'Link to this section copied.' : 'Link to this section is in the address bar.');
     });

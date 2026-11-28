@@ -492,6 +492,12 @@
   font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); white-space: nowrap;
 }
 .psec__pos { color: var(--family-ink, var(--fg-muted)); }
+/* A section heading is a link to its section; a click copies the address (lib/client/copy-link.ts). Its "#" keeps its
+   width when copied, and the coordinates row beside it says so, so the heading never rewraps for the moment. */
+.psec__h[id] > a[href^='#']:only-child[data-copied]::after { content: '#'; content: '#' / ''; font-family: var(--font-mono); font-size: 0.8em; color: var(--confidence-verified); }
+.psec__meta { position: relative; }
+.psec__h[data-copied] + .psec__meta > * { visibility: hidden; }
+.psec__h[data-copied] + .psec__meta::after { content: 'Link copied'; position: absolute; right: 0; bottom: 0.4rem; color: var(--confidence-verified); }
 .psec > .psec__rule { margin-top: var(--space-3); }
 .psec > .psec__rule + * { margin-top: var(--space-6); }
 .psec h3:not(:where(astro-island *)) { font-size: var(--text-xl); margin-top: var(--space-9); letter-spacing: -0.012em; }

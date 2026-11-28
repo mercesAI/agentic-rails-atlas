@@ -301,6 +301,18 @@ test.describe('fragments on /p/x402/', () => {
     await expect(page.locator('#s-self-test .quiz__item:visible')).toHaveCount(1);
   });
 
+  test('a section heading links to its section and a click copies that address', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/p/x402/');
+    const link = page.locator('#h-security-h > a');
+    await expect(link).toHaveAttribute('href', '#h-security');
+    await link.click();
+    await expect(page).toHaveURL(/#h-security$/);
+    await expect(link).toHaveAttribute('data-copied', '');
+    await expect(page.locator('#copy-link-live')).toHaveText('Link to this section copied.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/p\/x402\/#h-security$/);
+  });
+
   test('a malformed fragment breaks nothing on the page', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
