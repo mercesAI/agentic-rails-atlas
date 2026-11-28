@@ -182,6 +182,18 @@ test('library: filters show as chips, and export downloads a BibTeX file', async
   await expect(page.locator('.cc-lib-active')).toHaveCount(0);
 });
 
+test('methodology: the logs start closed and say their size; a link to a log opens it', async ({ page }) => {
+  await page.goto('/methodology/');
+  const logs = page.locator('details.cc-log');
+  expect(await logs.count()).toBeGreaterThan(3);
+  expect(await logs.evaluateAll((els) => els.filter((d) => (d as HTMLDetailsElement).open).length)).toBe(0);
+  await expect(page.locator('#blocked-log .cc-log__size')).toHaveText(/^\d+ entr(y|ies)$/);
+  await page.locator('.cc-jump a[href="#blocked"]').click();
+  await expect(page.locator('#blocked-log')).toHaveAttribute('open', '');
+  await page.goto('/methodology/#conflicts');
+  await expect(page.locator('#conflicts-log')).toHaveAttribute('open', '');
+});
+
 test('stack: the map is one table whose blocks open the protocol page', async ({ page }) => {
   await page.goto('/stack/');
   await expect(page.getByRole('table')).toHaveCount(1);
