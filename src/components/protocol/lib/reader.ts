@@ -376,7 +376,8 @@ export function initProtocolReader(): () => void {
     if (toc && toc.scrollHeight > toc.clientHeight) {
       const t = toc.getBoundingClientRect();
       if (r.top < t.top + 40 || r.bottom > t.bottom - 40) {
-        toc.scrollTo({ top: toc.scrollTop + (r.top - t.top) - toc.clientHeight / 2, behavior: 'smooth' });
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        toc.scrollTo({ top: toc.scrollTop + (r.top - t.top) - toc.clientHeight / 2, behavior: calm ? 'instant' : 'smooth' });
       }
     }
   };
@@ -480,7 +481,7 @@ export function initProtocolReader(): () => void {
    * drawings, fonts); scrolling stays instant meanwhile, so no smooth re-scroll lands short.
    * Any reader input ends it.
    */
-  const settle = (target: HTMLElement, ms = SETTLE_MS) => {
+  const settle = (target: HTMLElement, ms = SETTLE_MS, alignNow = false) => {
     settleCancel?.();
     if (typeof ResizeObserver === 'undefined') return;
     const watched = [root, sectionsEl].filter((el): el is HTMLElement => Boolean(el));
@@ -518,6 +519,9 @@ export function initProtocolReader(): () => void {
       window.addEventListener(type, cancel, { passive: true, signal: inputs.signal });
     }
     settleCancel = cancel;
+    // A deep link: content above the target may have grown between the router's jump and this call (no resize is
+    // reported for that), so the target is put back in place at once, unless the reader has moved meanwhile.
+    if (alignNow) window.requestAnimationFrame(() => settleCancel === cancel && realign());
   };
   cleanups.push(() => settleCancel?.());
 
@@ -551,10 +555,11 @@ export function initProtocolReader(): () => void {
     const target = id ? document.getElementById(id) : null;
     if (!target || !root.contains(target)) return;
     if (sheet?.open && sheet.contains(a)) sheet.close();
-    // Runs before the router scrolls to the fragment: a far target is reached at once.
+    // Runs before the router scrolls to the fragment. Scrolling is instant by default (global.css), so a far target
+    // is reached at once; a near one (within two screens) glides there, unless the reader asks for reduced motion.
     const far = Math.abs(target.getBoundingClientRect().top) > window.innerHeight * 2;
-    if (far) {
-      html.style.scrollBehavior = 'auto';
+    if (!far && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      html.style.scrollBehavior = 'smooth';
       window.requestAnimationFrame(() => window.requestAnimationFrame(() => html.style.removeProperty('scroll-behavior')));
     }
     jumping = true;
@@ -578,7 +583,7 @@ export function initProtocolReader(): () => void {
 
   if (location.hash) {
     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (target && root.contains(target)) settle(target, 3500);
+    if (target && root.contains(target)) settle(target, 3500, true);
   }
 
   // ---------------------------------------------------------------- section sheet (small screens)

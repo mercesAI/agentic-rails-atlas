@@ -23,10 +23,11 @@
 /* Make table cells and scroll frames the containing block for .sr-only (position: absolute) text, so hidden text cannot widen the page. */
 :where(td, th, .table-wrap, .cc-frame) { position: relative; }
 
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-}
+/* Scrolling is instant by default: a smooth scroll across a long page is a blur, it can lose a race with a jump
+   that starts while it runs (focus moving into a sticky list scrolls too), and after a navigation it lands late.
+   Scripts animate the short moves themselves (a near jump on a protocol page, back to top), never under reduced
+   motion. */
+html { scroll-behavior: auto; }
 
 body {
   font-family: var(--font-body);
