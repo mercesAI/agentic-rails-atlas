@@ -31,8 +31,10 @@ const ghFacts = (r: Resource): { facts: string[]; asOf?: string } | null => {
   const facts: string[] = [];
   if (gh.stars !== undefined) facts.push(`${nf.format(gh.stars)} ${gh.stars === 1 ? 'star' : 'stars'}`);
   if (gh.lastCommit) facts.push(`last commit <time datetime="${esc(gh.lastCommit)}">${esc(gh.lastCommit)}</time>`);
-  if (gh.latestRelease) facts.push(`latest release <code>${esc(gh.latestRelease)}</code>`);
-  else if (gh.latestTag) facts.push(`latest tag <code>${esc(gh.latestTag)}</code>`);
+  // A short release or tag name (v2026-08-25, @x402/core@2.32.0) stays on one line instead of breaking at a hyphen.
+  const tag = (t: string) => `<code${t.length <= 20 ? ' class="keep-id"' : ''}>${esc(t)}</code>`;
+  if (gh.latestRelease) facts.push(`latest release ${tag(gh.latestRelease)}`);
+  else if (gh.latestTag) facts.push(`latest tag ${tag(gh.latestTag)}`);
   return facts.length ? { facts, asOf: gh.fetchedAt } : null;
 };
 const entries = (list: Resource[]) => list.map((r) => ({ r, gh: ghFacts(r) }));

@@ -13,6 +13,7 @@ import { ScrollRegion } from '@/components/playground/ScrollRegion';
 import { StatusTrail } from '@/components/playground/StatusTrail';
 import { TabList } from '@/components/playground/Tabs';
 import { Wire as KitWire } from '@/components/playground/Wire';
+import { richText } from '@/components/islands/text';
 import { clone, pretty } from '@/lib/playground/util';
 import {
   DEFAULT_POLICY,
@@ -184,7 +185,7 @@ function uuid(): string {
 /** A wire-format block with the example label, as every UCP message is a fixture. */
 function Wire({ title, text, className }: { title: string; text: string; className?: string }) {
   // JSON and HTTP text keep their line structure and scroll sideways, as the old .ucp-pre did.
-  return <KitWire wrap="none" className={className} title={title} text={text} note={<p className="ucp-label">{EXAMPLE_LABEL}</p>} />;
+  return <KitWire wrap="none" className={className} title={title} text={text} note={<p className="ucp-label">{richText(EXAMPLE_LABEL)}</p>} />;
 }
 
 /** The verdict a checkout status reads as, for the outcome headline. */
@@ -512,7 +513,7 @@ export default function UcpPlayground() {
                     </button>
                   </div>
                   <div className="ucp-editors">
-                    <JsonEditor label="Business profile JSON" value={businessText} onChange={setBusinessText} caption={EXAMPLE_LABEL} />
+                    <JsonEditor label="Business profile JSON" value={businessText} onChange={setBusinessText} caption={richText(EXAMPLE_LABEL)} />
                     <JsonEditor label="Agent (platform) profile JSON" value={platformText} onChange={setPlatformText} />
                   </div>
                 </ControlSet>

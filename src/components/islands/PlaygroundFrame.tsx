@@ -2,6 +2,7 @@ import { Component, useCallback, useEffect, useMemo, useState, type ComponentTyp
 import { FrameContext, type FrameApi } from '../playground/frame';
 import { Icon } from '../playground/icons';
 import { RESERVE } from '../playground/reserve';
+import { richText } from './text';
 
 interface Props {
   /** Protocol slug; the frame loads src/playgrounds/<slug>/Playground.tsx on mount. */
@@ -109,7 +110,7 @@ export default function PlaygroundFrame({ slug, specVersion, title, children }: 
             Simulation, no real funds
           </span>
           <span className="pg__version">
-            Follows spec version <span className="pg__version-value">{specVersion}</span>
+            Follows spec version <span className="pg__version-value">{richText(specVersion)}</span>
           </span>
         </p>
         <div className="pg__actions">

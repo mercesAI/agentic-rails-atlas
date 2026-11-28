@@ -67,11 +67,12 @@ const scenarios = (await getScenarioEntries()).filter((s) => s.data.protocols.in
 const DATE_SPLIT = /(\d{4}-\d{2}-\d{2})/;
 const pieces = (text: string) => text.split(DATE_SPLIT);
 /**
- * The written comparison with its YYYY-MM-DD dates as <time>, which never breaks at its hyphens, and break
- * opportunities between the parts of long identifiers (dev.ucp.common.payment.ap2_mandate wraps at its dots on a
- * phone instead of inside a word). Text between tags only; tags and attributes are left alone.
+ * The written comparison with its YYYY-MM-DD dates as <time> (also inside a version such as v2026-08-25), which never
+ * breaks at its hyphens, and break opportunities between the parts of long identifiers
+ * (dev.ucp.common.payment.ap2_mandate wraps at its dots on a phone instead of inside a word). Text between tags only;
+ * tags and attributes are left alone.
  */
-const timeDates = (h: string) => h.replace(/(^|>)([^<]+)/g, (_m, open: string, text: string) => open + text.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, '<time datetime="$1">$1</time>'));
+const timeDates = (h: string) => h.replace(/(^|>)([^<]+)/g, (_m, open: string, text: string) => open + text.replace(/(?<![\d-])(\d{4}-\d{2}-\d{2})(?![\d-])/g, '<time datetime="$1">$1</time>'));
 const written = breakHtml(timeDates(Astro.slots.has('default') ? await Astro.slots.render('default') : html));
 ---
 {written.trim() ? <div class="prose compare-text" set:html={written} /> : <p class="in-progress"><span class="in-progress__mark" aria-hidden="true"></span><span>The written comparison is in progress.</span></p>}

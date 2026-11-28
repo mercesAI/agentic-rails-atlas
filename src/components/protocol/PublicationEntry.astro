@@ -3,7 +3,8 @@
  * One paper of section G (PublicationList): the title, one meta line (authors, year, venue, peer review as a ring
  * glyph and word, arXiv and DOI links) and why it matters here. The summary, the metadata note and the BibTeX with
  * its copy button wait in a disclosure that a deep link to the paper opens (data-open-on-target, lib/folds.ts).
- * The BibTeX wraps at spaces; a token longer than the column (a long URL) scrolls inside its own focusable box.
+ * The BibTeX wraps at spaces and keeps its dates whole; a token longer than the column (a long URL) scrolls inside its
+ * own focusable box.
  */
 import ExternalLink from '../ui/ExternalLink.astro';
 import RichText from './RichText.astro';
@@ -14,6 +15,8 @@ export interface Props {
 }
 const { p } = Astro.props;
 const authors = p.authors.length > 3 ? `${p.authors.slice(0, 3).join(', ')} and others` : p.authors.join(', ');
+/** BibTeX with its dates kept whole (a span, so the copied text stays exactly the BibTeX). */
+const bib = p.bibtex.split(/(\d{4}-\d{2}-\d{2})/);
 ---
 <li class="pub" id={p.id}>
   <p class="pub__title"><ExternalLink href={p.url}>{p.title}</ExternalLink></p>
@@ -30,7 +33,7 @@ const authors = p.authors.length > 3 ? `${p.authors.slice(0, 3).join(', ')} and 
       <p class="pub__summary"><RichText text={p.summary} /></p>
       <p class="pub__verified">Metadata verified <time datetime={p.verifiedAt}>{p.verifiedAt}</time> through {p.verifiedVia}.</p>
       <div class="pub__bib">
-        <div class="pub__bib-code" role="group" aria-label="BibTeX" tabindex="0"><pre id={`bib-${p.id}`}><code>{p.bibtex}</code></pre></div>
+        <div class="pub__bib-code" role="group" aria-label="BibTeX" tabindex="0"><pre id={`bib-${p.id}`}><code>{bib.map((t, i) => (i % 2 ? <span class="keep-id">{t}</span> : t))}</code></pre></div>
         <button type="button" class="btn btn--sm no-print" data-copy-target={`bib-${p.id}`} data-copy-what="BibTeX">Copy BibTeX<span class="sr-only"> for {p.title}</span></button>
       </div>
     </div>

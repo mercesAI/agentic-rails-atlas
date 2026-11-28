@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { breakParts } from '../../lib/break-points';
+import { richText } from './text';
 import type { StateMachine } from '../../lib/schemas';
 import { explorerLayouts, type Layout } from '../protocol/lib/state-layout';
 import { scrollIntoList } from '../protocol/lib/flow-player';
@@ -12,11 +12,11 @@ interface Props {
 
 const isUrl = (s: string) => /^https?:\/\//.test(s);
 
-/** An API call or spec path with break opportunities between its parts (slashes, dots, colons, underscores). */
-function breakable(text: string): ReactNode {
-  const pieces = breakParts(text);
-  return pieces.length < 2 ? text : pieces.flatMap((piece, i) => (i ? [<wbr key={i} />, piece] : [piece]));
-}
+/**
+ * Text with break opportunities between the parts of long identifiers (slashes, dots, colons, underscores, camelCase
+ * words) and dates kept whole (islands/text.tsx).
+ */
+const breakable = (text: string): ReactNode => richText(text);
 
 /**
  * Explorer widths (its content box, px) from which a left-to-right drawing is shown instead of the top-to-bottom one.
@@ -237,7 +237,7 @@ export default function StateMachineExplorer({ machine, specUrl }: Props) {
                 </div>
                 <div>
                   <dt>Trigger</dt>
-                  <dd>{t.trigger}</dd>
+                  <dd>{breakable(t.trigger)}</dd>
                 </div>
                 <div>
                   <dt>API call</dt>
@@ -266,7 +266,7 @@ export default function StateMachineExplorer({ machine, specUrl }: Props) {
                 {states.get(t.to)?.note && (
                   <div>
                     <dt>About {label(t.to)}</dt>
-                    <dd>{states.get(t.to)?.note}</dd>
+                    <dd>{breakable(states.get(t.to)?.note ?? '')}</dd>
                   </div>
                 )}
               </dl>
@@ -278,7 +278,7 @@ export default function StateMachineExplorer({ machine, specUrl }: Props) {
                 <strong>{label(focusState)}</strong>
                 {states.get(focusState)?.initial ? ' (initial)' : ''}
                 {states.get(focusState)?.terminal ? ' (terminal)' : ''}
-                {states.get(focusState)?.note ? `: ${states.get(focusState)?.note}` : ''}
+                {states.get(focusState)?.note ? <>: {breakable(states.get(focusState)?.note ?? '')}</> : ''}
               </p>
             )}
           </div>
@@ -295,13 +295,13 @@ export default function StateMachineExplorer({ machine, specUrl }: Props) {
             {noted.map((s) => (
               <div key={s.id}>
                 <dt>{s.label}</dt>
-                <dd>{s.note}</dd>
+                <dd>{breakable(s.note ?? '')}</dd>
               </div>
             ))}
           </dl>
         </details>
       )}
-      <p className="sm__meta">Spec version {machine.specVersion}.</p>
+      <p className="sm__meta">Spec version {breakable(machine.specVersion)}.</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BREAK_MIN, PATH_SEPARATORS, breakHtml, breakParts, identifierRuns } from '@/lib/break-points';
+import { BREAK_MIN, PATH_SEPARATORS, breakHtml, breakParts, breakText, identifierRuns } from '@/lib/break-points';
 
 describe('breakParts', () => {
   it('breaks a long path at its slashes and a dotted name at its dots, and joins back to the same text', () => {
@@ -61,5 +61,17 @@ describe('breakHtml', () => {
     expect(breakHtml(html, PATH_SEPARATORS)).toBe(
       'see <a href="https://example.com/a/b/c/d/e/f">owner/<wbr>repository-with-a-long-name</a> &amp; more/<wbr>than/<wbr>sixteen/<wbr>chars',
     );
+  });
+});
+
+describe('breakText', () => {
+  it('adds a break after the bracket of a long call, and otherwise gives what breakParts gives', () => {
+    const text = 'calls validationRequest(validatorAddress, agentId, requestURI)';
+    const parts = breakText(text);
+    expect(parts.join('')).toBe(text);
+    expect(parts).toEqual(['calls validationRequest(', 'validatorAddress, agentId, requestURI)']);
+    expect(breakText('dev.ucp.common.payment.authentication')).toEqual(breakParts('dev.ucp.common.payment.authentication'));
+    // Short calls and brackets that open a phrase stay as they are.
+    expect(breakText('read(slot) and (see the spec)')).toEqual(['read(slot) and (see the spec)']);
   });
 });

@@ -165,7 +165,7 @@ export default function Playground() {
   return (
     <div className="mp">
       <p className="mp-tag">
-        Follows {CORE_SPEC} (core, repository text at commit 50309c8), the charge and subscription intent drafts, and {SESSION_SPEC}. Chain id 402402 is simulated (not assigned in the public chain registry on 2026-10-18); the token
+        Follows {CORE_SPEC} (core, repository text at commit 50309c8), the charge and subscription intent drafts, and {SESSION_SPEC}. Chain id 402402 is simulated (not assigned in the public chain registry on <time dateTime="2026-10-18">2026-10-18</time>); the token
         and addresses are fixtures. Payer key {account.address.slice(0, 10)}... exists in this tab only.
       </p>
       {/* Every panel stays mounted; a hidden panel keeps its channel, challenge and translator state. */}

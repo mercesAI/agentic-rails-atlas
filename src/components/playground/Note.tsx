@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
+import { richText } from '../islands/text';
 import { cx } from './cx';
 import './kit.css';
 
@@ -18,7 +19,7 @@ export interface NoteProps {
   className?: string;
 }
 
-/** A tagged aside: a teaching simplification, a spec quirk or an example label. */
+/** A tagged aside: a teaching simplification, a spec quirk or an example label. Dates in its text stay whole. */
 export function Note({ kind, children, tag, className }: NoteProps) {
   const text = tag === undefined ? TAGS[kind] : tag;
   return (
@@ -28,7 +29,7 @@ export function Note({ kind, children, tag, className }: NoteProps) {
           <strong className="pg-note__tag">{text}:</strong>{' '}
         </>
       ) : null}
-      {children}
+      {Children.map(children, (c) => (typeof c === 'string' ? richText(c) : c))}
     </p>
   );
 }

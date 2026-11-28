@@ -112,6 +112,15 @@ export function breakParts(text: string, separators: ReadonlySet<string> = ID_SE
 }
 
 /**
+ * breakParts, plus a break after the opening bracket of a long call written in a sentence
+ * (`validationRequest(validatorAddress, ...)`): eight or more characters before the bracket and six or more after it,
+ * inside one word. Used for the step, caption and alternative text of the diagrams and the players.
+ */
+export function breakText(text: string, separators: ReadonlySet<string> = ID_SEPARATORS, min = BREAK_MIN): string[] {
+  return breakParts(text, separators, min).flatMap((piece) => piece.split(/(?<=\S{8}\()(?=\S{6})/));
+}
+
+/**
  * The same break opportunities in an HTML fragment (rendered slot content): <wbr> goes into the text between tags,
  * never into a tag or an attribute, and entities hold none of the separators, so they stay whole.
  */

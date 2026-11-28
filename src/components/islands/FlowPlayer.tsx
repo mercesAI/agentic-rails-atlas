@@ -1,6 +1,6 @@
 import { isTypingTarget } from '../../lib/shortcuts';
-import { breakParts } from '../../lib/break-points';
-import { Fragment, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { richText } from './text';
 import type { Flow } from '../../lib/schemas';
 import {
   SPEEDS,
@@ -74,20 +74,11 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * Text with break opportunities inside long identifiers, so a narrow player never splits one mid-word: after slashes,
- * dots, colons and underscores (lib/break-points.ts), and after the opening bracket of a long call such as
- * validationRequest(validatorAddress, ...).
+ * Text with dates kept whole and break opportunities inside long identifiers (islands/text.tsx), so a narrow player
+ * never splits one mid-word: after slashes, dots, colons and underscores, between the words of a long camelCase name,
+ * and after the opening bracket of a long call such as validationRequest(validatorAddress, ...).
  */
-function breakable(text: string): ReactNode {
-  // Dates stay whole (a <time>, which never breaks at its hyphens); the rest gets break opportunities.
-  const parts = text.split(/(\d{4}-\d{2}-\d{2})/);
-  if (parts.length > 1) {
-    return parts.map((part, i) => (i % 2 ? <time key={i} dateTime={part}>{part}</time> : <Fragment key={i}>{breakable(part)}</Fragment>));
-  }
-  // The bracket split applies inside words only: eight or more characters before it, six or more after.
-  const pieces = breakParts(text).flatMap((piece) => piece.split(/(?<=\S{8}\()(?=\S{6})/));
-  return pieces.length < 2 ? text : pieces.flatMap((piece, i) => (i ? [<wbr key={i} />, piece] : [piece]));
-}
+const breakable = (text: string): ReactNode => richText(text);
 
 /** Toolbar glyphs, drawn inline (20 by 20, stroked in the button color). */
 function Glyph({ d, fill = false }: { d: string; fill?: boolean }) {
