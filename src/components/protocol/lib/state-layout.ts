@@ -2,6 +2,8 @@
  * Layered layout for the StateMachineExplorer (no graph library).
  * Layer = shortest distance from an initial state (breadth first); states not
  * reachable from an initial state go after the deepest layer. Pure, unit tested.
+ * Direction LR (the default) puts the layers in columns from left to right; TB puts them in rows from top to
+ * bottom, each row centered, which suits a machine with many layers and few states per layer: it is narrower.
  */
 import type { StateMachine } from '../../../lib/schemas';
 
@@ -23,7 +25,10 @@ export interface LaidOutEdge {
   labelY: number;
 }
 
+export type LayoutDirection = 'LR' | 'TB';
+
 export interface Layout {
+  direction: LayoutDirection;
   nodes: LaidOutNode[];
   edges: LaidOutEdge[];
   width: number;
@@ -33,11 +38,33 @@ export interface Layout {
 }
 
 export interface LayoutOptions {
+  direction?: LayoutDirection;
   nodeW?: number;
   nodeH?: number;
   colGap?: number;
   rowGap?: number;
   pad?: number;
+}
+
+/** Radius of the numbered dot on an edge; edges and dots stay inside the canvas. */
+const LABEL_R = 9;
+
+/**
+ * Moves numbered dots that would overlap an earlier one (closer than two radii and a gap) along the axis `axisOf`
+ * gives for the edge until they are clear, so parallel transitions and edges that meet at one point still show every
+ * number. Edge paths stay as they are.
+ */
+export function separateLabels(edges: LaidOutEdge[], axisOf: (e: LaidOutEdge) => 'x' | 'y'): void {
+  const min = LABEL_R * 2 + 3;
+  const placed: LaidOutEdge[] = [];
+  for (const e of edges) {
+    if (!e.path) continue;
+    for (let guard = 0; guard < 12 && placed.some((o) => Math.hypot(o.labelX - e.labelX, o.labelY - e.labelY) < min); guard++) {
+      if (axisOf(e) === 'x') e.labelX += min;
+      else e.labelY += min;
+    }
+    placed.push(e);
+  }
 }
 
 export function computeLayers(machine: Pick<StateMachine, 'states' | 'transitions'>): Map<string, number> {
@@ -69,6 +96,10 @@ export function layoutStateMachine(
   machine: Pick<StateMachine, 'states' | 'transitions'>,
   opts: LayoutOptions = {},
 ): Layout {
+  return opts.direction === 'TB' ? layoutTopToBottom(machine, opts) : layoutLeftToRight(machine, opts);
+}
+
+function layoutLeftToRight(machine: Pick<StateMachine, 'states' | 'transitions'>, opts: LayoutOptions): Layout {
   const nodeW = opts.nodeW ?? 160;
   const nodeH = opts.nodeH ?? 48;
   const colGap = opts.colGap ?? 80;
@@ -152,8 +183,123 @@ export function layoutStateMachine(
     };
   });
 
+  // Back edges loop under the drawing: their numbers spread sideways; the others down their column.
+  separateLabels(edges, (e) => (e.kind === 'back' ? 'x' : 'y'));
   // Same-layer edges bulge past the last column and carry a label dot (radius 9); keep both inside the canvas.
-  const LABEL_R = 9;
   const width = Math.max(contentW, ...edges.map((e) => e.labelX + LABEL_R + 4));
-  return { nodes, edges, width, height, nodeW, nodeH };
+  const fullHeight = Math.max(height, ...edges.map((e) => e.labelY + LABEL_R + 4));
+  return { direction: 'LR', nodes, edges, width, height: fullHeight, nodeW, nodeH };
+}
+
+/**
+ * Layers as rows from the top, each row centered on the widest one. Forward edges run down, same-layer edges bulge
+ * under their row, back edges loop up along the right of the drawing (dashed in the explorer), self edges loop on
+ * the right of their state.
+ */
+function layoutTopToBottom(machine: Pick<StateMachine, 'states' | 'transitions'>, opts: LayoutOptions): Layout {
+  const nodeW = opts.nodeW ?? 160;
+  const nodeH = opts.nodeH ?? 48;
+  const colGap = opts.colGap ?? 40;
+  const rowGap = opts.rowGap ?? 64;
+  const pad = opts.pad ?? 28;
+  const layers = computeLayers(machine);
+  const inLayer = new Map<number, string[]>();
+  for (const s of machine.states) {
+    const layer = layers.get(s.id) ?? 0;
+    inLayer.set(layer, [...(inLayer.get(layer) ?? []), s.id]);
+  }
+  const maxLayer = Math.max(0, ...inLayer.keys());
+  const maxRows = Math.max(1, ...[...inLayer.values()].map((ids) => ids.length));
+  const rowW = (count: number) => count * nodeW + (count - 1) * colGap;
+  const contentW = rowW(maxRows);
+  const nodes: LaidOutNode[] = machine.states.map((s) => {
+    const layer = layers.get(s.id) ?? 0;
+    const ids = inLayer.get(layer) ?? [s.id];
+    const row = ids.indexOf(s.id);
+    const offset = (contentW - rowW(ids.length)) / 2;
+    return { id: s.id, layer, row, x: pad + offset + row * (nodeW + colGap), y: pad + layer * (nodeH + rowGap) };
+  });
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const right = pad + contentW;
+  const bottom = pad + (maxLayer + 1) * nodeH + maxLayer * rowGap;
+
+  const edges: LaidOutEdge[] = machine.transitions.map((t, index) => {
+    const a = byId.get(t.from);
+    const b = byId.get(t.to);
+    if (!a || !b) return { index, from: t.from, to: t.to, kind: 'forward', path: '', labelX: 0, labelY: 0 };
+    if (a.id === b.id) {
+      const x = a.x + nodeW;
+      const y = a.y + nodeH / 2;
+      return {
+        index,
+        from: t.from,
+        to: t.to,
+        kind: 'self',
+        path: `M ${x} ${y - 14} C ${x + 36} ${y - 30}, ${x + 36} ${y + 30}, ${x} ${y + 14}`,
+        labelX: x + 30,
+        labelY: y,
+      };
+    }
+    if (b.layer > a.layer) {
+      const x1 = a.x + nodeW / 2;
+      const y1 = a.y + nodeH;
+      const x2 = b.x + nodeW / 2;
+      const y2 = b.y;
+      const my = (y1 + y2) / 2;
+      return {
+        index,
+        from: t.from,
+        to: t.to,
+        kind: 'forward',
+        path: `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`,
+        labelX: (x1 + x2) / 2,
+        labelY: my,
+      };
+    }
+    if (b.layer === a.layer) {
+      const x1 = a.x + nodeW / 2;
+      const x2 = b.x + nodeW / 2;
+      const y = a.y + nodeH;
+      const depth = y + 30;
+      return {
+        index,
+        from: t.from,
+        to: t.to,
+        kind: 'same-layer',
+        path: `M ${x1} ${y} C ${x1} ${depth}, ${x2} ${depth}, ${x2} ${y}`,
+        labelX: (x1 + x2) / 2,
+        labelY: y + 23,
+      };
+    }
+    // Back edge: up along the right of the drawing, a little further out for each of three neighbours.
+    const x1 = a.x + nodeW;
+    const y1 = a.y + nodeH / 2;
+    const x2 = b.x + nodeW;
+    const y2 = b.y + nodeH / 2;
+    const side = right + 26 + (index % 3) * 12;
+    return {
+      index,
+      from: t.from,
+      to: t.to,
+      kind: 'back',
+      path: `M ${x1} ${y1} C ${side} ${y1}, ${side} ${y2}, ${x2} ${y2}`,
+      labelX: side - 6,
+      labelY: (y1 + y2) / 2,
+    };
+  });
+
+  // Back edges climb the right side: their numbers spread down it; the others along their row.
+  separateLabels(edges, (e) => (e.kind === 'back' ? 'y' : 'x'));
+  const width = Math.max(pad * 2 + contentW, ...edges.map((e) => e.labelX + LABEL_R + 6));
+  const height = Math.max(bottom + pad, ...edges.map((e) => e.labelY + LABEL_R + 6)) + (edges.some((e) => e.kind === 'same-layer') ? 12 : 0);
+  return { direction: 'TB', nodes, edges, width, height, nodeW, nodeH };
+}
+
+/** The layouts the explorer offers for a machine: left to right, and top to bottom when that is narrower (else null). */
+export function explorerLayouts(
+  machine: Pick<StateMachine, 'states' | 'transitions'>,
+): { lr: Layout; tb: Layout | null } {
+  const lr = layoutStateMachine(machine);
+  const tb = layoutStateMachine(machine, { direction: 'TB' });
+  return { lr, tb: tb.width < lr.width ? tb : null };
 }

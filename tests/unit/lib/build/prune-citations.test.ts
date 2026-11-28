@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pruneCitationPayload } from '../../../../src/lib/build/prune-citations';
+import { joinCitationMarkers, moveCitationPayload, pruneCitationPayload } from '../../../../src/lib/build/prune-citations';
 import { serializeForScript, type CitationPayload } from '../../../../src/lib/citations';
 
 const claim = (id: string, text = `Claim ${id}`): CitationPayload['claims'][number] => ({ id, text, confidence: 'verified', sources: ['src-a'], asOf: '2026-10-01' });
@@ -49,5 +49,50 @@ describe('pruneCitationPayload', () => {
 
   it('throws on a payload that is not JSON, so the build leaves that page as it is', () => {
     expect(() => pruneCitationPayload('<script type="application/json" id="atlas-citations">{ nope</script>')).toThrow();
+  });
+});
+
+
+describe('moveCitationPayload', () => {
+  it('moves the payload into a content-hashed file and leaves a data-src reference', () => {
+    const html = page('<a data-cite="clm-x402-001">[1]</a>', [claim('clm-x402-001')]);
+    const r = moveCitationPayload(html)!;
+    expect(r.file?.name).toMatch(/^citations\.[0-9a-f]{12}\.json$/);
+    expect(JSON.parse(r.file!.text)).toEqual({ sources: [source], claims: [claim('clm-x402-001')] });
+    expect(r.html).toContain(`<script type="application/json" id="atlas-citations" data-src="/data/${r.file!.name}"></script>`);
+    expect(r.html).not.toContain('Claim clm-x402-001');
+    // The same payload gives the same file; an already moved page is left alone.
+    expect(moveCitationPayload(html)!.file!.name).toBe(r.file!.name);
+    expect(moveCitationPayload(r.html)).toBeNull();
+  });
+
+  it('drops the element of a page whose payload is empty', () => {
+    const html = '<body><p>x</p><script type="application/json" id="atlas-citations">{"sources":[],"claims":[]}</script></body>';
+    const r = moveCitationPayload(html)!;
+    expect(r.file).toBeNull();
+    expect(r.html).toBe('<body><p>x</p></body>');
+  });
+});
+
+describe('joinCitationMarkers', () => {
+  const sup = '<sup class="cite"><a href="#src-1">[1]</a></sup>';
+  it('replaces the whitespace before a marker with one no-break space', () => {
+    const r = joinCitationMarkers(`<p>Settled on chain. ${sup} Next \n  ${sup}</p>`);
+    expect(r.joined).toBe(2);
+    expect(r.html).toBe(`<p>Settled on chain.\u00a0${sup} Next\u00a0${sup}</p>`);
+  });
+
+  it('leaves code, preformatted text, scripts and island markup alone', () => {
+    const html =
+      `<pre>a ${sup}</pre><p><code>b ${sup}</code></p><script>if (a < b) x = '<sup class="cite"';</script>` +
+      `<astro-island><template><p>c ${sup}</p></template><p>d ${sup}</p></astro-island><p>e ${sup}</p>`;
+    const r = joinCitationMarkers(html);
+    expect(r.joined).toBe(1);
+    expect(r.html).toBe(html.replace(`e ${sup}`, `e\u00a0${sup}`));
+  });
+
+  it('keeps a page without markers as it is', () => {
+    const html = '<p>No markers <b>here</b>.</p>';
+    expect(joinCitationMarkers(html)).toEqual({ html, joined: 0 });
   });
 });

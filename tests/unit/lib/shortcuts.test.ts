@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createShortcutMatcher, isTypingTarget, jumpSection } from '../../../src/lib/shortcuts';
+import { contentsLinkFor, createShortcutMatcher, isTypingTarget, jumpSection } from '../../../src/lib/shortcuts';
 
 const key = (k: string, target: EventTarget | null = null) => ({ key: k, metaKey: false, ctrlKey: false, altKey: false, target });
 
@@ -79,5 +79,28 @@ describe('jumpSection', () => {
     jumpSection(-1, makeDoc([only]));
     jumpSection(1, makeDoc([only]));
     expect(only.scrolledTo).toBe(0);
+  });
+});
+
+
+describe('jumpSection on a protocol page', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('takes the contents link of the next section, as a click on the contents would', () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), scrollY: 0, innerHeight: 900, setTimeout: () => 0 });
+    const next = section('c-diagrams', 900);
+    let clicked = '';
+    const link = (id: string, shown: boolean) => ({ tagName: 'A', offsetParent: shown ? {} : null, click: () => (clicked = id) });
+    const doc = {
+      querySelectorAll: (sel: string) =>
+        sel.startsWith('a[') ? [link('sheet', false), link('rail', true)] : [section('b-explanation', -800), next],
+      addEventListener: () => undefined,
+      documentElement: {},
+      defaultView: { getComputedStyle: () => ({ scrollPaddingTop: '0px', scrollMarginTop: '0px' }) },
+    } as unknown as Document;
+    jumpSection(1, doc);
+    expect(clicked).toBe('rail');
+    expect(next.scrolledTo).toBe(0);
+    expect(contentsLinkFor('', doc)).toBeNull();
   });
 });

@@ -1,8 +1,8 @@
 ---
 /**
  * Renders one entry of meta.diagrams: a hand-written diagram, or the generated
- * Mermaid of a flow or state machine with that id (with an optional player or
- * explorer behind a disclosure), or the "in progress" placeholder.
+ * Mermaid of a flow or state machine with that id (with its player or explorer
+ * in a disclosure attached under the figure, one plate with it), or the "in progress" placeholder.
  */
 import MermaidDiagram from '../islands/MermaidDiagram.astro';
 import FlowPlayer from '../islands/FlowPlayer';
@@ -17,16 +17,20 @@ export interface Props {
   d: ResolvedDiagram;
   sources: Map<string, Source>;
   sourceIndex: Record<string, number>;
-  level?: 3 | 4;
+  level?: 3 | 4 | 5;
+  /** Figure coordinate (for example "C3"), as the section's diagram index shows it. */
+  coord?: string;
 }
-const { d, sources, sourceIndex, level = 4 } = Astro.props;
+const { d, sources, sourceIndex, level = 4, coord } = Astro.props;
 const sot = (ids: string[] | undefined) => {
   const s = ids?.map((id) => sources.get(id)).find(Boolean);
   return s ? { url: s.url, label: s.title } : undefined;
 };
 const flowRef = d.flow?.steps.find((s) => s.specRef)?.specRef;
+const steps = d.flow?.steps.length ?? 0;
+const transitions = d.machine?.transitions.length ?? 0;
 ---
-{d.kind === 'diagram' && <MermaidDiagram id={d.id} level={level} generatedFrom={`src/content/diagrams/${d.id}.mmd`} />}
+{d.kind === 'diagram' && <MermaidDiagram id={d.id} level={level} coord={coord} generatedFrom={`src/content/diagrams/${d.id}.mmd`} />}
 {d.kind === 'flow' && d.flow && (
   <div class="resolved-diagram">
     <MermaidDiagram
@@ -38,10 +42,14 @@ const flowRef = d.flow?.steps.find((s) => s.specRef)?.specRef;
       sourceOfTruth={flowRef ? { url: flowRef.url, label: flowRef.section ?? 'Specification' } : sot(d.flow.sources)}
       generatedFrom={`src/content/flows/${d.id}.json`}
       level={level}
+      coord={coord}
     />
-    <details class="resolved-diagram__play">
-      <summary>Play this flow step by step</summary>
-      <FlowPlayer client:visible {...flowPlayerProps(d.flow, sourceIndex)} />
+    <details class="disclosure resolved-diagram__play">
+      <summary>
+        <span>Play this flow step by step</span>
+        <span class="resolved-diagram__meta">{steps} {steps === 1 ? 'step' : 'steps'}</span>
+      </summary>
+      <FlowPlayer client:visible {...flowPlayerProps(d.flow, sourceIndex)} reserve="client" />
     </details>
   </div>
 )}
@@ -57,9 +65,13 @@ const flowRef = d.flow?.steps.find((s) => s.specRef)?.specRef;
       sourceOfTruth={sot(d.machine.sources)}
       generatedFrom={`src/content/states/${d.id}.json`}
       level={level}
+      coord={coord}
     />
-    <details class="resolved-diagram__play">
-      <summary>Explore the transitions</summary>
+    <details class="disclosure resolved-diagram__play">
+      <summary>
+        <span>Explore the transitions</span>
+        <span class="resolved-diagram__meta">{transitions} {transitions === 1 ? 'transition' : 'transitions'}</span>
+      </summary>
       <StateMachineExplorer client:visible machine={d.machine} />
     </details>
   </div>

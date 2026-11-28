@@ -48,6 +48,42 @@ describe('loadPageSources', () => {
     expect(map.get(2)).toEqual({ n: 2, title: 'Second' });
   });
 
+  it('reads number and title from the page\'s own source list first, without the payload', async () => {
+    const li = (n: number, title: string) => ({
+      id: `src-${n}`,
+      dataset: { sourceId: `src-${n}` },
+      querySelector: (sel: string) => (sel === '.source-list__title' ? { textContent: ` ${title} `, href: `https://example.org/${n}` } : null),
+    });
+    const listed = {
+      querySelectorAll: () => [li(1, 'First'), li(2, 'Second  title')],
+      getElementById: () => {
+        throw new Error('the payload is not read when the list is there');
+      },
+    } as unknown as Document;
+    const map = await loadPageSources(listed);
+    expect([...map.values()]).toEqual([
+      { n: 1, title: 'First' },
+      { n: 2, title: 'Second title' },
+    ]);
+  });
+
+  it('fetches the payload file the build moved it to', async () => {
+    const calls: string[] = [];
+    const moved = { getElementById: () => ({ textContent: '', dataset: { src: '/data/citations.abc.json' } }) } as unknown as Document;
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      calls.push(url);
+      return { ok: true, json: async () => ({ sources: [{ n: 3, id: 'src-c', title: 'Third' }], claims: [] }) };
+    }) as unknown as typeof fetch;
+    try {
+      const map = await loadPageSources(moved);
+      expect(map.get(3)).toEqual({ n: 3, title: 'Third' });
+      expect(calls).toEqual(['/data/citations.abc.json']);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   it('returns an empty map when the payload is missing or unreadable', async () => {
     expect((await loadPageSources(doc(null))).size).toBe(0);
     expect((await loadPageSources(doc('{not json'))).size).toBe(0);

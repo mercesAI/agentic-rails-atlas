@@ -122,6 +122,26 @@ export function arrowGeometry(
   return { from, to, dir, span: Math.abs(to - from) };
 }
 
+/** The box sizes `scrollIntoList` reads (an element in a scrolling list). */
+export interface ListBox {
+  scrollTop: number;
+  clientHeight: number;
+  getBoundingClientRect(): { top: number; bottom: number };
+}
+
+/**
+ * Scrolls `list` (a scroll container) just enough to show `item` whole, like scrollIntoView with
+ * block 'nearest', but only the list moves: the page and other scroll containers stay where they are.
+ * `pad` keeps a little of the neighbouring rows in sight. Returns the new scrollTop.
+ */
+export function scrollIntoList(list: ListBox, item: Pick<ListBox, 'getBoundingClientRect'>, pad = 4): number {
+  const l = list.getBoundingClientRect();
+  const r = item.getBoundingClientRect();
+  if (r.top < l.top + pad) list.scrollTop = Math.max(0, list.scrollTop - (l.top + pad - r.top));
+  else if (r.bottom > l.top + list.clientHeight - pad) list.scrollTop = list.scrollTop + (r.bottom - (l.top + list.clientHeight - pad));
+  return list.scrollTop;
+}
+
 /** Text for the aria-live region announcing the current step. */
 export function announceStep(step: FlowStep | undefined, total: number, actorLabel: (id: string) => string): string {
   if (!step) return '';

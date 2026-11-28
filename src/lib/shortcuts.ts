@@ -89,7 +89,22 @@ export function scrollOffsetFor(target: Element, doc: Document = document): numb
   return px(view.getComputedStyle(doc.documentElement).scrollPaddingTop) + px(view.getComputedStyle(target).scrollMarginTop);
 }
 
-/** Scrolls to the next or previous section (`[data-section]`, falling back to `h2[id]`). */
+/**
+ * The contents link of a section on a protocol page: the one in the left rail where it shows, else the one in the
+ * section sheet (small screens). Null on other pages.
+ */
+export function contentsLinkFor(id: string, doc: Document = document): HTMLAnchorElement | null {
+  if (typeof doc.querySelectorAll !== 'function' || !id) return null;
+  const links = Array.from(doc.querySelectorAll<HTMLAnchorElement>(`a[data-toc-link="${id}"], a[data-sheet-link="${id}"]`)).filter((a) => a?.tagName === 'A');
+  return links.find((a) => a.offsetParent !== null) ?? links[0] ?? null;
+}
+
+/**
+ * Scrolls to the next or previous section (`[data-section]`, falling back to `h2[id]`). On a protocol page the jump
+ * takes the contents link's path (lib/reader.ts): instant when far, a short glide when near (never under reduced
+ * motion), the target kept in place while content above it settles, and the focus on the section heading. Elsewhere
+ * the same rules apply here.
+ */
 export function jumpSection(dir: 1 | -1, doc: Document = document): void {
   let targets = Array.from(doc.querySelectorAll<HTMLElement>('[data-section]'));
   if (targets.length === 0) targets = Array.from(doc.querySelectorAll<HTMLElement>('main h2[id]'));
@@ -106,8 +121,15 @@ export function jumpSection(dir: 1 | -1, doc: Document = document): void {
     .sort((a, b) => a.top - b.top);
   const target = dir === 1 ? items.find((i) => i.top > 4)?.t : [...items].reverse().find((i) => i.top < -4)?.t;
   if (!target) return;
+  const link = contentsLinkFor(target.id, doc);
+  if (link) {
+    link.click();
+    return;
+  }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  // Smooth scrolling across a long page is a blur and lets content above the target grow meanwhile: far is instant.
+  const far = Math.abs(target.getBoundingClientRect().top) > (window.innerHeight || 0) * 2;
+  target.scrollIntoView({ behavior: reduce || far ? 'auto' : 'smooth', block: 'start' });
   settleOn(target, doc);
 }
 
