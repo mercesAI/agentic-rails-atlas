@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { INSTALL_CONCURRENCY, buildWorkerText, classify, collectEntries, planPrecache, type Entry } from '../../../scripts/build-sw';
+import { INSTALL_CONCURRENCY, buildManifest, buildWorkerText, classify, collectEntries, planPrecache, type Entry } from '../../../scripts/build-sw';
+import { THEME_COLOR } from '../../../src/lib/seo';
 
 /**
  * A small dist folder: pages, hashed assets, a font, the manifest, the pagefind runtime, its
@@ -484,5 +485,36 @@ describe('classify', () => {
       expect(classify(`pagefind/${f}`), f).toBeNull();
     }
     expect(classify('pagefind/index/pagefind-ui.js')).toBe('pagefind-data');
+  });
+});
+
+describe('buildManifest', () => {
+  type Icon = { src: string; sizes: string; type: string; purpose: string };
+  const icons = buildManifest().icons as Icon[];
+
+  it('lists the SVG icon and the 192, 512 and maskable 512 px PNG icons', () => {
+    expect(icons).toEqual([
+      { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ]);
+  });
+
+  it('points at icon files in public/ whose PNG headers match the declared sizes', () => {
+    for (const icon of icons) {
+      const file = join(process.cwd(), 'public', icon.src);
+      expect(existsSync(file), icon.src).toBe(true);
+      if (icon.type !== 'image/png') continue;
+      const png = readFileSync(file);
+      // Width and height are the first two fields of the IHDR chunk, after the 8-byte signature and the chunk header.
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.src).toBe(icon.sizes);
+    }
+  });
+
+  it('paints the install surfaces with the page ground a reader without a stated preference sees (light)', () => {
+    const manifest = buildManifest();
+    expect(manifest.theme_color).toBe(THEME_COLOR.light);
+    expect(manifest.background_color).toBe(THEME_COLOR.light);
   });
 });
