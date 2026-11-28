@@ -9,6 +9,11 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/ibm-plex-sans';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
+// The latin subsets of the three faces every page uses, preloaded so they are usually in place before the first
+// layout: text then never reflows when they arrive (the same files the fontsource stylesheets name).
+import plexLatin from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url';
+import bricolageLatin from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url';
+import monoLatin from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import { ClientRouter } from 'astro:transitions';
 import Nav from '../components/site/Nav.astro';
 import Footer from '../components/site/Footer.astro';
@@ -94,6 +99,9 @@ const data = await siteDataFiles();
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={bricolageLatin} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin="anonymous" />
     <title>{fullTitle}</title>
     <script is:inline>
       (() => {
