@@ -10,7 +10,7 @@ describe('freshness', () => {
   });
 
   it('writes a singular day in the tooltip', () => {
-    expect(freshnessTitle(0, '2026-11-22')).toBe('0 days before the build date 2026-11-22');
+    expect(freshnessTitle(0, '2026-11-22')).toBe('on the build date 2026-11-22');
     expect(freshnessTitle(1, '2026-11-22')).toBe('1 day before the build date 2026-11-22');
     expect(freshnessTitle(8, '2026-11-22')).toBe('8 days before the build date 2026-11-22');
   });

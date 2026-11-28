@@ -22,7 +22,8 @@ export function freshness(date: string, buildDate: string): { level: FreshnessLe
   return { level, days };
 }
 
-/** FreshnessBadge tooltip: "1 day before the build date ..." or "N days before ...". */
+/** FreshnessBadge tooltip and the key facts age line: "on the build date ...", "1 day before the build date ..." or "N days before ...". */
 export function freshnessTitle(days: number, buildDate: string): string {
+  if (days === 0) return `on the build date ${buildDate}`;
   return `${days} ${days === 1 ? 'day' : 'days'} before the build date ${buildDate}`;
 }

@@ -236,6 +236,8 @@
 }
 .facts__tile dt { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em; color: var(--fg-muted); }
 .facts__tile dd { display: grid; gap: 0.3rem; margin: 0; font-size: var(--text-sm); color: var(--fg); min-width: 0; }
+/* The Verified pill hugs its text instead of stretching across the tile like a field. */
+.facts__tile dd > .fresh { justify-self: start; }
 .facts__stewards { display: grid; gap: 0.25rem; line-height: 1.4; }
 .facts__value { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: break-word; }
 .facts__sub { font-size: var(--text-sm); color: var(--fg-muted); }
@@ -247,6 +249,13 @@
 .facts__tile--activity .activity { width: 100%; }
 @media (max-width: 1279.98px) {
   .facts__body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* From 1024 to 1279 px the four tiles stay in one row, with tighter padding (the State as of tile is widest, so its
+   Verified pill fits): two rows of tiles would fill the first screen and push the TL;DR below it. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .facts { padding-inline: var(--space-4); }
+  .facts__body { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--space-2); }
+  .facts__tile { padding: var(--space-4); }
 }
 @media (max-width: 1023.98px) {
   .proto-header { margin-bottom: var(--space-5); }
