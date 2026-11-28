@@ -207,16 +207,72 @@
   .pub:target { background: none; box-shadow: none; }
 }
 
-.timeline { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
-.timeline__item { position: relative; }
-.timeline__dot { position: absolute; left: calc(-1.25rem - 6px); top: 0.4rem; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--family-fill, var(--accent)); }
-.timeline__item[data-kind='security'] .timeline__dot { border-style: dashed; }
-.timeline__item[data-kind='release'] .timeline__dot, .timeline__item[data-kind='launch'] .timeline__dot { background: var(--family-fill, var(--accent)); }
-.timeline__head { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.875rem; color: var(--fg-muted); }
-.timeline__date { font-family: var(--font-mono); color: var(--fg); }
-.timeline__kind { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; }
-.timeline__title { font-weight: 500; margin-top: 0.15rem; }
-.timeline__detail { font-size: 0.9375rem; color: var(--fg-muted); }
+/* ---------------------------------------------------------------- timeline (section M) */
+/* Oldest first under year headings (and month headings in busy years); the date in a column of its own, a rail line
+   with one dot per event (filled for releases and launches, dashed for security, hollow for the rest), the kind and
+   the confidence on the first line of the entry. */
+.tl { --tl-date: 7.5rem; --tl-gap: 2.25rem; }
+.tl__summary { font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); }
+.tl__latest { font-weight: 560; }
+.tl__latest-k { font-weight: 650; }
+.tl__legend { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); line-height: 1.45; color: var(--fg-muted); }
+.tl__legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem var(--space-4); }
+.tl__legend-k { min-width: 7.5rem; font-weight: 600; color: var(--fg); }
+.tl__legend-item { display: inline-flex; align-items: center; gap: 0.45rem; }
+.tl__legend-note { color: var(--fg-muted); }
+.tl__filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.tl__filters[hidden] { display: none; }
+/* Confidence words at the 14 px text floor (the badge's own size is smaller). */
+.tl .conf-badge { font-size: var(--text-sm); }
+.tl-dot {
+  display: inline-block; flex: none; width: 0.7rem; height: 0.7rem; box-sizing: border-box; border-radius: 50%;
+  background: var(--bg); border: 2px solid var(--family-fill, var(--accent));
+}
+.tl-dot:is([data-kind='release'], [data-kind='launch']) { background: var(--family-fill, var(--accent)); }
+.tl-dot[data-kind='security'] { border-style: dashed; }
+.psec .tl-month__h {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem var(--space-3); margin: var(--space-7) 0 0;
+  font-size: var(--text-base); line-height: 1.3;
+}
+.tl-month__key { font-family: var(--font-mono); font-weight: 650; letter-spacing: 0.02em; color: var(--fg); }
+.tl-month__count { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 400; color: var(--fg-muted); }
+.timeline {
+  position: relative; list-style: none; margin: var(--space-4) 0 0; padding: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4);
+}
+.timeline::before {
+  content: ''; position: absolute; top: 0.55rem; bottom: 0.55rem; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 1px);
+  width: 2px; border-radius: 1px; background: var(--border);
+}
+.timeline__item {
+  position: relative; display: grid; grid-template-columns: var(--tl-date) minmax(0, 1fr); column-gap: var(--tl-gap);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+.psec .timeline__item + .timeline__item { margin-top: 0; }
+.timeline__dot { position: absolute; top: 0.4rem; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 0.35rem); }
+/* The left column: the date, then the kind and the confidence (the mark alone for verified events). */
+.timeline__meta { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 0.1rem 0.5rem; min-width: 0; line-height: 1.4; }
+.timeline__date { width: 100%; padding-top: 0.1rem; font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--fg); }
+.timeline__body { display: grid; gap: 0.2rem; min-width: 0; }
+.timeline__kind { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); }
+.timeline__title { font-weight: 560; line-height: 1.45; }
+.timeline__detail { font-size: 0.9375rem; line-height: 1.55; color: var(--fg-muted); }
+.timeline__item:target { border-radius: var(--radius-sm); background: color-mix(in srgb, var(--family-fill, var(--link)) 8%, transparent); }
+/* Filtered out (lib/timeline-filter.ts): on screens only, so print keeps every event. */
+@media screen {
+  .tl [data-tl-out] { display: none; }
+}
+/* Phones: the date over the entry, the rail at the left. */
+@media (max-width: 559.98px) {
+  .timeline { padding-left: 1.5rem; gap: var(--space-4); }
+  .timeline::before { left: calc(0.35rem - 1px); }
+  .timeline__item { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
+  .timeline__dot { top: 0.35rem; left: -1.5rem; }
+  .timeline__meta { column-gap: 0.75rem; }
+  .timeline__date { width: auto; }
+  .psec .tl-month__h { margin-top: var(--space-6); }
+  .tl__legend-k { min-width: 0; width: 100%; }
+}
 
 /* ---------------------------------------------------------------- print */
 @media print { .persona-card { break-inside: avoid; } }

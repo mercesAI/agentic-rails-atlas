@@ -1,8 +1,16 @@
 ---
-/** Section M: single-lane vertical timeline, newest last, each event dated, sourced and with a confidence. */
+/**
+ * Section M: single-lane timeline, oldest first, each event dated, sourced and with a confidence. A summary line with
+ * a link to the latest event, a legend for both marks (the dot on the rail by kind, the confidence mark), kind
+ * filters with counts (a small module, lib/timeline-filter.ts; hidden without scripting), then the events under
+ * year headings, and under month headings in a year with more than 15 events (lib/lists.ts). The confidence word is
+ * shown for reported and unverified events; a verified event shows its mark, and the word is read out.
+ */
 import Cite from '../ui/Cite.astro';
 import ConfidenceBadge from '../ui/ConfidenceBadge.astro';
+import RichText from './RichText.astro';
 import type { TimelineEvent } from '../../lib/schemas';
+import { kindCounts, latestEvent, timelineYears } from './lib/lists';
 
 export interface Props {
   events: TimelineEvent[];
@@ -18,19 +26,98 @@ const KIND_LABELS: Record<string, string> = {
   market: 'Market',
   prehistory: 'Prehistory',
 };
-const events = [...Astro.props.events].sort((a, b) => a.date.localeCompare(b.date));
+const { events } = Astro.props;
+const years = timelineYears(events);
+const all = years.flatMap((y) => y.events);
+const first = all[0];
+const latest = latestEvent(all);
+const kinds = kindCounts(all, Object.keys(KIND_LABELS));
+// Stable ids: the date, and a running number for a second event on the same day.
+const ids = new Map<TimelineEvent, string>();
+const perDay = new Map<string, number>();
+for (const e of all) {
+  const n = (perDay.get(e.date) ?? 0) + 1;
+  perDay.set(e.date, n);
+  ids.set(e, `m-ev-${e.date}${n > 1 ? `-${n}` : ''}`);
+}
+const count = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`;
 ---
-<ol class="timeline">
-  {events.map((e) => (
-    <li class="timeline__item" data-kind={e.kind}>
-      <span class="timeline__dot" aria-hidden="true"></span>
-      <div class="timeline__head">
-        <time datetime={e.date} class="timeline__date">{e.date}</time>
-        <span class="timeline__kind">{KIND_LABELS[e.kind] ?? e.kind}</span>
-        <ConfidenceBadge confidence={e.confidence} compact />
-      </div>
-      <p class="timeline__title">{e.title} <Cite ids={e.sources.join(' ')} /></p>
-      {e.detail && <p class="timeline__detail">{e.detail}</p>}
-    </li>
+<div class="tl" data-timeline>
+  {first && latest && (
+    <p class="tl__summary">
+      {count(all.length)} from <time datetime={first.date}>{first.date}</time> to <time datetime={latest.date}>{latest.date}</time>, oldest first.
+      {' '}<a class="tl__latest" href={`#${ids.get(latest)}`}><span class="tl__latest-k">Latest:</span> <time datetime={latest.date}>{latest.date}</time> <RichText text={latest.title} /></a>
+    </p>
+  )}
+  <div class="tl__legend">
+    <p class="tl__legend-row">
+      <span class="tl__legend-k">Dot on the line</span>
+      <span class="tl__legend-item"><span class="tl-dot" data-kind="release" aria-hidden="true"></span>Release or launch</span>
+      <span class="tl__legend-item"><span class="tl-dot" data-kind="security" aria-hidden="true"></span>Security</span>
+      <span class="tl__legend-item"><span class="tl-dot" aria-hidden="true"></span>Other kinds</span>
+    </p>
+    <p class="tl__legend-row">
+      <span class="tl__legend-k">Confidence</span>
+      <span class="tl__legend-item"><ConfidenceBadge confidence="verified" /><span class="tl__legend-note">(the mark alone in the list)</span></span>
+      <span class="tl__legend-item"><ConfidenceBadge confidence="reported" /></span>
+      <span class="tl__legend-item"><ConfidenceBadge confidence="unverified" /></span>
+    </p>
+  </div>
+  {kinds.length > 1 && (
+    <div class="tl__filters no-print" role="group" aria-label="Show events of one kind" data-tl-filters data-print="hide" hidden>
+      <button type="button" class="toggle-chip" aria-pressed="true" data-tl-kind="">All <span class="toggle-chip__count">{all.length}</span></button>
+      {kinds.map((k) => (
+        <button type="button" class="toggle-chip" aria-pressed="false" data-tl-kind={k.kind}>
+          {KIND_LABELS[k.kind] ?? k.kind} <span class="toggle-chip__count">{k.count}</span>
+        </button>
+      ))}
+    </div>
+  )}
+  <p class="sr-only" aria-live="polite" data-tl-status></p>
+  {years.map((y) => (
+    <div class="tl-year" data-tl-block>
+      <h3 id={`m-timeline-${y.year}`} class="tl-year__h">
+        {y.year}<span class="list-count"><span class="sr-only">, </span><span data-tl-count={y.events.length}>{count(y.events.length)}</span></span>
+      </h3>
+      {y.months.map((m) => (
+        <div class="tl-month" data-tl-block>
+          {y.byMonth && (
+            <h4 id={`m-timeline-${m.key}`} class="tl-month__h">
+              <span class="tl-month__key">{m.key}</span><span class="tl-month__count"><span class="sr-only">, </span><span data-tl-count={m.events.length}>{count(m.events.length)}</span></span>
+            </h4>
+          )}
+          <ol class="timeline">
+            {m.events.map((e) => (
+              <li class="timeline__item" data-kind={e.kind} id={ids.get(e)}>
+                <span class="tl-dot timeline__dot" data-kind={e.kind} aria-hidden="true"></span>
+                <p class="timeline__meta">
+                  <time datetime={e.date} class="timeline__date">{e.date}</time>
+                  <span class="timeline__kind">{KIND_LABELS[e.kind] ?? e.kind}</span>
+                  <ConfidenceBadge confidence={e.confidence} compact={e.confidence === 'verified'} />
+                </p>
+                <div class="timeline__body">
+                  <p class="timeline__title"><RichText text={e.title} /> <Cite ids={e.sources.join(' ')} /></p>
+                  {e.detail && <p class="timeline__detail"><RichText text={e.detail} /></p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
   ))}
-</ol>
+</div>
+
+<script>
+  import { initTimelineFilter } from './lib/timeline-filter';
+
+  let cleanup: (() => void) | undefined;
+  document.addEventListener('astro:page-load', () => {
+    cleanup?.();
+    cleanup = initTimelineFilter();
+  });
+  document.addEventListener('astro:before-swap', () => {
+    cleanup?.();
+    cleanup = undefined;
+  });
+</script>
