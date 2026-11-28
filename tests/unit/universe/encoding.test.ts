@@ -9,8 +9,9 @@ import {
   ringStyle,
 } from '../../../src/components/universe/lib/encoding';
 import { nextInDirection } from '../../../src/components/universe/lib/nav';
-import { groupByCategory, labelArc, orbitLayout } from '../../../src/components/universe/lib/orbit';
-import type { UniverseOrbit, UniverseRelation } from '../../../src/components/universe/lib/types';
+import { categoryCaption, groupByCategory, labelArc, orbitLayout, orbitOrder } from '../../../src/components/universe/lib/orbit';
+import { ORBIT_CATEGORIES, type UniverseOrbit, type UniverseRelation } from '../../../src/components/universe/lib/types';
+import { ORBIT_CATEGORY_SHORT_LABELS } from '../../../src/lib/labels';
 
 describe('ringStyle', () => {
   it('maps the primary rail to a ring style', () => {
@@ -139,5 +140,51 @@ describe('orbitLayout', () => {
   });
   it('handles no items', () => {
     expect(orbitLayout([], 'constellation', { width: 1200, height: 720 }).nodes).toEqual({});
+  });
+  it('labels each category with its count, computed from the items', () => {
+    const o = orbitLayout(items, 'constellation', { width: 1200, height: 720 });
+    expect(o.arcs.map((a) => a.text)).toEqual([
+      `${ORBIT_CATEGORY_SHORT_LABELS['agent-communication']}, 2`,
+      `${ORBIT_CATEGORY_SHORT_LABELS['machine-payments']}, 1`,
+      `${ORBIT_CATEGORY_SHORT_LABELS['legal-policy']}, 1`,
+    ]);
+    expect(categoryCaption('agent-identity', 15)).toBe(`${ORBIT_CATEGORY_SHORT_LABELS['agent-identity']}, 15`);
+    const band = orbitLayout(items, 'rails', { width: 1200, height: 700 });
+    expect(band.labels.map((l) => l.text)).toEqual(o.arcs.map((a) => a.text));
+  });
+  it('sets names inside the ring on top and outside it elsewhere, within the canvas height', () => {
+    const o = orbitLayout(items, 'constellation', { width: 1200, height: 720 });
+    const { cx, cy, rx, ry } = o.ring!;
+    const start = (d: string) => d.match(/-?[\d.]+/g)!.map(Number).slice(0, 2) as [number, number];
+    const outside = (d: string) => {
+      const [x, y] = start(d);
+      return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1;
+    };
+    // agent-communication opens the ring at the top; the other two sit lower.
+    expect(o.arcs.map((a) => outside(a.d))).toEqual([false, true, true]);
+    expect(labelArc(600, 400, 500, 300, Math.PI / 2, 0.3, true)).not.toBe(labelArc(600, 400, 500, 300, Math.PI / 2, 0.3));
+    expect(cy + ry).toBeLessThan(720 + o.extraHeight);
+  });
+  it('lays the band out in rows of three columns that never share a label row slot', () => {
+    const many: UniverseOrbit[] = ORBIT_CATEGORIES.flatMap((c, ci) =>
+      Array.from({ length: ci + 2 }, (_, i) => ({ slug: `${c}-${i}`, name: `${c} ${i}`, category: c, oneLiner: '', href: '#', external: true })),
+    );
+    const o = orbitLayout(many, 'timeline', { width: 1200, height: 720 });
+    expect(o.labels).toHaveLength(ORBIT_CATEGORIES.length);
+    const rows = new Map<number, number[]>();
+    for (const l of o.labels) rows.set(l.y, [...(rows.get(l.y) ?? []), l.x]);
+    for (const xs of rows.values()) {
+      expect(xs.length).toBeLessThanOrEqual(3);
+      const sorted = [...xs].sort((a, b) => a - b);
+      for (let i = 1; i < sorted.length; i++) expect(sorted[i]! - sorted[i - 1]!).toBeGreaterThanOrEqual(1120 / 3 - 1);
+    }
+    for (const n of Object.values(o.nodes)) {
+      expect(n.y).toBeGreaterThan(720);
+      expect(n.y + n.r).toBeLessThanOrEqual(720 + o.extraHeight);
+      expect(n.x + n.r).toBeLessThanOrEqual(1200);
+    }
+  });
+  it('orders satellites by category, then by name', () => {
+    expect(orbitOrder(items).map((i) => i.slug)).toEqual(['a2a', 'mcp', 'l402', 'case']);
   });
 });

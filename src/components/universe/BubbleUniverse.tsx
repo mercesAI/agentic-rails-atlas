@@ -531,6 +531,7 @@ function Guides({
   bySlug,
   active,
   leaving,
+  entering,
   onDone,
 }: {
   id: string;
@@ -539,11 +540,14 @@ function Guides({
   bySlug: Map<string, UniverseProtocol>;
   active: string | null;
   leaving?: boolean;
+  /** Set after a view switch: the new layer starts just after the old one begins to fade. */
+  entering?: boolean;
   onDone?: () => void;
 }) {
   return (
     <g
       className={leaving ? 'u-guides u-guides--leaving' : 'u-guides'}
+      data-enter={entering ? '' : undefined}
       onAnimationEnd={leaving ? (e) => e.target === e.currentTarget && onDone?.() : undefined}
     >
       {layout.guides.rings.map((r, i) => (
@@ -949,7 +953,15 @@ function Stage(props: StageProps) {
                     onDone={() => setLeaving(null)}
                   />
                 ) : null}
-                <Guides key={`guides-${shown.key}`} id={`${uid}-${shown.key}`} layout={layout} orbitPlaced={orbitPlaced} bySlug={bySlug} active={active} />
+                <Guides
+                  key={`guides-${shown.key}`}
+                  id={`${uid}-${shown.key}`}
+                  layout={layout}
+                  orbitPlaced={orbitPlaced}
+                  bySlug={bySlug}
+                  active={active}
+                  entering={changed}
+                />
                 <g className="u-edges u-edges--active">
                   {activeEdges.map((r, i) => {
                     const a = layout.nodes[r.from];
