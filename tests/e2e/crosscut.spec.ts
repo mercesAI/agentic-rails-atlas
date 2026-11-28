@@ -89,6 +89,9 @@ test('compare: filters, citation markers and pick two', async ({ page }) => {
   await x402.click();
   await expect(x402).toHaveAttribute('aria-pressed', 'false');
   await expect(matrix.locator('thead th[data-slug="x402"]')).toBeHidden();
+  // Group rows span the visible columns only, so no empty column opens beside them.
+  const visibleCols = await matrix.locator('thead th[data-slug]:not([hidden])').count();
+  await expect(matrix.locator('tr.cc-group th').first()).toHaveAttribute('colspan', String(visibleCols + 1));
   await x402.click();
   await expect(matrix.locator('thead th[data-slug="x402"]')).toBeVisible();
   // Citation markers point at numbered footer entries that exist on the page.

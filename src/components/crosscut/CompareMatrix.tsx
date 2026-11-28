@@ -94,7 +94,12 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
         visibleGroups.add(r.group);
       }
     }
-    for (const g of groupRows.current) g.hidden = !visibleGroups.has(g.dataset.group ?? '');
+    for (const g of groupRows.current) {
+      g.hidden = !visibleGroups.has(g.dataset.group ?? '');
+      // A group row spans the visible columns only: a wider span would add empty columns to the table.
+      const th = g.querySelector('th');
+      if (th) th.colSpan = protoSel.size + 1;
+    }
     for (const cell of table.querySelectorAll<HTMLElement>('[data-slug]')) cell.hidden = !protoSel.has(cell.dataset.slug ?? '');
     table.style.setProperty('--cc-cols', String(protoSel.size));
     table.dataset.details = showDetail ? 'on' : 'off';
