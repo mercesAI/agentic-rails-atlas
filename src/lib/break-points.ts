@@ -20,6 +20,11 @@ const PART_MAX = 24;
  * word.
  */
 export const CAMEL_MIN = 20;
+/**
+ * A camelCase break never leaves a part of fewer letters than this: "onBefore|Payment|Creation", not "on|Before", since
+ * a two-letter part alone at the end of a line reads as a word of the sentence.
+ */
+const CAMEL_PART = 3;
 
 /** Link text: paths only. */
 export const PATH_SEPARATORS: ReadonlySet<string> = new Set(['/']);
@@ -64,8 +69,12 @@ function cutPoints(word: string, separators: ReadonlySet<string>, min: number): 
     if (!run || (run[2] ?? '').length < CAMEL_MIN) return;
     const lo = from + (run[1] ?? '').length;
     const hi = lo + (run[2] ?? '').length;
+    let prev = lo;
     for (let i = lo + 1; i < hi - 1; i++) {
-      if (/\p{Lu}/u.test(word[i]!) && /\p{Ll}/u.test(word[i - 1]!)) cuts.push(i);
+      if (!/\p{Lu}/u.test(word[i]!) || !/\p{Ll}/u.test(word[i - 1]!)) continue;
+      if (i - prev < CAMEL_PART || hi - i < CAMEL_PART) continue;
+      cuts.push(i);
+      prev = i;
     }
   };
   split(0, word.length, 0);

@@ -36,6 +36,16 @@ describe('breakParts', () => {
     expect(breakParts('x402VersionNumberOfTheThing')).toEqual(['x402VersionNumberOfTheThing']);
   });
 
+  it('never leaves a camelCase part of fewer than three letters, at either end of the run', () => {
+    // The hook names of a control point, beside a bracket and a comma.
+    expect(breakParts('(onPaymentRequired, onBeforePaymentCreation)')).toEqual(['(onPaymentRequired, onBefore', 'Payment', 'Creation)']);
+    expect(breakParts('isValidSignatureForTheAgentRequest')).toEqual(['isValid', 'Signature', 'For', 'The', 'Agent', 'Request']);
+    expect(breakParts('transferWithAuthorizationOk')).toEqual(['transfer', 'With', 'AuthorizationOk']);
+    for (const parts of [breakParts('onBeforePaymentCreation'), breakParts('isValidSignatureForTheAgentRequest')]) {
+      for (const part of parts) expect(part.replace(/\P{L}/gu, '').length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('keeps a URL scheme whole and breaks only paths in link text', () => {
     expect(breakParts('https://mcp.visa.com/.well-known/jwks', PATH_SEPARATORS)).toEqual(['https://', 'mcp.visa.com/.well-known/', 'jwks']);
     expect(breakParts('modelcontextprotocol/modelcontextprotocol releases', PATH_SEPARATORS)).toEqual(['modelcontextprotocol/', 'modelcontextprotocol releases']);
