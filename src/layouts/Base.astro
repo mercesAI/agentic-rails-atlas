@@ -119,6 +119,7 @@ const data = await siteDataFiles();
     <ClientRouter fallback="swap" />
   </head>
   <body>
+    <div class="top-sentinel" data-top-sentinel aria-hidden="true"></div>
     <a class="skip-link" href="#main">Skip to content</a>
     <Nav />
     <main id="main" tabindex="-1" class:list={['site-main', wide ? 'site-main--wide' : '', mainClass]}>
@@ -130,13 +131,21 @@ const data = await siteDataFiles();
     <script type="application/json" id="atlas-citations" set:html={serializeForScript(citations)} />
     <div id="term-tooltip" class="term-tooltip" role="tooltip" data-src={data.glossary.path} hidden></div>
     <div id="copy-link-live" class="sr-only" aria-live="polite"></div>
+    <a class="back-to-top" href="#main" data-back-to-top data-print="hide">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <span class="sr-only">Back to top</span>
+    </a>
     <script>
       import { initGlossaryTooltips } from '../lib/client/glossary-tooltip';
       import { initCopyLinks } from '../lib/client/copy-link';
+      import { initBackToTop } from '../lib/client/back-to-top';
+      import { initReveal } from '../lib/client/reveal';
       import { registerServiceWorker } from '../lib/client/sw';
       document.addEventListener('astro:page-load', () => {
         initGlossaryTooltips();
         initCopyLinks();
+        initBackToTop();
+        initReveal();
       });
       if (import.meta.env.PROD) registerServiceWorker();
     </script>

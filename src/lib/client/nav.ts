@@ -23,12 +23,30 @@ function groupOf(btn: Element): HTMLElement | null {
   return btn.closest<HTMLElement>('[data-nav-group]');
 }
 
+const motionTimers = new WeakMap<HTMLElement, number>();
+
+/**
+ * Menus and the sheet animate only while data-motion is set: a change of layout (a window resized across the
+ * sheet breakpoint) then switches them at once instead of fading a closed menu across the page.
+ */
+function withMotion(el: HTMLElement | null): void {
+  if (!el) return;
+  el.setAttribute('data-motion', '');
+  window.clearTimeout(motionTimers.get(el));
+  motionTimers.set(el, window.setTimeout(() => el.removeAttribute('data-motion'), 400));
+}
+
 function setExpanded(btn: HTMLElement, open: boolean): void {
   btn.setAttribute('aria-expanded', String(open));
-  if (btn.hasAttribute('data-disclosure')) groupOf(btn)?.toggleAttribute('data-open', open);
+  if (btn.hasAttribute('data-disclosure')) {
+    const group = groupOf(btn);
+    withMotion(group);
+    group?.toggleAttribute('data-open', open);
+  }
   if (btn.hasAttribute('data-menu-toggle')) {
     const id = btn.getAttribute('aria-controls');
     const panel = id ? document.getElementById(id) : null;
+    withMotion(panel);
     panel?.classList.toggle('is-open', open);
     setMenuLabel(btn, open);
     // The sheet covers the page; the page behind it does not scroll while it is open.

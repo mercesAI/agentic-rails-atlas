@@ -18,8 +18,12 @@ function countRead(slugs: string[]): number {
   }, 0);
 }
 
-/** Sections read over sections total, from atlas:read:<slug> arrays. */
-export default function ProgressRing({ slugs = [], sectionsPer = 20, size = 56, label = 'Sections read' }: Props) {
+/**
+ * Sections read over sections total, from atlas:read:<slug> arrays, drawn as a ring inside a graduated rim:
+ * a long tick per protocol (one protocol's sections) and a short tick every quarter of one. The figure carries
+ * data-empty while nothing is read, so a page can keep an empty progress card out of sight.
+ */
+export default function ProgressRing({ slugs = [], sectionsPer = 20, size = 64, label = 'Sections read' }: Props) {
   const [read, setRead] = useState(0);
   const total = Math.max(slugs.length * sectionsPer, 0);
   const slugKey = slugs.join(',');
@@ -38,26 +42,37 @@ export default function ProgressRing({ slugs = [], sectionsPer = 20, size = 56, 
 
   const ratio = total > 0 ? Math.min(read / total, 1) : 0;
   const stroke = 4;
-  const r = (size - stroke) / 2;
+  const mid = size / 2;
+  const rim = mid - 0.5;
+  const r = mid - 7.5;
   const c = 2 * Math.PI * r;
   const text = total > 0 ? `${read} of ${total}` : `${read}`;
+  // Ticks: four per protocol when the slugs are known, otherwise every 15 degrees; the first of each four is long.
+  const count = slugs.length > 0 ? slugs.length * 4 : 24;
+  const f = (v: number) => Math.round(v * 100) / 100;
+  const ticks = Array.from({ length: count }, (_, i) => {
+    const a = (i / count) * 2 * Math.PI - Math.PI / 2;
+    const inner = i % 4 === 0 ? rim - 3.5 : rim - 2;
+    return `M${f(mid + rim * Math.cos(a))} ${f(mid + rim * Math.sin(a))}L${f(mid + inner * Math.cos(a))} ${f(mid + inner * Math.sin(a))}`;
+  }).join('');
 
   return (
-    <figure className="progress-ring" aria-label={`${label}: ${text}`}>
+    <figure className="progress-ring" aria-label={`${label}: ${text}`} data-empty={read === 0 ? '' : undefined}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} />
+        <path className="progress-ring__ticks" d={ticks} />
+        <circle className="progress-ring__track" cx={mid} cy={mid} r={r} fill="none" strokeWidth={stroke} />
         {ratio > 0 && (
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${c * ratio} ${c}`}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
+          <circle
+            className="progress-ring__arc"
+            cx={mid}
+            cy={mid}
+            r={r}
+            fill="none"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${c * ratio} ${c}`}
+            transform={`rotate(-90 ${mid} ${mid})`}
+          />
         )}
       </svg>
       <figcaption>

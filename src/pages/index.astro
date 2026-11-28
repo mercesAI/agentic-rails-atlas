@@ -1,9 +1,10 @@
 ---
 /**
- * Home (ATLAS_PROMPT.md 4.3): a hero with an at-a-glance panel computed from the content, the bubble
- * universe island, the eight protocols as cards in four family lanes (stack order; also the
- * screen-reader path), the "Changed in the last 60 days" list and the "Start here" band with the
- * progress ring. Works with any subset of protocol pages.
+ * Home: a hero with an at-a-glance panel computed from the content (a dial of the four families and the
+ * eight protocols, the figures, the confidence bar, the newest changes), the bubble universe island, the
+ * eight protocols as cards in four family lanes (stack order; also the screen-reader path), the "Changed
+ * in the last 60 days" list and the "Start here" band with the progress ring. Works with any subset of
+ * protocol pages.
  */
 import Base from '../layouts/Base.astro';
 import { webSiteLd, organizationLd } from '../lib/seo';
@@ -14,6 +15,7 @@ import DatedText from '../components/ui/DatedText.astro';
 import { monthlyActivity } from '../components/ui/activity';
 import ProgressRing from '../components/islands/ProgressRing';
 import BubbleUniverse from '../components/universe/BubbleUniverse';
+import KeepIds from '../components/site/KeepIds.astro';
 import { groupByFamily, shortName } from '../components/site/protocol-groups';
 import {
   buildPersonaMap,
@@ -104,12 +106,38 @@ for (const e of changed) {
   else changedDays.push({ date: e.date, items: [e] });
 }
 
-// Lanes: the eight in stack order, each card with an 18-month activity strip from its own timeline.
-const ACTIVITY_MONTHS = 18;
+// Lanes: the eight in stack order, each card with a 24-month activity strip from its own timeline
+// (the same window and wording as the activity tile on each protocol page).
+const ACTIVITY_MONTHS = 24;
 const groups = groupByFamily(protocols);
 const activity = new Map(protocols.map((p) => [p.slug, monthlyActivity(datesBySlug.get(p.slug) ?? [], BUILD_DATE, ACTIVITY_MONTHS)]));
 const activityMax = Math.max(1, ...[...activity.values()].map((a) => a.peak));
 const pad2 = (n: number) => String(n).padStart(2, '0');
+const events24 = (n: number) => `${fmt(n)} ${n === 1 ? 'event' : 'events'} in ${ACTIVITY_MONTHS} months`;
+
+// The at-a-glance dial: one ring per family (identity innermost, as the stack reads top down) and one star
+// per protocol on its family's ring. Decorative; the figures beside it carry the numbers.
+const DIAL = 120;
+const DC = DIAL / 2;
+const RING_R = [21, 31, 41, 51];
+const round1 = (v: number) => Math.round(v * 10) / 10;
+const dialRings = groups.map((g, i) => ({ family: g.family, r: RING_R[i] ?? 51 }));
+const dialStars = groups.flatMap((g, gi) => {
+  const r = RING_R[gi] ?? 51;
+  // Each ring starts a quarter turn and a little further on than the one inside it, so stars on
+  // neighboring rings never line up.
+  const start = -100 + gi * 97;
+  return g.items.map((p, i) => {
+    const a = ((start + (i * 360) / g.items.length) * Math.PI) / 180;
+    return { slug: p.slug, family: p.family, x: round1(DC + r * Math.cos(a)), y: round1(DC + r * Math.sin(a)) };
+  });
+});
+// The graduated rim: a tick every 6 degrees, a long one every 30.
+const dialTicks = Array.from({ length: 60 }, (_, i) => {
+  const a = (i * 6 * Math.PI) / 180;
+  const inner = i % 5 === 0 ? 54.5 : 56.5;
+  return `M${round1(DC + inner * Math.cos(a))} ${round1(DC + inner * Math.sin(a))}L${round1(DC + 59 * Math.cos(a))} ${round1(DC + 59 * Math.sin(a))}`;
+}).join('');
 ---
 <Base title={SITE_NAME} seoTitle={`${SITE_BRAND}: agent identity, checkout and payment protocols explained`} description={SITE_DESCRIPTION} mainClass="site-main--home" jsonLd={[webSiteLd(), { '@context': 'https://schema.org', ...organizationLd() }]}>
   <div class="home" data-no-copy-link>
@@ -138,26 +166,44 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
             </p>
           )}
         </div>
-        <dl class="glance__stats">
-          <div class="glance__stat"><dt>Protocols</dt><dd class="numeral">{protocols.length}</dd></div>
-          <div class="glance__stat"><dt>Sourced claims</dt><dd class="numeral">{fmt(claims.length)}</dd></div>
-          <div class="glance__stat"><dt>Source records</dt><dd class="numeral">{fmt(sourcesById.size)}</dd></div>
-          <div class="glance__stat"><dt>Publications</dt><dd class="numeral">{fmt(publications)}</dd></div>
-        </dl>
-        {claims.length > 0 && (
-          <div class="glance__conf">
-            <span class="glance__bar" aria-hidden="true">
-              <span data-confidence="verified" style={`--w: ${pct(byConfidence.verified).toFixed(2)}%`}></span>
-              <span data-confidence="reported" style={`--w: ${pct(byConfidence.reported).toFixed(2)}%`}></span>
-              <span data-confidence="unverified" style={`--w: ${pct(byConfidence.unverified).toFixed(2)}%`}></span>
-            </span>
-            <p class="glance__legend">
-              <span data-confidence="verified"><span class="glance__key" aria-hidden="true"></span>{fmt(byConfidence.verified)} verified</span>
-              <span data-confidence="reported"><span class="glance__key" aria-hidden="true"></span>{fmt(byConfidence.reported)} reported</span>
-              <span data-confidence="unverified"><span class="glance__key" aria-hidden="true"></span>{fmt(byConfidence.unverified)} unverified</span>
-            </p>
+        <div class="glance__body">
+          {dialStars.length > 0 && (
+            <svg class="glance__dial" viewBox={`0 0 ${DIAL} ${DIAL}`} aria-hidden="true" focusable="false">
+              <circle class="dial__face" cx={DC} cy={DC} r="59" />
+              <path class="dial__ticks" d={dialTicks} />
+              {dialRings.map((ring, i) => <circle class="dial__ring" cx={DC} cy={DC} r={ring.r} pathLength="1" data-family={ring.family} style={`--i: ${i}`} />)}
+              <circle class="dial__core" cx={DC} cy={DC} r="3" />
+              {dialStars.map((s, i) => (
+                <g class="dial__star" data-family={s.family} style={`--i: ${i}`}>
+                  <circle class="dial__glow" cx={s.x} cy={s.y} r="7" />
+                  <circle class="dial__dot" cx={s.x} cy={s.y} r="3.6" />
+                </g>
+              ))}
+            </svg>
+          )}
+          <div class="glance__figures">
+            <dl class="glance__stats">
+              <div class="glance__stat"><dt>Protocols</dt><dd class="numeral">{protocols.length}</dd></div>
+              <div class="glance__stat"><dt>Sourced claims</dt><dd class="numeral">{fmt(claims.length)}</dd></div>
+              <div class="glance__stat"><dt>Source records</dt><dd class="numeral">{fmt(sourcesById.size)}</dd></div>
+              <div class="glance__stat"><dt>Publications</dt><dd class="numeral">{fmt(publications)}</dd></div>
+            </dl>
+            {claims.length > 0 && (
+              <div class="glance__conf">
+                <span class="glance__bar" aria-hidden="true">
+                  <span data-confidence="verified" style={`--w: ${pct(byConfidence.verified).toFixed(2)}%`}></span>
+                  <span data-confidence="reported" style={`--w: ${pct(byConfidence.reported).toFixed(2)}%`}></span>
+                  <span data-confidence="unverified" style={`--w: ${pct(byConfidence.unverified).toFixed(2)}%`}></span>
+                </span>
+                <p class="glance__legend">
+                  <span data-confidence="verified"><span class="glance__key" aria-hidden="true"></span>{fmt(byConfidence.verified)} verified</span>
+                  <span data-confidence="reported"><span class="glance__key" aria-hidden="true"></span>{fmt(byConfidence.reported)} reported</span>
+                  <span data-confidence="unverified"><span class="glance__key" aria-hidden="true"></span>{fmt(byConfidence.unverified)} unverified</span>
+                </p>
+              </div>
+            )}
           </div>
-        )}
+        </div>
         {newest.length > 0 && (
           <div class="glance__news">
             <div class="glance__news-head">
@@ -171,7 +217,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
                   <li data-family={p?.family}>
                     <time datetime={e.date}>{e.date}</time>
                     <span class="glance__who"><span class="dot" data-family={p?.family} aria-hidden="true"></span>{p ? p.bubbleLabel : e.lane}</span>
-                    {p ? <a href={`/p/${p.slug}/#m-timeline`}>{e.title}</a> : <span>{e.title}</span>}
+                    {p ? <a href={`/p/${p.slug}/#m-timeline`}><KeepIds text={e.title} /></a> : <span><KeepIds text={e.title} /></span>}
                   </li>
                 );
               })}
@@ -217,34 +263,30 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
                 <span class="lane__n" aria-hidden="true">{pad2(g.index)}</span>
                 <h3 class="lane__name" id={`lane-${g.family}`}>{g.label}</h3>
                 <p class="lane__count">{g.items.length} {g.items.length === 1 ? 'protocol' : 'protocols'}</p>
-                <p class="lane__stat">
-                  <span class="lane__stat-n">{g.items.reduce((n, p) => n + (activity.get(p.slug)?.total ?? 0), 0)}</span>
-                  <span>timeline events in the last {ACTIVITY_MONTHS} months</span>
-                </p>
+                <p class="lane__stat">{events24(g.items.reduce((n, p) => n + (activity.get(p.slug)?.total ?? 0), 0))}</p>
               </div>
               <ol class="lane__cards" data-count={g.items.length}>
                 {g.items.map((p) => {
                   const v = versionParts(p.latestVersion.label, p.latestVersion.date);
                   const a = activity.get(p.slug)!;
                   return (
-                    <li class="pcard card card--link" data-family={p.family}>
+                    <li class="pcard card card--link" data-family={p.family} data-reveal>
                       <div class="pcard__plate">
                         <Monogram label={p.monogram} family={p.family} shape="disc" size="md" rails={p.rails} />
-                        <span class="pcard__no"><span class="sr-only">Protocol </span>{pad2(p.order)}<span class="pcard__of" aria-hidden="true">/{pad2(protocols.length)}</span></span>
                         <StatusDot status={p.status} />
                         <span class="pcard__go" aria-hidden="true">&rarr;</span>
                       </div>
                       <div class="pcard__body">
                         <h4 class="pcard__name"><a class="card__link protocol-list__link" href={`/p/${p.slug}/`}>{shortName(p.name)}</a></h4>
                         <p class="pcard__role">{p.tagline}</p>
-                        <p class="pcard__summary">{p.intro}</p>
+                        <p class="pcard__summary"><KeepIds text={p.intro} /></p>
                       </div>
                       <div class="pcard__foot">
                         <dl class="pcard__facts">
                           <div><dt>Latest</dt><dd><DatedText text={v.head} /></dd></div>
                           <div><dt>First announced</dt><dd><time datetime={p.firstAnnounced}>{p.firstAnnounced}</time></dd></div>
                         </dl>
-                        <ActivityStrip activity={a} max={activityMax} caption={`${a.total} timeline ${a.total === 1 ? 'event' : 'events'} in ${ACTIVITY_MONTHS} months`} />
+                        <ActivityStrip activity={a} max={activityMax} caption={events24(a.total)} />
                       </div>
                     </li>
                   );
@@ -283,9 +325,9 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
                     <li class="changes__item" data-family={p?.family} data-plain={p ? undefined : ''}>
                       <span class="changes__lane"><span class="dot" data-family={p?.family} aria-hidden="true"></span>{p ? p.bubbleLabel : e.lane}</span>
                       {p ? (
-                        <a class="changes__title" href={`/p/${p.slug}/#m-timeline`}>{e.title}</a>
+                        <a class="changes__title" href={`/p/${p.slug}/#m-timeline`}><KeepIds text={e.title} /></a>
                       ) : (
-                        <span class="changes__title">{e.title}</span>
+                        <span class="changes__title"><KeepIds text={e.title} /></span>
                       )}
                     </li>
                   );
@@ -304,34 +346,36 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
         <p class="home__lede">New to agent payments? The learning path walks through the layers in order, from identity to settlement.</p>
       </div>
       <ul class="start__grid">
-        <li class="card card--link start__card">
+        <li class="card card--link start__card" data-reveal>
           <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 25c5-1 6-7 11-9s7-8 11-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 3.5" /><circle cx="5" cy="25" r="2.6" fill="currentColor" /><circle cx="16" cy="16" r="2.6" fill="currentColor" /><circle cx="27" cy="6" r="2.6" fill="currentColor" /></svg>
           <a class="card__link card__title" href="/learn/">Learning path</a>
           <span class="card__text">The layers in order, from identity to settlement</span>
         </li>
-        <li class="card card--link start__card">
+        <li class="card card--link start__card" data-reveal>
           <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="6" y="5" width="20" height="22" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M11 11h10M11 16h10M11 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
           <a class="card__link card__title" href="/glossary/">Glossary</a>
           <span class="card__text">{glossaryTerms > 0 ? `${fmt(glossaryTerms)} terms, each with sources` : 'Terms, each with sources'}</span>
         </li>
-        <li class="card card--link start__card">
+        <li class="card card--link start__card" data-reveal>
           <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M6 26V12M12 26V6M18 26V15M24 26V9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg>
           <a class="card__link card__title" href="/compare/">Compare</a>
           <span class="card__text">All {protocols.length} side by side</span>
         </li>
-        <li class="card card--link start__card">
+        <li class="card card--link start__card" data-reveal>
           <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 5 28 11 16 17 4 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="m4 16 12 6 12-6M4 21l12 6 12-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
           <a class="card__link card__title" href="/stack/">How the layers stack</a>
           <span class="card__text">Where each protocol sits</span>
         </li>
-        <li class="card card--link start__card">
+        <li class="card card--link start__card" data-reveal>
           <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="14" cy="14" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="m10.5 14 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><path d="m20.5 20.5 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           <a class="card__link card__title" href="/methodology/">How claims are sourced</a>
           <span class="card__text">Sources, confidence levels and checks</span>
         </li>
+        {/* Shown once the reader has read a section (the ring marks itself data-empty until then); idle, not visible,
+            because a hidden card never scrolls into view. */}
         <li class="card start__progress">
           <h3 id="progress-h" class="card__title">Your progress</h3>
-          <ProgressRing client:visible slugs={protocols.map((p) => p.slug)} sectionsPer={SECTION_IDS.length} label="Sections read" />
+          <ProgressRing client:idle slugs={protocols.map((p) => p.slug)} sectionsPer={SECTION_IDS.length} label="Sections read" />
           <span class="card__text">Stored only in this browser.</span>
         </li>
       </ul>
@@ -365,19 +409,21 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
     mask-image: linear-gradient(to bottom, #000 72%, transparent);
     -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
   }
+  /* The ring field, graticule and stars sit around the panel and fade out before the text column; the dark sky adds
+     a sparse, static star field there (--star-field is none in light). */
   .hero::after {
-    background-image:
+    background:
+      var(--star-field),
       radial-gradient(1.5px 1.5px at 58% 16%, var(--star), transparent),
       radial-gradient(1px 1px at 66% 74%, var(--star), transparent),
       radial-gradient(1.5px 1.5px at 92% 12%, var(--star), transparent),
       radial-gradient(1px 1px at 97% 64%, var(--star), transparent),
       radial-gradient(1.5px 1.5px at 51% 46%, var(--star), transparent),
       repeating-radial-gradient(circle at 76% 46%, transparent 0 71px, var(--grid-line-strong) 71px 72px),
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
-    mask-image: radial-gradient(ellipse 42% 78% at 76% 46%, #000 25%, transparent 80%);
-    -webkit-mask-image: radial-gradient(ellipse 42% 78% at 76% 46%, #000 25%, transparent 80%);
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) 0 0 / 48px 48px;
+    mask-image: radial-gradient(ellipse 52% 96% at 76% 42%, #000 30%, transparent 82%);
+    -webkit-mask-image: radial-gradient(ellipse 52% 96% at 76% 42%, #000 30%, transparent 82%);
     animation: fade-in 900ms var(--ease-out) both;
   }
   @media (max-width: 1099.98px) {
@@ -389,6 +435,10 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   @media (min-width: 1100px) {
     .hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); }
   }
+  /* From 1360 px the text column keeps its 40rem measure and the panel takes the rest, wide enough for the dial. */
+  @media (min-width: 1360px) {
+    .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: var(--space-9); }
+  }
   .hero__text { display: grid; gap: var(--space-5); justify-items: start; }
   .eyebrow.hero__eyebrow { color: var(--fg-muted); }
   .hero__title {
@@ -398,17 +448,39 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
 
   .glance {
-    position: relative; display: grid; gap: var(--space-5);
-    padding: var(--space-5) var(--space-6) var(--space-6);
+    container: glance / inline-size;
+    position: relative; display: grid; gap: var(--space-4);
+    padding: var(--space-5) var(--space-6) var(--space-5);
     background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     border-radius: var(--radius-xl); box-shadow: var(--elev-2);
   }
   .glance__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); }
   .glance__title { font-size: var(--text-base); font-weight: 650; letter-spacing: 0; }
-  .glance__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .glance__stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-2); padding: 0 var(--space-4); border-left: 1px solid var(--border); }
+  /* The dial sits beside the figures and the confidence bar once the panel is wide enough for both. */
+  .glance__body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--space-6); }
+  .glance__dial { display: none; width: 7.25rem; height: 7.25rem; overflow: visible; }
+  @container glance (min-width: 36rem) {
+    .glance__body { grid-template-columns: auto minmax(0, 1fr); }
+    .glance__dial { display: block; }
+  }
+  .glance__figures { display: grid; gap: var(--space-4); min-width: 0; }
+  .glance__stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; column-gap: var(--space-4); }
+  .glance__stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-2); padding-left: var(--space-4); border-left: 1px solid var(--border); }
   .glance__stat:first-child { padding-left: 0; border-left: 0; }
+  /* Dial: rings draw once on load and the stars follow; static under reduced motion. */
+  .dial__face { fill: color-mix(in srgb, var(--accent) 4%, transparent); }
+  .dial__ticks { fill: none; stroke: var(--tick); stroke-width: 1; }
+  .dial__ring {
+    fill: none; stroke: color-mix(in srgb, var(--family-fill) 60%, transparent); stroke-width: 1.2; stroke-dasharray: 1;
+    animation: dial-draw 1100ms var(--ease-enter) backwards; animation-delay: calc(150ms + var(--i) * 110ms);
+  }
+  .dial__core { fill: var(--accent); }
+  .dial__glow { fill: var(--family-soft); }
+  .dial__dot { fill: var(--family-fill); stroke: var(--bg-elevated); stroke-width: 1.5; }
+  .dial__star { transform-box: fill-box; transform-origin: center; animation: dial-star 520ms var(--ease-enter) backwards; animation-delay: calc(600ms + var(--i) * 70ms); }
+  @keyframes dial-draw { from { stroke-dashoffset: 1; } }
+  @keyframes dial-star { from { opacity: 0; scale: 0.3; } }
   .glance__stat dt { font-size: var(--text-sm); color: var(--fg-muted); line-height: 1.3; }
   .glance__stat dd { font-size: clamp(1.75rem, 1rem + 1.6vw, 2.75rem); }
   .glance__conf { display: grid; gap: var(--space-2); }
@@ -428,10 +500,11 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .glance__news-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
   .glance__sub { font-size: var(--text-sm); font-weight: 650; letter-spacing: 0; }
   .glance__list { display: grid; gap: var(--space-2); }
-  .glance__list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; gap: var(--space-3); font-size: var(--text-sm); }
+  .glance__list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; gap: var(--space-3); font-size: var(--text-sm); line-height: 1.45; }
   .glance__list time { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-muted); }
   .glance__who { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--fg); white-space: nowrap; }
-  .glance__list a, .glance__list li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A long title wraps to a second line; only a third line would be cut. */
+  .glance__list a, .glance__list li > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .glance__list a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 0.2em; transition: text-decoration-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
   .glance__list a:hover { color: var(--family-ink, var(--link)); text-decoration-color: currentColor; }
   .glance__more { font-size: var(--text-sm); }
@@ -471,17 +544,18 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   /* ---------------------------------------------------------- lanes */
   .lanes { display: grid; gap: var(--space-5); }
   .lane { display: grid; gap: var(--space-4); }
-  @media (min-width: 1024px) {
-    .lane { grid-template-columns: 14.5rem minmax(0, 1fr); gap: var(--space-5); }
-  }
   .lane__head {
     position: relative; isolation: isolate; overflow: hidden;
-    display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; gap: var(--space-1);
+    display: grid; align-content: start; gap: var(--space-1);
     padding: var(--space-5); border-radius: var(--radius-lg);
     background: var(--family-block);
   }
-  .lane__stat { align-self: end; display: grid; gap: 0.1rem; margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--family-line); font-size: var(--text-sm); color: var(--fg-muted); }
-  .lane__stat-n { font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: 650; line-height: 1; letter-spacing: -0.02em; color: var(--fg); font-variant-numeric: tabular-nums; }
+  /* Wide screens: the lane head is a compact tinted block as tall as its text, and it follows the reader down the lane. */
+  @media (min-width: 1024px) {
+    .lane { grid-template-columns: 14.5rem minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+    .lane__head { position: sticky; top: calc(var(--header-h) + var(--space-4)); }
+  }
+  .lane__stat { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--family-line); font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
   .lane__head::before {
     content: ''; position: absolute; inset: 0; z-index: -1;
     background-image: linear-gradient(to right, var(--family-line) 1px, transparent 1px), linear-gradient(to bottom, var(--family-line) 1px, transparent 1px);
@@ -506,7 +580,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
     .lane__cards[data-count='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
-  /* A protocol card: a family plate on top (the bubble, catalog number and status), then name, role, summary and a footer. */
+  /* A protocol card: a family plate on top (the bubble and the status), then name, role, summary and a footer. */
   .card.pcard { container-type: inline-size; padding: 0; gap: 0; overflow: hidden; }
   .pcard__plate {
     position: relative; isolation: isolate;
@@ -521,12 +595,10 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
     mask-image: linear-gradient(to right, #000 30%, transparent 85%);
     -webkit-mask-image: linear-gradient(to right, #000 30%, transparent 85%);
   }
-  .pcard__plate .monogram { background: var(--bg-elevated); grid-row: span 2; transition: rotate var(--dur-slow) var(--ease-enter), scale var(--dur-base) var(--ease-enter); }
-  .pcard__no { font-family: var(--font-heading); font-size: var(--text-xl); font-weight: 650; line-height: 1; letter-spacing: -0.02em; color: var(--family-ink); font-variant-numeric: tabular-nums; }
-  .pcard__of { font-size: var(--text-sm); font-weight: 500; color: var(--fg-muted); margin-left: 0.15em; }
+  .pcard__plate .monogram { background: var(--bg-elevated); transition: rotate var(--dur-slow) var(--ease-enter), scale var(--dur-base) var(--ease-enter); }
   .pcard__plate .status { grid-column: 2; }
   .pcard__go {
-    grid-row: 1 / span 2; grid-column: 3; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+    grid-column: 3; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
     font-size: 1.1rem; color: var(--family-ink); border-radius: 50%; background: var(--bg-elevated); box-shadow: var(--elev-1);
     transition: translate var(--dur-base) var(--ease-enter), background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
   }
@@ -581,8 +653,10 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   a.changes__title { color: var(--link); text-decoration: none; }
   a.changes__title:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
   .changes__item[data-plain] .changes__lane { color: var(--fg-muted); font-weight: 500; }
+  /* Phones: the lane name leads the title on the same line, and the title wraps under it. */
   @media (max-width: 559px) {
-    .changes__item { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+    .changes__item { display: block; }
+    .changes__lane { display: inline-flex; margin-right: var(--space-2); }
   }
 
   /* ---------------------------------------------------------- start here */
@@ -611,6 +685,11 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .start__card:hover .card__title { color: var(--link-hover); }
   .card.start__progress { gap: var(--space-3); align-content: start; }
   .start__progress .progress-ring__value { white-space: nowrap; }
+  /* The progress card appears once a section has been read; until then the last link card takes its place. */
+  .start__progress:has(.progress-ring[data-empty]) { display: none; }
+  @media (min-width: 1100px) {
+    .start__grid:has(.progress-ring[data-empty]) > .start__card:nth-last-child(2) { grid-column: span 2; }
+  }
   @media (max-width: 719px) {
     .start { padding: var(--space-7) var(--space-4); border-radius: var(--radius-lg); }
     .start__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
@@ -619,5 +698,26 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
     .start__card .card__title { font-size: var(--text-base); }
     .card.start__progress, .start__grid > .start__card:nth-child(5) { grid-column: 1 / -1; padding: var(--space-4); }
     .start__progress .progress-ring { flex-direction: row; align-items: center; }
+  }
+
+  /* ---------------------------------------------------------- phones */
+  /* A shorter page: full-width hero actions, two-line card summaries, and the cards' activity strips folded away
+     (each protocol page shows its own). */
+  @media (max-width: 559px) {
+    .home { gap: var(--space-9); }
+    .home__head, .start__intro { margin-bottom: var(--space-4); }
+    .hero__actions .btn { flex: 1 1 100%; }
+    .lane__cards { gap: var(--space-4); }
+    .pcard__plate { padding-block: var(--space-3); }
+    .pcard .pcard__plate .monogram--disc[data-family] { width: 2.75rem; font-size: 0.8125rem; }
+    .pcard__body { padding: var(--space-4) var(--space-5) var(--space-3); }
+    .pcard__summary { -webkit-line-clamp: 2; line-clamp: 2; }
+    .pcard .activity { display: none; }
+    .pcard__foot { padding: var(--space-3) var(--space-5) var(--space-4); }
+    .changes__item { padding-block: var(--space-2); }
+    /* Start here: one column of rows, the glyph beside the title and its line. */
+    .start__grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+    .card.start__card { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-4); row-gap: 0.15rem; align-items: center; padding: var(--space-3) var(--space-4); }
+    .start__card .start__glyph { grid-row: span 2; margin: 0; }
   }
 </style>
