@@ -6,8 +6,16 @@
  * PlaygroundFrame wraps this component.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { Bench, ControlSet } from '@/components/playground/Bench';
+import { Check } from '@/components/playground/Check';
+import { ChoiceCards } from '@/components/playground/ChoiceCards';
+import { Code } from '@/components/playground/Code';
+import { useRunReport } from '@/components/playground/frame';
+import { faultIcon } from '@/components/playground/icons';
 import { Note } from '@/components/playground/Note';
+import { Mark, Outcome, type Tone } from '@/components/playground/Outcome';
 import { ScrollRegion } from '@/components/playground/ScrollRegion';
+import { Segmented } from '@/components/playground/Segmented';
 import { TabList } from '@/components/playground/Tabs';
 import { bytesToHex, randomBase64Url } from '@/lib/playground/bytes';
 import { jwkThumbprint } from '@/lib/playground/es256';
@@ -81,6 +89,7 @@ const OBJECT_TAMPERS: Array<{ value: ObjectTamper; label: string }> = [
 ];
 
 const STATUS_WORD: Record<Step['status'], string> = { pass: 'Pass', fail: 'Blocked', skip: 'Not reached', note: 'Note' };
+const STATUS_TONE: Record<Step['status'], Tone> = { pass: 'ok', fail: 'fail', skip: 'idle', note: 'warn' };
 
 /** Lets a scrollable <pre> take keyboard focus (axe: scrollable-region-focusable). */
 const SCROLL_TAB = 0;
@@ -95,12 +104,12 @@ function Steps({ steps }: { steps: Step[] }) {
   return (
     <ol className="vt-steps">
       {steps.map((s) => (
-        <li key={s.id}>
-          <span className={`vt-s vt-s--${s.status}`}>
-            {STATUS_WORD[s.status]}: {s.title}
-          </span>{' '}
-          <span className="vt-src">({s.source})</span>
-          {s.status !== 'skip' && <div>{s.detail}</div>}
+        <li key={s.id} data-status={s.status}>
+          <span className="vt-step__head">
+            <Mark tone={STATUS_TONE[s.status]}>{STATUS_WORD[s.status]}</Mark> <strong className={s.status === 'skip' ? 'vt-s--skip' : undefined}>{s.title}</strong>{' '}
+            <span className="vt-src">({s.source})</span>
+          </span>
+          {s.status !== 'skip' && <div className="vt-step__detail">{s.detail}</div>}
         </li>
       ))}
     </ol>
@@ -111,9 +120,7 @@ function FieldTable({ caption, rows }: { caption: string; rows: FieldDoc[] }) {
   return (
     <ScrollRegion label={caption}>
       <table className="vt-table">
-        <caption className="vt-src" style={{ textAlign: 'left' }}>
-          {caption}
-        </caption>
+        <caption className="vt-src">{caption}</caption>
         <thead>
           <tr>
             <th scope="col">Field</th>
@@ -125,7 +132,7 @@ function FieldTable({ caption, rows }: { caption: string; rows: FieldDoc[] }) {
           {rows.map((r) => (
             <tr key={r.field}>
               <td>
-                <code>{r.field}</code>
+                <Code>{r.field}</Code>
               </td>
               <td>{r.required}</td>
               <td>{r.meaning}</td>
@@ -144,10 +151,10 @@ function Verdict({ v }: { v: ObjectVerdict | null }) {
       <ul className="vt-steps">
         {v.checks.map((c) => (
           <li key={c.label}>
-            <span className={`vt-s vt-s--${c.ok ? 'pass' : 'fail'}`}>
-              {c.ok ? 'Pass' : 'Fail'}: {c.label}
+            <span className="vt-step__head">
+              <Mark tone={c.ok ? 'ok' : 'fail'}>{c.ok ? 'Pass' : 'Fail'}</Mark> <strong>{c.label}</strong>
             </span>{' '}
-            {c.detail}
+            <span className="vt-step__detail">{c.detail}</span>
           </li>
         ))}
       </ul>
@@ -304,6 +311,20 @@ export default function Playground() {
     { id: 'compare', label: 'TAP versus Web Bot Auth' },
   ];
 
+  useRunReport(
+    result && signed && {
+      tag,
+      covered,
+      windowSeconds: windowSec,
+      inTransit: tamper,
+      verifierClockSkipSeconds: skip,
+      signatureInput: sent?.signatureInput ?? signed.signatureInput,
+      outcome: result.outcome,
+      accepted: result.ok,
+      steps: result.steps.map((st) => ({ step: st.title, status: st.status, source: st.source, detail: st.detail })),
+    },
+  );
+
   if (keyError) return <p role="alert">The browser could not create a signing key: {keyError}</p>;
 
   const jwks = key ? { keys: [{ ...key.publicJwk, kid: TAP_KEYID, use: 'sig' }] } : null;
@@ -311,17 +332,17 @@ export default function Playground() {
   return (
     <div className="vt">
       <p className="vt-src">
-        Ephemeral agent key: {key ? <code>{key.alg}</code> : 'generating'}, created in this browser at mount and never stored. Key directory: a local
+        Ephemeral agent key: {key ? <Code>{key.alg}</Code> : 'generating'}, created in this browser at mount and never stored. Key directory: a local
         fixture, never Visa&apos;s.
       </p>
       {fallback && (
         <Note kind="quirk" tag="Fallback">
-          This browser has no WebCrypto Ed25519, so the playground signs with ECDSA P-256 (<code>ecdsa-p256-sha256</code>). TAP&apos;s examples use
+          This browser has no WebCrypto Ed25519, so the playground signs with ECDSA P-256 (<Code>ecdsa-p256-sha256</Code>). TAP&apos;s examples use
           Ed25519; the signature base and checks are the same.
         </Note>
       )}
 
-      <p className="vt-live" role="status" aria-live="polite">
+      <p className="sr-only" role="status" aria-live="polite">
         {announce || 'Ready.'}
       </p>
 
@@ -329,153 +350,148 @@ export default function Playground() {
 
       {tab === 'sign' && (
         <section id="vt-panel-sign" role="tabpanel" aria-labelledby="vt-tab-sign" className="vt">
-          <div className="vt-grid">
-            <div className="vt-card">
-              <h3>1. Build the signature</h3>
-              <form className="vt" onSubmit={(e) => e.preventDefault()} aria-label="Signature settings">
-                <fieldset>
-                  <legend>Tag</legend>
-                  {(['agent-browser-auth', 'agent-payer-auth'] as const).map((t) => (
-                    <label key={t}>
-                      <input type="radio" name="vt-tag" checked={tag === t} onChange={() => setTag(t)} />
-                      <code>{t}</code>
-                      {t === 'agent-browser-auth' ? ' (GET product page)' : ' (POST checkout)'}
+          <Bench
+            controlsLabel="Signature and verifier settings"
+            run={{ label: sending ? 'Sending' : 'Send request', onClick: () => void send(), disabled: !sent || sending }}
+            status={result ? { tone: result.ok ? 'ok' : 'fail', text: result.ok ? 'Verified' : 'Blocked' } : null}
+            controls={
+              <>
+                <ControlSet title="1. Build the signature" summary={`${tag}, ${covered.length} components`} defaultOpen>
+                  <form className="vt-form" onSubmit={(e) => e.preventDefault()} aria-label="Signature settings">
+                    <Segmented<TapTag>
+                      showLabel
+                      label="Tag"
+                      value={tag}
+                      options={[
+                        { value: 'agent-browser-auth', label: 'agent-browser-auth' },
+                        { value: 'agent-payer-auth', label: 'agent-payer-auth' },
+                      ]}
+                      description={tag === 'agent-browser-auth' ? 'GET product page' : 'POST checkout'}
+                      onChange={setTag}
+                      className="vt-seg"
+                    />
+                    <div className="vt-checks" role="group" aria-label="Covered components">
+                      <span className="vt-group">Covered components</span>
+                      {COMPONENT_CHOICES.map((c) => (
+                        <Check key={c.label} label={<Code>{c.label}</Code>} hint={c.required ? 'TAP minimum' : undefined} checked={covered.includes(c.label)} onChange={() => toggle(c.label)} />
+                      ))}
+                    </div>
+                    <label className="vt-field">
+                      <span className="vt-group">Window (expires minus created)</span>
+                      <select value={windowSec} onChange={(e) => setWindowSec(Number(e.target.value) as WindowChoice)}>
+                        {WINDOW_CHOICES.map((w) => (
+                          <option key={w.value} value={w.value}>
+                            {w.label}
+                          </option>
+                        ))}
+                      </select>
                     </label>
-                  ))}
-                </fieldset>
-                <fieldset>
-                  <legend>Covered components</legend>
-                  {COMPONENT_CHOICES.map((c) => (
-                    <label key={c.label} title={c.hint}>
-                      <input type="checkbox" checked={covered.includes(c.label)} onChange={() => toggle(c.label)} />
-                      <code>{c.label}</code>
-                      {c.required ? ' (TAP minimum)' : ''}
+                    <button type="button" className="btn" onClick={() => setSignId((n) => n + 1)} disabled={!key}>
+                      Sign again with a fresh nonce
+                    </button>
+                  </form>
+                  {signError && <p role="alert">Cannot sign: {signError}</p>}
+                </ControlSet>
+                <ControlSet title="3. Send it to the CDN verifier" summary={TAMPERS.find((t) => t.value === tamper)?.label ?? tamper}>
+                  <form className="vt-form" onSubmit={(e) => e.preventDefault()} aria-label="Verifier settings">
+                    <ChoiceCards<TamperId> label="In transit" value={tamper} options={TAMPERS.map((t) => ({ value: t.value, title: t.label, icon: faultIcon(t.value) }))} onChange={setTamper} />
+                    <label className="vt-field">
+                      <span className="vt-group">Verifier clock</span>
+                      <select value={skip} onChange={(e) => setSkip(Number(e.target.value) as ClockSkip)}>
+                        {CLOCK_CHOICES.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
                     </label>
-                  ))}
-                </fieldset>
-                <label>
-                  Window (expires minus created)
-                  <select value={windowSec} onChange={(e) => setWindowSec(Number(e.target.value) as WindowChoice)}>
-                    {WINDOW_CHOICES.map((w) => (
-                      <option key={w.value} value={w.value}>
-                        {w.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="button" className="btn" onClick={() => setSignId((n) => n + 1)} disabled={!key}>
-                  Sign again with a fresh nonce
-                </button>
-              </form>
-              {signError && <p role="alert">Cannot sign: {signError}</p>}
-            </div>
-
-            <div className="vt-card">
-              <h3>2. Signature base and headers</h3>
-              <Note kind="example">{ILLUSTRATIVE_LABEL}. Values are generated now; they are not the spec&apos;s example values.</Note>
-              {signed ? (
-                <>
-                  <h4>Signature base (the exact bytes signed)</h4>
-                  <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Signature base">
-                    {signed.base}
-                  </pre>
-                  <h4>Headers</h4>
-                  <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Signature headers">
-                    {`Signature-Input: ${signed.signatureInput}\nSignature: ${signed.signature}`}
-                  </pre>
-                  <label>
-                    <input type="checkbox" checked={showParams} onChange={(e) => setShowParams(e.target.checked)} />
-                    Decode the headers
-                  </label>
-                  {showParams && <Decoded signed={signed} />}
-                </>
+                    <div className="vt-row">
+                      <button type="button" className="btn btn--primary vt-go" onClick={() => void send()} disabled={!sent || sending}>
+                        {sending ? 'Sending' : 'Send request'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                          setSeen(new Map());
+                          setAnnounce('Cleared the nonce seen-set.');
+                        }}
+                      >
+                        Clear seen-set ({seen.size})
+                      </button>
+                    </div>
+                    <p className="vt-src">Send the same signed request twice to see the replay check block it.</p>
+                  </form>
+                </ControlSet>
+              </>
+            }
+            outcome={
+              result ? (
+                <Outcome tone={result.ok ? 'ok' : 'fail'} headline={result.ok ? 'Verified' : 'Blocked'} detail={result.outcome} stamp={seen.size} />
               ) : (
-                <p>Generating a key and signing.</p>
-              )}
-            </div>
-          </div>
-
-          <div className="vt-grid">
-            <div className="vt-card">
-              <h3>3. Send it to the CDN verifier</h3>
-              <form className="vt" onSubmit={(e) => e.preventDefault()} aria-label="Verifier settings">
-                <label>
-                  In transit
-                  <select value={tamper} onChange={(e) => setTamper(e.target.value as TamperId)}>
-                    {TAMPERS.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Verifier clock
-                  <select value={skip} onChange={(e) => setSkip(Number(e.target.value) as ClockSkip)}>
-                    {CLOCK_CHOICES.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="vt-row">
-                  <button type="button" className="btn" onClick={() => void send()} disabled={!sent || sending}>
-                    {sending ? 'Sending' : 'Send request'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => {
-                      setSeen(new Map());
-                      setAnnounce('Cleared the nonce seen-set.');
-                    }}
-                  >
-                    Clear seen-set ({seen.size})
-                  </button>
-                </div>
-                <p className="vt-src">Send the same signed request twice to see the replay check block it.</p>
-              </form>
-              {sent && (
-                <>
-                  <h4>Request as received</h4>
-                  <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Request as received">
-                    {renderHttp(sent.req, [['Signature-Input', sent.signatureInput], ...(sent.signature ? ([['Signature', sent.signature]] as Array<[string, string]>) : [])])}
-                  </pre>
-                </>
-              )}
-              <h4>Local fixture key directory (JWKS)</h4>
-              <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Fixture JWKS">
-                {jwks ? JSON.stringify(jwks, null, 2) : 'Generating.'}
-              </pre>
-              <Note kind="simplification">A real TAP verifier fetches and caches keys from the payment network&apos;s key store (Visa&apos;s, for Visa agents); here the store is an in-memory fixture.</Note>
-            </div>
-
-            <div className="vt-card">
-              <h3>4. Decision tree</h3>
-              <p className="vt-src">Cloudflare&apos;s published steps for TAP, with the Visa spec&apos;s minimum-field check added. The tree stops at the first block.</p>
-              {result ? (
-                <>
-                  <p>
-                    <strong className={`vt-s vt-s--${result.ok ? 'pass' : 'fail'}`}>{result.outcome}</strong>
-                  </p>
-                  <Steps steps={result.steps} />
-                  {result.base && result.base !== signed?.base && (
+                <Outcome tone="idle" headline="Not sent yet" detail="Press Send request to run the checks." />
+              )
+            }
+            result={
+              <>
+                <div className="vt-card">
+                  <h3>4. Decision tree</h3>
+                  <p className="vt-src">Cloudflare&apos;s published steps for TAP, with the Visa spec&apos;s minimum-field check added. The tree stops at the first block.</p>
+                  {result ? (
                     <>
-                      <h4>Base the verifier rebuilt (differs from what was signed)</h4>
-                      <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Base the verifier rebuilt">
-                        {result.base}
+                      <Steps steps={result.steps} />
+                      {result.base && result.base !== signed?.base && (
+                        <>
+                          <h4>Base the verifier rebuilt (differs from what was signed)</h4>
+                          <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Base the verifier rebuilt">
+                            {result.base}
+                          </pre>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <p>Press Send request to run the checks.</p>
+                  )}
+                </div>
+                <div className="vt-card">
+                  <h3>2. Signature base and headers</h3>
+                  <Note kind="example">{ILLUSTRATIVE_LABEL}. Values are generated now; they are not the spec&apos;s example values.</Note>
+                  {signed ? (
+                    <>
+                      <h4>Signature base (the exact bytes signed)</h4>
+                      <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Signature base">
+                        {signed.base}
+                      </pre>
+                      <h4>Headers</h4>
+                      <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Signature headers">
+                        {`Signature-Input: ${signed.signatureInput}\nSignature: ${signed.signature}`}
+                      </pre>
+                      <Check label="Decode the headers" checked={showParams} onChange={setShowParams} />
+                      {showParams && <Decoded signed={signed} />}
+                    </>
+                  ) : (
+                    <p>Generating a key and signing.</p>
+                  )}
+                </div>
+                <div className="vt-card">
+                  {sent && (
+                    <>
+                      <h4>Request as received</h4>
+                      <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Request as received">
+                        {renderHttp(sent.req, [['Signature-Input', sent.signatureInput], ...(sent.signature ? ([['Signature', sent.signature]] as Array<[string, string]>) : [])])}
                       </pre>
                     </>
                   )}
-                </>
-              ) : (
-                <p>Press Send request to run the checks.</p>
-              )}
-            </div>
-          </div>
-
-          <Quirks />
+                  <h4>Local fixture key directory (JWKS)</h4>
+                  <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Fixture JWKS">
+                    {jwks ? JSON.stringify(jwks, null, 2) : 'Generating.'}
+                  </pre>
+                  <Note kind="simplification">A real TAP verifier fetches and caches keys from the payment network&apos;s key store (Visa&apos;s, for Visa agents); here the store is an in-memory fixture.</Note>
+                </div>
+                <Quirks />
+              </>
+            }
+          />
         </section>
       )}
 
@@ -505,22 +521,22 @@ function Decoded({ signed }: { signed: Signed }) {
           <tr>
             <th scope="row">Label</th>
             <td>
-              <code>{p.label}</code>
+              <Code>{p.label}</Code>
             </td>
           </tr>
           <tr>
             <th scope="row">Covered</th>
             <td>
-              <code>{p.components.map((c) => c.name).join(', ') || '(none)'}</code>
+              <Code>{p.components.map((c) => c.name).join(', ') || '(none)'}</Code>
             </td>
           </tr>
           {p.params.map(([k, v]) => (
             <tr key={k}>
               <th scope="row">
-                <code>{k}</code>
+                <Code>{k}</Code>
               </th>
               <td>
-                <code>{String(v)}</code>
+                <Code blob={String(v).length > 24}>{String(v)}</Code>
                 {k === 'created' || k === 'expires' ? ` (${new Date(Number(v) * 1000).toISOString()})` : ''}
               </td>
             </tr>
@@ -529,9 +545,7 @@ function Decoded({ signed }: { signed: Signed }) {
             <tr>
               <th scope="row">Signature bytes</th>
               <td>
-                <code>
-                  {bytes.length} bytes: {bytesToHex(bytes, ' ')}
-                </code>
+                <Code>{`${bytes.length} bytes: ${bytesToHex(bytes, ' ')}`}</Code>
               </td>
             </tr>
           )}
@@ -595,15 +609,15 @@ function Objects({ agentKey, signed, directory, onAnnounce }: { agentKey: AgentK
         object is signed as compact JSON of those fields with the same ephemeral key as the message signature. The ID Token has a real header and claims encoding but a
         placeholder signature; in production Visa signs it.
       </Note>
-      <form className="vt-row" onSubmit={(e) => e.preventDefault()} aria-label="Object settings">
-        <label>
+      <form className="vt-row vt-row--fields" onSubmit={(e) => e.preventDefault()} aria-label="Object settings">
+        <label className="vt-field">
           Payment path
           <select value={variant} onChange={(e) => setVariant(e.target.value as PaymentVariant)}>
             <option value="payload">Merchant processes by API (encrypted payload)</option>
             <option value="browsingIOU">After an HTTP 402 (browsingIOU)</option>
           </select>
         </label>
-        <label>
+        <label className="vt-field">
           Tamper
           <select value={tamper} onChange={(e) => setTamper(e.target.value as ObjectTamper)}>
             {OBJECT_TAMPERS.map((t) => (
@@ -617,15 +631,12 @@ function Objects({ agentKey, signed, directory, onAnnounce }: { agentKey: AgentK
       <div className="vt-grid">
         <div className="vt-card">
           <h3>
-            <code>agenticConsumer</code>
+            <Code>agenticConsumer</Code>
           </h3>
           <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="agenticConsumer object">
             {state ? JSON.stringify(state.consumer, null, 2) : 'Signing.'}
           </pre>
-          <label>
-            <input type="checkbox" checked={showToken} onChange={(e) => setShowToken(e.target.checked)} />
-            Decode the ID Token
-          </label>
+          <Check label="Decode the ID Token" checked={showToken} onChange={setShowToken} />
           {showToken && token.length === 3 && (
             <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="Decoded ID Token">
               {`header: ${JSON.stringify(decodeJwtPart(token[0]!), null, 2)}\nclaims: ${JSON.stringify(decodeJwtPart(token[1]!), null, 2)}\nsignature: ${token[2]!}`}
@@ -638,7 +649,7 @@ function Objects({ agentKey, signed, directory, onAnnounce }: { agentKey: AgentK
         </div>
         <div className="vt-card">
           <h3>
-            <code>agenticPaymentContainer</code>
+            <Code>agenticPaymentContainer</Code>
           </h3>
           <pre className="vt-pre" tabIndex={SCROLL_TAB} aria-label="agenticPaymentContainer object">
             {state ? JSON.stringify(state.payment, null, 2) : 'Signing.'}
@@ -737,12 +748,10 @@ function Compare({ agentKey, thumb, directory, onAnnounce }: { agentKey: AgentKe
         {s.base}
       </pre>
       <p>
-        <span className={`vt-s vt-s--${s.own.ok ? 'pass' : 'fail'}`}>Own verifier: {s.own.outcome}</span>
+        <Mark tone={s.own.ok ? 'ok' : 'fail'}>Own verifier</Mark> {s.own.outcome}
       </p>
       <p>
-        <span className={`vt-s vt-s--${s.cross.ok ? 'pass' : 'fail'}`}>
-          {crossName} verifier: {s.cross.outcome}
-        </span>
+        <Mark tone={s.cross.ok ? 'ok' : 'fail'}>{`${crossName} verifier`}</Mark> {s.cross.outcome}
       </p>
     </div>
   );
@@ -753,8 +762,8 @@ function Compare({ agentKey, thumb, directory, onAnnounce }: { agentKey: AgentKe
         {col('Web Bot Auth draft', sides.wba, 'TAP')}
       </div>
       <p className="vt-src">
-        Web Bot Auth keyid is the JWK thumbprint <code>{thumb}</code>. Since draft -01 the verifier fetches the Signature-Agent URL itself as a JWK Set; this example sends the
-        well-known URL <code>{WBA_DIRECTORY_PATH}</code> of the agent host, where the set is served as <code>{WBA_DIRECTORY_MEDIA_TYPE}</code>. Neither directory is contacted here.
+        Web Bot Auth keyid is the JWK thumbprint <Code blob>{thumb}</Code>. Since draft -01 the verifier fetches the Signature-Agent URL itself as a JWK Set; this example sends the
+        well-known URL <Code>{WBA_DIRECTORY_PATH}</Code> of the agent host, where the set is served as <Code>{WBA_DIRECTORY_MEDIA_TYPE}</Code>. Neither directory is contacted here.
       </p>
       <ScrollRegion label="Visa TAP and Web Bot Auth comparison table">
         <table className="vt-table">

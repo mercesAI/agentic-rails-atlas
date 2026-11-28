@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './playground.css';
+import { Bench, ControlSet } from '@/components/playground/Bench';
 import { Check } from '@/components/playground/Check';
+import { ChoiceCards } from '@/components/playground/ChoiceCards';
+import { Code, Prose } from '@/components/playground/Code';
+import { useRunReport } from '@/components/playground/frame';
+import { faultIcon } from '@/components/playground/icons';
+import { Mark, Outcome, type Tone } from '@/components/playground/Outcome';
+import { StatusTrail } from '@/components/playground/StatusTrail';
 import { ScrollRegion } from '@/components/playground/ScrollRegion';
 import { Note } from '@/components/playground/Note';
 import { NumberField } from '@/components/playground/NumberField';
@@ -43,12 +50,10 @@ function Example({ label }: { label: string }) {
 
 const STATUS_TEXT: Record<CheckStatus, string> = { pass: 'Pass', fail: 'Fail', warn: 'Warning', skipped: 'Skipped' };
 
+const STATUS_TONE: Record<CheckStatus, Tone> = { pass: 'ok', fail: 'fail', warn: 'warn', skipped: 'idle' };
+
 function Status({ status }: { status: CheckStatus }) {
-  return (
-    <span className="mcpg__res" data-status={status} data-ok={String(status !== 'fail')}>
-      {STATUS_TEXT[status]}
-    </span>
-  );
+  return <Mark tone={STATUS_TONE[status]}>{STATUS_TEXT[status]}</Mark>;
 }
 
 /** A wire-format artifact with a decode toggle and the example label it illustrates. */
@@ -76,7 +81,7 @@ interface LogEntry {
   text: string;
 }
 
-function LifecyclePanel({ announce }: { announce: (s: string) => void }) {
+function LifecyclePanel({ announce, active }: { announce: (s: string) => void; active: boolean }) {
   const [agentKey, setAgentKey] = useState<Es256Key | null>(null);
   const [passkey, setPasskey] = useState<Es256Key | null>(null);
   const directory = useRef<FixtureDirectory>(new Map());
@@ -84,6 +89,11 @@ function LifecyclePanel({ announce }: { announce: (s: string) => void }) {
   const [keyid, setKeyid] = useState('');
   const [clock, setClock] = useState(nowSec);
   const [state, setState] = useState<TokenState | null>(null);
+  // States the token has been in, for the lifecycle trail.
+  const [visited, setVisited] = useState<TokenState[]>([]);
+  useEffect(() => {
+    if (state) setVisited((v) => (v.includes(state) ? v : [...v, state]));
+  }, [state]);
   const [limit, setLimit] = useState<number | undefined>(100);
   const [scope, setScope] = useState<string[]>(['merchant-audioshop']);
   const [hours, setHours] = useState<number | undefined>(1);
@@ -206,9 +216,39 @@ function LifecyclePanel({ announce }: { announce: (s: string) => void }) {
     );
   };
 
+  useRunReport(
+    state && {
+      state,
+      controls: { limitUsd: limit, merchants: scope, expiryHours: hours, singleUse },
+      token: token ? { value: token.value, uses: token.uses, revoked: token.revoked } : null,
+      injection,
+      edge: edge.map((e) => ({ verdict: e.verdict, outcome: e.outcome, steps: e.steps.map((st) => ({ step: st.label, status: st.status, detail: st.detail })) })),
+      authorization: auth,
+      log: log.map((l) => l.text),
+    },
+    active,
+  );
+
   if (!agentKey || !passkey) return <p className="mcpg__note">Generating ephemeral P-256 keys.</p>;
   const canPurchase = state === 'token-provisioned' || state === 'authorized' || state === 'declined' || state === 'expired-or-revoked';
   const canRevoke = !!token && !token.revoked && !!state && !!revoke(state);
+  const lastEdge = edge.length ? edge[edge.length - 1] : undefined;
+  const injectionLabel = INJECTIONS.find((x) => x.value === injection)?.label ?? injection;
+
+  const outcome = auth ? (
+    <Outcome
+      tone={auth.approved ? 'ok' : 'fail'}
+      headline={auth.approved ? 'Authorized' : 'Declined'}
+      detail={`${auth.approved ? '' : `${auth.reasons.map((r) => REASON_TEXT[r]).join('; ')}. `}Response code: ${auth.responseCode}. Mastercard publishes no response codes or reason names for agentic token declines.`}
+    />
+  ) : lastEdge && lastEdge.verdict !== 'trusted-agent' ? (
+    <Outcome tone="fail" headline="Stopped at the edge" detail={lastEdge.outcome} />
+  ) : state ? (
+    <Outcome tone="info" headline={stateLabel(state)} detail={log.length ? log[log.length - 1]!.text : undefined} />
+  ) : (
+    <Outcome tone="idle" headline="No events yet" detail="Start with step 1." />
+  );
+
 
   return (
     <div className="mcpg__section">
@@ -216,111 +256,116 @@ function LifecyclePanel({ announce }: { announce: (s: string) => void }) {
       <p className="mcpg__note">
         State names follow the page state machine, which describes the developer guides and is not a published Mastercard state model. A one-time DTVC is a different object, issued with a Mastercard Virtual Card Token, and is not part of this flow.
       </p>
-      <ol className="mcpg__states" aria-label="Token lifecycle states">
-        {STATES.map((s) => (
-          <li key={s.id} className="mcpg__state" aria-current={state === s.id ? 'step' : undefined}>
-            {s.label}
-            {state === s.id ? ' (current)' : ''}
-          </li>
-        ))}
-      </ol>
-
-      <fieldset>
-        <legend>Consumer controls</legend>
-        <div className="mcpg__row">
-          <NumberField label="Limit per purchase (USD)" value={limit} min={0} step={1} disabled={locked} onChange={(v) => setLimit(v ?? undefined)} />
-          <NumberField label="Expiry (hours from now)" value={hours} min={0} step="any" disabled={locked} onChange={(v) => setHours(v ?? undefined)} />
-          <Check label="Single use" checked={singleUse} disabled={locked} onChange={setSingleUse} />
-        </div>
-        <div className="mcpg__row" role="group" aria-label="Merchant scope">
-          {MERCHANTS.map((m) => (
-            <Check key={m.id} label={m.name} checked={scope.includes(m.id)} disabled={locked} onChange={(on) => setScope((s) => (on ? [...new Set([...s, m.id])] : s.filter((x) => x !== m.id)))} />
-          ))}
-        </div>
-        <Note kind="simplification">
-          The passkey is a fresh WebCrypto P-256 key that signs a challenge naming the agent keyid and the controls. A real passkey is a WebAuthn credential bound to a relying party. Mastercard publishes no schema for the controls or the provisioning request.
-        </Note>
-      </fieldset>
-
-      <div className="mcpg__row" role="group" aria-label="Lifecycle steps">
-        <button type="button" className="btn" disabled={state !== null} onClick={register}>
-          1. Register agent
-        </button>
-        <button type="button" className="btn" disabled={state !== 'agent-registered'} onClick={certify}>
-          2. Certify agent
-        </button>
-        <button type="button" className="btn" disabled={state !== 'agent-certified' || !scope.length} onClick={consentNow}>
-          3. Consent with passkey
-        </button>
-        <button type="button" className="btn" disabled={state !== 'consumer-authorized'} onClick={provision}>
-          4. Provision token
-        </button>
-        <button type="button" className="btn" disabled={!canRevoke} onClick={doRevoke}>
-          Revoke (mechanism {NOT_PUBLISHED})
-        </button>
-        <button type="button" className="btn btn--ghost" onClick={() => { setClock((c) => c + 3600); announce('Simulated clock advanced one hour.'); }}>
-          Advance clock one hour
-        </button>
-      </div>
-      <p className="mcpg__note">Simulated time: {new Date(clock * 1000).toISOString().replace('.000Z', 'Z')}</p>
-      {consent && (
-        <Wire title="Passkey consent challenge (simulated)" raw={consent.challenge} decoded={base64UrlDecodeJson(consent.challenge)} example="Illustrative example, not a Mastercard format" />
-      )}
-      {token && (
-        <p className="mcpg__note">
-          Token <code>{token.value}</code> (fixture, not a card number). Uses: {token.uses}. Expires {new Date(token.controls.expiresAt * 1000).toISOString().slice(0, 19)}Z.{token.revoked ? ' Revoked in the simulator.' : ''}
-        </p>
-      )}
-
-      <fieldset disabled={!canPurchase}>
-        <legend>5. Purchase through the edge</legend>
-        <div className="mcpg__row">
-          <Select label="Merchant" value={merchantId} options={MERCHANTS.map((m) => ({ value: m.id, label: m.name }))} onChange={setMerchantId} />
-          <NumberField label="Amount (USD)" value={amount} min={0} step="any" onChange={(v) => setAmount(v ?? undefined)} />
-          <Select<Injection> label="Failure to inject" value={injection} options={INJECTIONS} onChange={setInjection} />
-          <button type="button" className="btn" onClick={purchase}>
-            Sign, verify at edge, authorize
-          </button>
-        </div>
-        <Note kind="simplification">
-          Signing uses ECDSA P-256 (<code>ecdsa-p256-sha256</code>) and covers only <code>@authority</code> and <code>@path</code>; the guide example uses Ed25519. The edge check follows the nine steps of Mastercard&apos;s Level 1 checklist in order. The key set is a local fixture, because Mastercard&apos;s only published host, <code>agentpay-key-directory.mastercard.com</code>, does not resolve.
-        </Note>
-      </fieldset>
-
-      {request && (
-        <Wire
-          title="Signed request headers"
-          raw={`GET ${request.path} HTTP/1.1\nHost: ${request.authority}\n${request.signatureAgent ? `Signature-Agent: "${request.signatureAgent}"\n` : ''}${request.signatureInput ? `Signature-Input: ${request.signatureInput}\n` : ''}${request.signature ? `Signature: ${request.signature}` : '(no signature headers sent)'}`}
-          decoded={{ note: 'Signature-Input parameters', tag: MASTERCARD_TAG, covered: ['@authority', '@path'], keyid }}
-          example={PROGRAM_LABEL}
-        />
-      )}
-      {edge.map((e, i) => (
-        <div key={i} className="mcpg__section">
-          <h4>
-            Edge check{edge.length > 1 ? ` ${i + 1} of ${edge.length}` : ''}: {e.verdict === 'trusted-agent' ? 'forward as a trusted agent' : e.outcome}
-          </h4>
-          <ol className="mcpg__steps">
-            {e.steps.map((s) => (
-              <li key={s.id} data-status={s.status === 'fail' ? 'failed' : s.status}>
-                <Status status={s.status} /> {s.label}. <span className="mcpg__note">{s.detail}</span>
-              </li>
+      <Bench
+        controlsLabel="Consumer controls, lifecycle steps and purchase"
+        run={canPurchase ? { label: 'Purchase', onClick: () => void purchase() } : undefined}
+        status={auth ? { tone: auth.approved ? 'ok' : 'fail', text: auth.approved ? 'Authorized' : 'Declined' } : lastEdge && lastEdge.verdict !== 'trusted-agent' ? { tone: 'fail', text: 'Stopped at the edge' } : state ? { tone: 'info', text: stateLabel(state) } : null}
+        controls={
+          <>
+            <ControlSet title="Consumer controls" summary={`${formatMinor(controls.limitMinor)} limit, ${scope.length} merchant(s)`}>
+              <div className="mcpg__row">
+                <NumberField label="Limit per purchase (USD)" value={limit} min={0} step={1} disabled={locked} onChange={(v) => setLimit(v ?? undefined)} />
+                <NumberField label="Expiry (hours from now)" value={hours} min={0} step="any" disabled={locked} onChange={(v) => setHours(v ?? undefined)} />
+              </div>
+              <Check label="Single use" checked={singleUse} disabled={locked} onChange={setSingleUse} />
+              <div className="mcpg__checks" role="group" aria-label="Merchant scope">
+                {MERCHANTS.map((m) => (
+                  <Check key={m.id} label={m.name} checked={scope.includes(m.id)} disabled={locked} onChange={(on) => setScope((s) => (on ? [...new Set([...s, m.id])] : s.filter((x) => x !== m.id)))} />
+                ))}
+              </div>
+              <Note kind="simplification">
+                The passkey is a fresh WebCrypto P-256 key that signs a challenge naming the agent keyid and the controls. A real passkey is a WebAuthn credential bound to a relying party. Mastercard publishes no schema for the controls or the provisioning request.
+              </Note>
+            </ControlSet>
+            <ControlSet title="Lifecycle steps" fold={false}>
+              <div className="mcpg__steps-btns" role="group" aria-label="Lifecycle steps">
+                <button type="button" className="btn" disabled={state !== null} onClick={register}>
+                  1. Register agent
+                </button>
+                <button type="button" className="btn" disabled={state !== 'agent-registered'} onClick={certify}>
+                  2. Certify agent
+                </button>
+                <button type="button" className="btn" disabled={state !== 'agent-certified' || !scope.length} onClick={consentNow}>
+                  3. Consent with passkey
+                </button>
+                <button type="button" className="btn" disabled={state !== 'consumer-authorized'} onClick={provision}>
+                  4. Provision token
+                </button>
+                <button type="button" className="btn" disabled={!canRevoke} onClick={doRevoke}>
+                  Revoke (mechanism {NOT_PUBLISHED})
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => {
+                    setClock((c) => c + 3600);
+                    announce('Simulated clock advanced one hour.');
+                  }}
+                >
+                  Advance clock one hour
+                </button>
+              </div>
+              <p className="mcpg__note">Simulated time: {new Date(clock * 1000).toISOString().replace('.000Z', 'Z')}</p>
+            </ControlSet>
+            <ControlSet title="5. Purchase through the edge" summary={canPurchase ? injectionLabel : 'After step 4'}>
+              <fieldset className="mcpg__purchase" disabled={!canPurchase}>
+                <legend className="sr-only">5. Purchase through the edge</legend>
+                <div className="mcpg__row">
+                  <Select label="Merchant" value={merchantId} options={MERCHANTS.map((m) => ({ value: m.id, label: m.name }))} onChange={setMerchantId} />
+                  <NumberField label="Amount (USD)" value={amount} min={0} step="any" onChange={(v) => setAmount(v ?? undefined)} />
+                </div>
+                <ChoiceCards<Injection> label="Failure to inject" value={injection} options={INJECTIONS.map((x) => ({ value: x.value, title: x.label, icon: faultIcon(x.value) }))} onChange={setInjection} />
+                <button type="button" className="btn btn--primary mcpg__go" onClick={() => void purchase()}>
+                  Sign, verify at edge, authorize
+                </button>
+              </fieldset>
+              <Note kind="simplification">
+                Signing uses ECDSA P-256 (<Code>ecdsa-p256-sha256</Code>) and covers only <Code>@authority</Code> and <Code>@path</Code>; the guide example uses Ed25519. The edge check follows the nine steps of Mastercard&apos;s Level 1 checklist in order. The key set is a local fixture, because Mastercard&apos;s only published host, <Code>agentpay-key-directory.mastercard.com</Code>, does not resolve.
+              </Note>
+            </ControlSet>
+          </>
+        }
+        outcome={outcome}
+        result={
+          <>
+            <StatusTrail label="Token lifecycle states" steps={STATES.map((s) => ({ id: s.id, label: s.label, state: state === s.id ? 'current' : visited.includes(s.id) ? 'visited' : undefined }))} />
+            {consent && <Wire title="Passkey consent challenge (simulated)" raw={consent.challenge} decoded={base64UrlDecodeJson(consent.challenge)} example="Illustrative example, not a Mastercard format" />}
+            {token && (
+              <p className="mcpg__note">
+                Token <Code>{token.value}</Code> (fixture, not a card number). Uses: {token.uses}. Expires {new Date(token.controls.expiresAt * 1000).toISOString().slice(0, 19)}Z.{token.revoked ? ' Revoked in the simulator.' : ''}
+              </p>
+            )}
+            {request && (
+              <Wire
+                title="Signed request headers"
+                raw={`GET ${request.path} HTTP/1.1\nHost: ${request.authority}\n${request.signatureAgent ? `Signature-Agent: "${request.signatureAgent}"\n` : ''}${request.signatureInput ? `Signature-Input: ${request.signatureInput}\n` : ''}${request.signature ? `Signature: ${request.signature}` : '(no signature headers sent)'}`}
+                decoded={{ note: 'Signature-Input parameters', tag: MASTERCARD_TAG, covered: ['@authority', '@path'], keyid }}
+                example={PROGRAM_LABEL}
+              />
+            )}
+            {edge.map((e, i) => (
+              <div key={i} className="mcpg__section">
+                <h4>
+                  Edge check{edge.length > 1 ? ` ${i + 1} of ${edge.length}` : ''}: {e.verdict === 'trusted-agent' ? 'forward as a trusted agent' : e.outcome}
+                </h4>
+                <ol className="mcpg__steps">
+                  {e.steps.map((st) => (
+                    <li key={st.id} data-status={st.status === 'fail' ? 'failed' : st.status}>
+                      <Status status={st.status} /> {st.label}. <span className="mcpg__note">{st.detail}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             ))}
-          </ol>
-        </div>
-      ))}
-      {auth && (
-        <div className="mcpg__outcome" data-ok={String(auth.approved)}>
-          {auth.approved ? 'Authorized' : 'Declined'}
-          {auth.approved ? '' : `: ${auth.reasons.map((r) => REASON_TEXT[r]).join('; ')}`}. Response code: {auth.responseCode}. Mastercard publishes no response codes or reason names for agentic token declines.
-        </div>
-      )}
-      <div className="mcpg__section">
-        <h4>Event log</h4>
-        <ol className="mcpg__log" tabIndex={SCROLL_TAB} aria-label="Event log">
-          {log.length ? log.map((l) => <li key={l.id}>{l.text}</li>) : <li>No events yet. Start with step 1.</li>}
-        </ol>
-      </div>
+            <div className="mcpg__section">
+              <h4>Event log</h4>
+              <ol className="mcpg__log" tabIndex={SCROLL_TAB} aria-label="Event log">
+                {log.length ? log.map((l) => <li key={l.id}>{l.text}</li>) : <li>No events yet. Start with step 1.</li>}
+              </ol>
+            </div>
+          </>
+        }
+      />
     </div>
   );
 }
@@ -353,7 +398,7 @@ function bindingOf(id: string, ins: Inspected): string {
   return `${sd}; header kid ${String(ins.header.kid)}; no cnf`;
 }
 
-function VIPanel({ announce }: { announce: (s: string) => void }) {
+function VIPanel({ announce, active }: { announce: (s: string) => void; active: boolean }) {
   const [keys, setKeys] = useState<VIKeys | null>(null);
   const [cfg, setCfg] = useState<VIConfig>(() => defaultViConfig('autonomous'));
   const [budgetOn, setBudgetOn] = useState(false);
@@ -402,64 +447,120 @@ function VIPanel({ announce }: { announce: (s: string) => void }) {
     if (keys && !view) void run(cfg);
   }, [keys, view, run, cfg]);
 
+  useRunReport(
+    view && {
+      mode: view.cfg.mode,
+      fault: view.cfg.fault,
+      accepted: view.report.ok,
+      checks: view.report.checks.map((c) => ({ layer: c.layer, check: c.label, status: c.status, detail: c.detail, spec: c.spec })),
+    },
+    active,
+  );
+
   if (!keys) return <p className="mcpg__note">Generating ephemeral ES256 keys.</p>;
   const mode = cfg.mode;
   const toggleMerchant = (id: string, on: boolean) => set({ allowedMerchantIds: on ? [...new Set([...cfg.allowedMerchantIds, id])] : cfg.allowedMerchantIds.filter((x) => x !== id) });
+  const report = view?.report;
+
+  const outcome = busy && !view ? (
+    <Outcome tone="busy" headline="Building the chain" />
+  ) : report ? (
+    <Outcome
+      tone={report.ok ? 'ok' : 'fail'}
+      headline={report.ok ? 'Verifier accepts the chain' : 'Verifier rejects the chain'}
+      code={report.ok ? undefined : report.firstFailure?.label}
+      detail={
+        report.ok
+          ? undefined
+          : `First break: ${report.firstFailure?.layer} / ${report.firstFailure?.label}. ${report.failures.length - 1 ? `${report.failures.length - 1} more check(s) break with it.` : 'No other check breaks.'}`
+      }
+    >
+      {stale && <p className="mcpg__note">Inputs changed. Build again to update the layers and the verifier.</p>}
+    </Outcome>
+  ) : (
+    <Outcome tone="idle" headline="No chain built yet" />
+  );
+
 
   return (
     <div className="mcpg__section">
       <Example label={SPEC_LABEL} />
       <p className="mcpg__note">
-        Four ES256 keys (issuer, user, agent, merchant) plus a spare agent key were generated in this browser. Private keys are non-extractable and never stored. Card data is a fixture (<code>Mastercard **** 0000</code>).
+        Four ES256 keys (issuer, user, agent, merchant) plus a spare agent key were generated in this browser. Private keys are non-extractable and never stored. Card data is a fixture (<Code>Mastercard **** 0000</Code>).
       </p>
-      <fieldset>
-        <legend>Build</legend>
-        <div className="mcpg__row">
-          <Select<Mode>
-            label="L2 mode"
-            value={mode}
-            options={[
-              { value: 'autonomous', label: 'Autonomous (L1, L2, L3a, L3b)' },
-              { value: 'immediate', label: 'Immediate (L1, L2)' },
-            ]}
-            onChange={(m) => set({ mode: m, fault: 'none' })}
-          />
-          <Select<string> label="Merchant" value={cfg.merchantId} options={MERCHANTS.map((m) => ({ value: m.id, label: m.name }))} onChange={(v) => set({ merchantId: v })} />
-          <NumberField label="Purchase amount (USD)" value={cfg.amountMinor / 100} min={0} step="any" onChange={(v) => set({ amountMinor: Math.round((v ?? 0) * 100) })} />
-        </div>
-        {mode === 'autonomous' && (
+      <Bench
+        controlsLabel="Build and break the chain"
+        run={{ label: 'Build and verify', onClick: () => void run(cfg), disabled: busy }}
+        status={report ? { tone: report.ok ? 'ok' : 'fail', text: report.ok ? 'Accepted' : 'Rejected' } : null}
+        controls={
           <>
-            <div className="mcpg__row">
-              <NumberField label="mandate.payment.amount_range min (USD)" value={cfg.amountMin / 100} min={0} step="any" onChange={(v) => set({ amountMin: Math.round((v ?? 0) * 100) })} />
-              <NumberField label="max (USD)" value={cfg.amountMax / 100} min={0} step="any" onChange={(v) => set({ amountMax: Math.round((v ?? 0) * 100) })} />
-            </div>
-            <div className="mcpg__row" role="group" aria-label="mandate.checkout.allowed_merchants">
-              <span className="mcpg__grouplabel">mandate.checkout.allowed_merchants</span>
-              {MERCHANTS.map((m) => (
-                <Check key={m.id} label={m.name} checked={cfg.allowedMerchantIds.includes(m.id)} onChange={(on) => toggleMerchant(m.id, on)} />
-              ))}
-            </div>
-            <div className="mcpg__row">
-              <Check label="Add mandate.payment.budget" checked={budgetOn} onChange={(v) => { setBudgetOn(v); setStale(true); }} />
-              <NumberField label="Budget max (USD)" value={budgetUsd} min={0} step="any" disabled={!budgetOn} onChange={(v) => { setBudgetUsd(v ?? undefined); setStale(true); }} />
-              <NumberField label="Already spent under this mandate (USD, network state)" value={cfg.spentSoFar / 100} min={0} step="any" disabled={!budgetOn} onChange={(v) => set({ spentSoFar: Math.round((v ?? 0) * 100) })} />
-            </div>
+            <ControlSet title="Build" summary={mode === 'autonomous' ? 'Autonomous' : 'Immediate'}>
+              <Select<Mode>
+                label="L2 mode"
+                value={mode}
+                options={[
+                  { value: 'autonomous', label: 'Autonomous (L1, L2, L3a, L3b)' },
+                  { value: 'immediate', label: 'Immediate (L1, L2)' },
+                ]}
+                onChange={(m) => set({ mode: m, fault: 'none' })}
+              />
+              <div className="mcpg__row">
+                <Select<string> label="Merchant" value={cfg.merchantId} options={MERCHANTS.map((m) => ({ value: m.id, label: m.name }))} onChange={(v) => set({ merchantId: v })} />
+                <NumberField label="Purchase amount (USD)" value={cfg.amountMinor / 100} min={0} step="any" onChange={(v) => set({ amountMinor: Math.round((v ?? 0) * 100) })} />
+              </div>
+              {mode === 'autonomous' && (
+                <>
+                  <div className="mcpg__row">
+                    <NumberField label={<><Code>mandate.payment.amount_range</Code> min (USD)</>} name="the amount range minimum" value={cfg.amountMin / 100} min={0} step="any" onChange={(v) => set({ amountMin: Math.round((v ?? 0) * 100) })} />
+                    <NumberField label="max (USD)" value={cfg.amountMax / 100} min={0} step="any" onChange={(v) => set({ amountMax: Math.round((v ?? 0) * 100) })} />
+                  </div>
+                  <div className="mcpg__checks" role="group" aria-label="mandate.checkout.allowed_merchants">
+                    <Code className="mcpg__grouplabel">mandate.checkout.allowed_merchants</Code>
+                    {MERCHANTS.map((m) => (
+                      <Check key={m.id} label={m.name} checked={cfg.allowedMerchantIds.includes(m.id)} onChange={(on) => toggleMerchant(m.id, on)} />
+                    ))}
+                  </div>
+                  <Check
+                    label="Add"
+                    code="mandate.payment.budget"
+                    checked={budgetOn}
+                    onChange={(v) => {
+                      setBudgetOn(v);
+                      setStale(true);
+                    }}
+                  />
+                  <div className="mcpg__row">
+                    <NumberField
+                      label="Budget max (USD)"
+                      value={budgetUsd}
+                      min={0}
+                      step="any"
+                      disabled={!budgetOn}
+                      onChange={(v) => {
+                        setBudgetUsd(v ?? undefined);
+                        setStale(true);
+                      }}
+                    />
+                    <NumberField label="Already spent under this mandate (USD, network state)" value={cfg.spentSoFar / 100} min={0} step="any" disabled={!budgetOn} onChange={(v) => set({ spentSoFar: Math.round((v ?? 0) * 100) })} />
+                  </div>
+                </>
+              )}
+            </ControlSet>
+            <ControlSet title="Break something" summary={fault.label}>
+              <ChoiceCards<FaultId> label="Break something" value={fault.id} options={faults.map((f) => ({ value: f.id, title: f.label, icon: faultIcon(f.id) }))} onChange={(v) => set({ fault: v })} />
+              <p className="mcpg__note">Expected: {fault.expect}.</p>
+            </ControlSet>
+            <button type="button" className="btn btn--primary mcpg__go" disabled={busy} onClick={() => void run(cfg)}>
+              Build and verify
+            </button>
+            <Note kind="simplification">
+              The <Code>line_items</Code> constraint and item disclosures are not modeled, so L3b <Code>sd_hash</Code> covers the L2 base JWT plus the checkout disclosure only. <Code>checkout_jwt</Code> is an ES256 JWS from a fixture merchant key; v0.1 leaves its format implementation-defined. One verifier sees the full L2 and both L3 credentials. Network state (budget spend) is typed in; the spec defines no API for it.
+            </Note>
           </>
-        )}
-        <div className="mcpg__row">
-          <Select<FaultId> label="Break something" value={fault.id} options={faults.map((f) => ({ value: f.id, label: f.label }))} onChange={(v) => set({ fault: v })} />
-          <button type="button" className="btn" disabled={busy} onClick={() => void run(cfg)}>
-            Build and verify
-          </button>
-        </div>
-        <p className="mcpg__note">Expected: {fault.expect}.</p>
-        {stale && <p className="mcpg__note">Inputs changed. Build again to update the layers and the verifier.</p>}
-        <Note kind="simplification">
-          The <code>line_items</code> constraint and item disclosures are not modeled, so L3b <code>sd_hash</code> covers the L2 base JWT plus the checkout disclosure only. <code>checkout_jwt</code> is an ES256 JWS from a fixture merchant key; v0.1 leaves its format implementation-defined. One verifier sees the full L2 and both L3 credentials. Network state (budget spend) is typed in; the spec defines no API for it.
-        </Note>
-      </fieldset>
-
-      {view && <ViResult view={view} />}
+        }
+        outcome={outcome}
+        result={view ? <ViResult view={view} /> : null}
+      />
     </div>
   );
 }
@@ -478,13 +579,9 @@ function ViResult({ view }: { view: ViView }) {
   });
   return (
     <div className="mcpg__section">
-      <div className="mcpg__outcome" data-ok={String(report.ok)}>
-        {report.ok ? 'Verifier accepts the chain.' : `Verifier rejects the chain. First break: ${report.firstFailure?.layer} / ${report.firstFailure?.label}. ${report.failures.length - 1 ? `${report.failures.length - 1} more check(s) break with it.` : 'No other check breaks.'}`}
-      </div>
-
       <ScrollRegion label="Layers, signers, lifetimes and bindings table">
         <table>
-          <caption className="mcpg__note" style={{ textAlign: 'left' }}>
+          <caption className="mcpg__note">
             Layers, signers, lifetimes and bindings (lifetimes are recommendations unless noted)
           </caption>
           <thead>
@@ -544,7 +641,7 @@ function ViResult({ view }: { view: ViView }) {
 
       <ScrollRegion label="Verifier checks table">
         <table>
-          <caption className="mcpg__note" style={{ textAlign: 'left' }}>
+          <caption className="mcpg__note">
             Verifier checks, recomputed from the serialized strings
           </caption>
           <thead>
@@ -564,7 +661,9 @@ function ViResult({ view }: { view: ViView }) {
                 <td>
                   <Status status={c.status} />
                 </td>
-                <td style={{ wordBreak: 'break-word' }}>{c.detail}</td>
+                <td className="mcpg__detail">
+                  <Prose>{c.detail}</Prose>
+                </td>
                 <td>
                   <code>{c.spec}</code>
                 </td>
@@ -608,7 +707,7 @@ export default function Playground() {
   if (!cryptoOk) return <p role="alert">This browser does not offer WebCrypto here, so the simulation cannot run.</p>;
   return (
     <div className="mcpg">
-      <p aria-live="polite" role="status" className="mcpg__note">
+      <p aria-live="polite" role="status" className="sr-only">
         {message}
       </p>
       <Tabs<Tab>
@@ -617,8 +716,8 @@ export default function Playground() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: 'lifecycle', label: 'Agentic token lifecycle', content: <LifecyclePanel announce={announceLifecycle} /> },
-          { id: 'vi', label: 'Verifiable Intent layers', content: <VIPanel announce={announceVi} /> },
+          { id: 'lifecycle', label: 'Agentic token lifecycle', content: <LifecyclePanel announce={announceLifecycle} active={tab === 'lifecycle'} /> },
+          { id: 'vi', label: 'Verifiable Intent layers', content: <VIPanel announce={announceVi} active={tab === 'vi'} /> },
         ]}
       />
     </div>

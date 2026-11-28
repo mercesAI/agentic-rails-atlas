@@ -1,44 +1,30 @@
-/* Mastercard Agent Pay playground. Colors come from tokens only; pass and fail also carry text. */
-.mcpg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; font-size: 0.9375rem; }
-.mcpg__row { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; }
-.mcpg__grouplabel { font-size: 0.875rem; font-weight: 600; color: var(--fg-muted); }
-.mcpg fieldset { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.7rem 0.9rem; margin: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; background: var(--surface); }
-.mcpg legend { font-weight: 600; padding: 0 0.3rem; }
-.mcpg label { display: inline-flex; gap: 0.35rem; align-items: center; }
-.mcpg input[type='number'], .mcpg input[type='text'], .mcpg select {
-  font: inherit; font-size: 0.875rem; color: var(--fg); background: var(--bg-elevated);
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0.15rem 0.35rem; max-width: 14rem;
-}
+/* Mastercard Agent Pay playground. Colors come from tokens only; pass and fail also carry an icon and a word. Layout is
+   the kit's bench (kit.css): controls and lifecycle steps on the left, the outcome and every check on the right. */
+.mcpg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); font-size: 0.9375rem; min-width: 0; }
+.mcpg p { margin: 0; }
+.mcpg__section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
+.mcpg__row { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: end; }
+.mcpg__checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.mcpg__grouplabel { font-size: var(--text-sm); font-weight: 600; }
+.mcpg label:not(.pg-check, .pg-card) { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
 .mcpg input[type='number'] { width: 7rem; }
-.mcpg :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.mcpg__grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
-.mcpg__note { font-size: 0.875rem; color: var(--fg-muted); margin: 0; }
-.mcpg__outcome { padding: 0.6rem 0.8rem; border-radius: var(--radius-md); border: 2px solid var(--confidence-verified); background: var(--bg-elevated); font-weight: 600; }
-.mcpg__outcome[data-ok='false'] { border-style: dashed; border-color: var(--confidence-unverified); }
-.mcpg__steps { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.mcpg__steps li[data-status='failed'] { color: var(--fg); font-weight: 600; }
-.mcpg__steps li[data-status='skipped'] { color: var(--fg-subtle); }
-.mcpg__stepid { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg-subtle); margin-right: 0.35rem; }
-.mcpg table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
-.mcpg th, .mcpg td { text-align: left; vertical-align: top; padding: 0.3rem 0.45rem; border-bottom: 1px solid var(--border); }
-.mcpg th { color: var(--fg-muted); font-weight: 600; }
-.mcpg code { font-family: var(--font-mono); font-size: max(0.8125rem, 0.85em); }
-.mcpg__res { font-weight: 700; white-space: nowrap; padding-left: 0.4rem; border-left: 3px solid var(--confidence-verified); }
-.mcpg__res[data-ok='false'] { border-left-style: dashed; border-left-color: var(--confidence-unverified); }
-.mcpg pre {
-  margin: 0; max-height: 20rem; overflow: auto; padding: 0.6rem; border-radius: var(--radius-sm);
-  background: var(--bg-sunken); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.8125rem;
-  white-space: pre-wrap; word-break: break-all;
+.mcpg select { max-width: 100%; }
+.mcpg__note { font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--fg-muted); }
+.mcpg__steps-btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-2); }
+.mcpg__steps-btns .btn { white-space: normal; text-align: center; min-height: 2.75rem; }
+.mcpg__purchase { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.mcpg__purchase:disabled { opacity: 0.6; }
+.mcpg__go { width: 100%; min-height: 2.75rem; }
+@container pg (max-width: 44.99rem) {
+  .mcpg__go { display: none; }
 }
-.mcpg details { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.5rem 0.75rem; background: var(--surface); }
-.mcpg summary { cursor: pointer; font-weight: 600; }
-.mcpg h3, .mcpg h4 { margin: 0; font-family: var(--font-heading); }
-.mcpg h3 { font-size: 1.05rem; }
-.mcpg h4 { font-size: 0.95rem; }
-.mcpg__section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
-.mcpg__states { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.mcpg__state { padding: 0.15rem 0.55rem; border-radius: 999px; border: 1px solid var(--border-strong); font-size: 0.8125rem; color: var(--fg-muted); }
-.mcpg__state[aria-current='step'] { border: 2px solid var(--confidence-verified); color: var(--fg); font-weight: 700; }
-.mcpg__res[data-status='warn'] { border-left-style: dotted; border-left-color: var(--fresh-amber); }
-.mcpg__res[data-status='skipped'] { border-left-style: solid; border-left-color: var(--border-strong); color: var(--fg-subtle); }
-.mcpg__log { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; max-height: 16rem; overflow: auto; }
+.mcpg__steps { margin: 0; padding-left: 1.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); line-height: var(--leading-normal); }
+.mcpg__steps li[data-status='failed'] { font-weight: 600; }
+.mcpg__steps li[data-status='skipped'] { color: var(--fg-subtle); }
+.mcpg table { min-width: 30rem; }
+.mcpg__detail { min-width: 12rem; }
+.mcpg h3, .mcpg h4 { margin: 0; }
+.mcpg details:not(.pg-set) { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--pg-tint); }
+.mcpg details:not(.pg-set) > summary { font-weight: 600; }
+.mcpg__log { margin: 0; padding: var(--space-3) var(--space-3) var(--space-3) 2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); max-height: 16rem; overflow: auto; border-radius: var(--radius-md); background: var(--pg-tint); font-size: var(--text-sm); line-height: var(--leading-normal); }
+.mcpg__log:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

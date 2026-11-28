@@ -1,27 +1,36 @@
-/* Visa TAP playground. Colors come from tokens.css only. */
-.vt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; font-size: 0.9375rem; }
-.vt h3 { font-family: var(--font-heading); font-size: 1rem; margin: 0 0 0.4rem; }
-.vt h4 { font-size: 0.9rem; margin: 0.6rem 0 0.3rem; }
-.vt p { margin: 0.3rem 0; }
-.vt :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.vt-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
-.vt-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: 0.75rem; min-width: 0; }
-.vt-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.vt label { display: inline-flex; gap: 0.35rem; align-items: center; }
-.vt select { font: inherit; color: var(--fg); background: var(--bg-sunken); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0.3rem 0.45rem; }
-.vt fieldset { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem; margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; }
-.vt legend { font-weight: 600; font-size: 0.875rem; padding: 0 0.25rem; }
-.vt-pre { margin: 0; max-height: 22rem; overflow: auto; padding: 0.6rem; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
-.vt code { font-family: var(--font-mono); font-size: max(0.8125rem, 0.85em); overflow-wrap: anywhere; }
-.vt-table { width: 100%; min-width: 30rem; border-collapse: collapse; font-size: 0.875rem; }
-.vt-table th, .vt-table td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: break-word; }
-.vt-table th { color: var(--fg-muted); font-weight: 600; }
-.vt .vt-table code { overflow-wrap: break-word; }
-.vt-steps { margin: 0; padding-left: 1.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
-.vt-s { font-weight: 600; }
-.vt-s--pass::before { content: '\2713\00a0'; color: var(--support-native); }
-.vt-s--fail::before { content: '\2717\00a0'; color: var(--confidence-unverified); }
-.vt-s--note::before { content: '!\00a0'; color: var(--fresh-amber); }
+/* Visa TAP playground. Colors come from tokens.css only; every status carries an icon and a word. The sign tab is the kit's
+   bench (kit.css); the object and comparison tabs are flat cards. */
+.vt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); font-size: 0.9375rem; min-width: 0; }
+.vt h3 { margin: 0; }
+.vt h4 { margin: var(--space-2) 0 0; }
+.vt p { margin: 0; }
+.vt-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin: 0; }
+.vt-seg .segmented__btn { font-family: var(--font-mono); font-size: var(--text-sm); padding-inline: 0.4rem; }
+.vt-checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.vt-group { font-size: var(--text-sm); font-weight: 600; }
+.vt-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; font-size: var(--text-sm); font-weight: 600; }
+.vt-field select { width: 100%; font-weight: 400; }
+.vt-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.vt-row--fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-3); align-items: end; }
+.vt-go { min-height: 2.75rem; }
+@container pg (max-width: 44.99rem) {
+  .vt-go { display: none; }
+}
+.vt-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container pg (min-width: 52rem) {
+  .vt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.vt-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--pg-tint); border-radius: var(--radius-md); min-width: 0; }
+.vt-pre {
+  margin: 0; max-height: 22rem; overflow: auto; padding: var(--space-3) var(--space-4); background: var(--bg-sunken); border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--border);
+  font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: break-word; color: var(--fg);
+}
+.vt-pre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vt-table { width: 100%; min-width: 30rem; }
+.vt-table td, .vt-table th { overflow-wrap: normal; }
+.vt-steps { margin: 0; padding-left: 1.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); line-height: var(--leading-normal); }
+.vt-steps li[data-status='fail'] { padding: var(--space-1) var(--space-2); margin-left: calc(-1 * var(--space-2)); border-radius: var(--radius-sm); background: color-mix(in oklab, var(--confidence-unverified) 10%, transparent); }
+.vt-step__head { display: inline; }
+.vt-step__detail { color: var(--fg-muted); font-size: var(--text-sm); }
 .vt-s--skip { color: var(--fg-muted); font-weight: 400; }
-.vt-src { font-size: 0.8125rem; color: var(--fg-muted); }
-.vt-live { font-weight: 600; padding: 0.4rem 0.6rem; border-left: 3px solid var(--accent); background: var(--bg-sunken); border-radius: var(--radius-sm); }
+.vt-src { font-size: var(--text-sm); color: var(--fg-muted); }

@@ -1,39 +1,42 @@
-/* OpenAI ACP playground. Colors come from tokens.css only. */
-.acp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; font-size: 0.9375rem; }
-.acp h3 { font-family: var(--font-heading); font-size: 1rem; margin: 0 0 0.4rem; }
-.acp h4 { font-size: 0.9rem; margin: 0.6rem 0 0.3rem; }
-.acp p { margin: 0.3rem 0; }
-.acp :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.acp-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
-.acp-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: 0.75rem; min-width: 0; }
-.acp-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.acp label { display: inline-flex; gap: 0.35rem; align-items: center; }
-.acp-field { display: grid !important; gap: 0.25rem; }
-.acp input[type='text'], .acp input[type='email'], .acp input[type='number'], .acp select, .acp textarea {
-  font: inherit; color: var(--fg); background: var(--bg-sunken); border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm); padding: 0.3rem 0.45rem;
+/* OpenAI ACP playground. Colors come from tokens.css only; every status carries an icon or a word as well. Layout is the
+   kit's bench (kit.css): the version, clock and the tab's controls on the left; its result and the shared log on the right. */
+.acp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); font-size: 0.9375rem; min-width: 0; }
+.acp-panel { min-width: 0; }
+.acp p { margin: 0; }
+.acp h3 { margin: var(--space-2) 0 0; }
+.acp h4 { margin: 0; }
+.acp-label { font-size: var(--text-sm); color: var(--fg-muted); }
+.acp-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.acp-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
+.acp-field__label { font-size: var(--text-sm); font-weight: 600; }
+.acp-field select, .acp-field input { width: 100%; }
+.acp-cart, .acp-checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.acp-cart__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.acp-ops { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-2); }
+.acp-ops .btn, .acp-presets .btn { white-space: normal; text-align: center; min-height: 2.75rem; }
+.acp-presets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.acp-go { width: 100%; min-height: 2.75rem; }
+@container pg (max-width: 44.99rem) {
+  .acp-go { display: none; }
 }
-.acp input[type='number'] { width: 4.5rem; }
-.acp textarea { width: 100%; min-height: 16rem; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.4; resize: vertical; }
-.acp-label { font-size: 0.875rem; color: var(--fg-muted); margin: 0.2rem 0; }
-.acp-simpl { font-size: 0.875rem; color: var(--fg-muted); border-left: 3px solid var(--fresh-amber); padding-left: 0.5rem; margin: 0.3rem 0; }
-.acp-list { margin: 0; padding-left: 1.1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.acp-table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 0.875rem; }
-.acp-table th, .acp-table td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: break-word; }
-.acp-table th { color: var(--fg-muted); font-weight: 600; }
-.acp .acp-table code { overflow-wrap: break-word; }
-.acp code { font-family: var(--font-mono); font-size: max(0.8125rem, 0.85em); overflow-wrap: anywhere; }
-.acp-ok, .acp-bad, .acp-warn { font-weight: 600; }
-.acp-ok::before { content: '\2713\00a0'; color: var(--support-native); }
-.acp-bad::before { content: '\2717\00a0'; color: var(--confidence-unverified); }
-.acp-warn::before { content: '!\00a0'; color: var(--fresh-amber); }
-.acp-error { border: 2px solid var(--confidence-unverified); border-radius: var(--radius-sm); padding: 0.5rem; }
-.acp-states { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0; padding: 0; }
-.acp-state { font-family: var(--font-mono); font-size: 0.8125rem; padding: 0.2rem 0.5rem; border: 1px dashed var(--border-strong); border-radius: 999px; color: var(--fg-muted); }
-.acp-state[aria-current='step'] { border: 2px solid var(--accent); color: var(--fg); background: var(--surface-hover); font-weight: 700; }
-.acp-live { font-weight: 600; padding: 0.4rem 0.6rem; border-left: 3px solid var(--accent); background: var(--bg-sunken); border-radius: var(--radius-sm); }
-.acp fieldset { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
-.acp legend { font-weight: 600; font-size: 0.875rem; padding: 0 0.25rem; }
-.acp details { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.3rem 0.5rem; background: var(--surface); }
-.acp summary { cursor: pointer; font-weight: 600; font-size: 0.875rem; }
-.acp-log { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
+.acp-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.acp-editor textarea { width: 100%; min-height: 16rem; resize: vertical; padding: var(--space-3); font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.55; white-space: pre; overflow: auto; background: var(--bg-sunken); }
+.acp-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.acp-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+.acp-item > .pg-icon { margin-top: 0.2rem; }
+.acp-bad-icon { color: var(--confidence-unverified); }
+.acp-alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: color-mix(in oklab, var(--confidence-unverified) 10%, var(--bg-elevated)); box-shadow: inset 4px 0 0 var(--confidence-unverified); }
+.acp-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--pg-tint); }
+.acp-table { min-width: 34rem; }
+.acp-table--narrow { min-width: 24rem; }
+.acp-table td, .acp-table th { overflow-wrap: normal; }
+.acp-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+@container pg (min-width: 70rem) {
+  .acp-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.acp-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; min-width: 0; }
+.acp-logsec { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.acp-log { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.acp-entry { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--pg-tint); }
+.acp-entry > summary { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--fg); }
+.acp-entry__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) 0 var(--space-2); }

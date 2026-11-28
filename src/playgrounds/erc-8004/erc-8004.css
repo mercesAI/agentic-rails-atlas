@@ -1,26 +1,43 @@
-/* ERC-8004 playground. Colors come from src/styles/tokens.css only; every status also carries text. */
-.e8 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; font-size: 0.9375rem; min-width: 0; }
-.e8 h3 { font-family: var(--font-heading); font-size: 1.05rem; margin: 0.4rem 0 0; }
+/* ERC-8004 playground. Colors come from src/styles/tokens.css only; every status also carries a word. Layout is the kit's
+   bench (kit.css) in each tab. */
+.e8 { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); font-size: 0.9375rem; min-width: 0; }
+.e8-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.e8 h3 { margin: var(--space-2) 0 0; }
 .e8 p { margin: 0; }
-.e8 code, .e8 pre { font-family: var(--font-mono); font-size: 0.85rem; overflow-wrap: anywhere; }
-.e8 pre { white-space: pre-wrap; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem 0.6rem; margin: 0; max-height: 22rem; overflow: auto; }
-.e8-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: end; }
-.e8-panel { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.8rem 0.9rem; background: var(--surface); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
-.e8 fieldset { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.4rem 0.7rem 0.5rem; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
-.e8 legend { font-weight: 600; padding: 0 0.25rem; }
-.e8-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-weight: 600; font-size: 0.875rem; min-width: 0; }
-.e8 input[type='text'], .e8 select, .e8 textarea { font: inherit; font-family: var(--font-mono); font-size: 0.875rem; color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 0.3rem 0.45rem; max-width: 100%; box-sizing: border-box; }
-.e8 textarea { width: 100%; resize: vertical; }
-.e8 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.e8-tag { font-size: 0.8125rem; color: var(--fg-muted); font-style: italic; font-weight: 400; }
-.e8-out { border-left: 5px solid var(--border-strong); padding-left: 0.6rem; }
-.e8-out--ok { border-left-color: var(--confidence-verified); }
-.e8-out--fail { border-left-color: var(--confidence-unverified); }
-.e8-out--warn { border-left-color: var(--fresh-amber); }
-.e8-issues, .e8-log { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.e8-log { font-size: 0.875rem; color: var(--fg-muted); }
-.e8-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
-.e8 table { border-collapse: collapse; font-size: 0.875rem; width: 100%; }
-.e8 th, .e8 td { border: 1px solid var(--border); padding: 0.2rem 0.4rem; text-align: left; }
-.e8 caption { text-align: left; }
+.e8-lead { max-width: 52rem; line-height: var(--leading-normal); color: var(--fg-muted); }
+.e8-note { font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--fg-muted); }
+.e8-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-3); }
+.e8-field { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); min-width: 0; }
+.e8-field input:not([type='range']), .e8-field select, .e8-field textarea { width: 100%; font-weight: 400; }
+.e8 input[type='text'], .e8 textarea { font-family: var(--font-mono); }
+.e8 input[type='range'] { width: 100%; accent-color: var(--accent); }
+.e8 textarea { resize: vertical; }
+.e8-json { min-height: 18rem; white-space: pre; overflow: auto; background: var(--bg-sunken); line-height: 1.55; }
+.e8-checks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.e8-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.e8-group > legend { padding: 0; margin-bottom: var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+.e8-service { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.e8-service > .btn { justify-self: start; }
+.e8-ops { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.e8-ops .btn { white-space: normal; text-align: center; }
+.e8-tag { font-size: var(--text-sm); color: var(--fg-muted); }
+.e8 pre {
+  margin: 0; max-height: 22rem; overflow: auto; padding: var(--space-3) var(--space-4); background: var(--bg-sunken); border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--border);
+  font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: break-word;
+}
+/* A data URI or a signature is one long token: it may wrap anywhere. */
+.e8 pre.e8-blob { word-break: break-all; }
+.e8 pre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* A result line: a tinted plate with an edge in its tone; the words say the status. */
+.e8-out { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--pg-tint); box-shadow: inset 4px 0 0 var(--border-strong); line-height: var(--leading-normal); }
+.e8-out--ok { box-shadow: inset 4px 0 0 var(--confidence-verified); }
+.e8-out--fail { box-shadow: inset 4px 0 0 var(--confidence-unverified); }
+.e8-out--warn { box-shadow: inset 4px 0 0 var(--fresh-amber); }
+.e8-issues, .e8-log { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.e8-log { font-size: var(--text-sm); color: var(--fg-muted); }
+.e8-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.e8 table { min-width: 44rem; }
+.e8-nowrap { white-space: nowrap; }
+.e8-more { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--pg-tint); }
+.e8-more > p, .e8-more > pre { margin-top: var(--space-2); }
 .e8-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
