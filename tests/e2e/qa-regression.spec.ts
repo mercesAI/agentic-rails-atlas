@@ -137,6 +137,18 @@ test.describe('header menus', () => {
     await expect(page.locator('[data-menu-toggle]')).toBeFocused();
     await expect(page.locator('#site-nav-panel')).toBeHidden();
   });
+
+  test('Tab from the Close button of the open sheet moves into the sheet, which stays open', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= 1100, 'menu sheet only');
+    await page.goto('/compare/');
+    const menu = page.locator('[data-menu-toggle]');
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#site-nav-panel .site-nav__home a')).toBeFocused();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  });
 });
 
 test.describe('header without JavaScript', () => {
