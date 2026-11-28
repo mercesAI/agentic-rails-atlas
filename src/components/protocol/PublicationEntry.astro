@@ -1,0 +1,38 @@
+---
+/**
+ * One paper of section G (PublicationList): the title, one meta line (authors, year, venue, peer review as a ring
+ * glyph and word, arXiv and DOI links) and why it matters here. The summary, the metadata note and the BibTeX with
+ * its copy button wait in a disclosure that a deep link to the paper opens (data-open-on-target, lib/folds.ts).
+ * The BibTeX wraps at spaces; a token longer than the column (a long URL) scrolls inside its own focusable box.
+ */
+import ExternalLink from '../ui/ExternalLink.astro';
+import RichText from './RichText.astro';
+import type { Publication } from '../../lib/schemas';
+
+export interface Props {
+  p: Publication;
+}
+const { p } = Astro.props;
+const authors = p.authors.length > 3 ? `${p.authors.slice(0, 3).join(', ')} and others` : p.authors.join(', ');
+---
+<li class="pub" id={p.id}>
+  <p class="pub__title"><ExternalLink href={p.url}>{p.title}</ExternalLink></p>
+  <p class="pub__meta">
+    <span class="pub__cite">{authors}, {p.year}{p.venue && <>. <em>{p.venue}</em></>}.</span>
+    <span class="pub__flag" data-reviewed={p.peerReviewed ? 'yes' : 'no'}>{p.peerReviewed ? 'Peer reviewed' : 'Not peer reviewed'}</span>
+    {p.arxiv && <a class="pub__id" href={`https://arxiv.org/abs/${p.arxiv}`} rel="noopener noreferrer external">arXiv {p.arxiv}<span class="sr-only"> (open access, external link)</span></a>}
+    {p.doi && <a class="pub__id" href={`https://doi.org/${p.doi}`} rel="noopener noreferrer external">DOI {p.doi}<span class="sr-only"> (external link)</span></a>}
+  </p>
+  <p class="pub__why"><strong>Why it matters here:</strong> <RichText text={p.whyItMatters} /></p>
+  <details class="disclosure pub__more" data-print-open data-open-on-target>
+    <summary>Summary, metadata and BibTeX</summary>
+    <div class="pub__more-body">
+      <p class="pub__summary"><RichText text={p.summary} /></p>
+      <p class="pub__verified">Metadata verified <time datetime={p.verifiedAt}>{p.verifiedAt}</time> through {p.verifiedVia}.</p>
+      <div class="pub__bib">
+        <div class="pub__bib-code" role="group" aria-label={`BibTeX for ${p.title}`} tabindex="0"><pre id={`bib-${p.id}`}><code>{p.bibtex}</code></pre></div>
+        <button type="button" class="btn btn--sm no-print" data-copy-target={`bib-${p.id}`} data-copy-what="BibTeX">Copy BibTeX<span class="sr-only"> for {p.title}</span></button>
+      </div>
+    </div>
+  </details>
+</li>

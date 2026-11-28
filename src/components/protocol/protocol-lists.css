@@ -155,20 +155,57 @@
 }
 
 /* ---------------------------------------------------------------- publications (section G) */
-.pub-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.pub { padding: 0.75rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.pub__title { font-weight: 500; }
-.pub__meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.875rem; color: var(--fg-muted); }
-.pub__summary { font-size: 0.9375rem; }
-.pub__verified { font-size: 0.875rem; color: var(--fg-muted); }
-.pub-none { padding: 0.75rem 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.pub__flag { font-size: 0.8125rem; }
-.pub__why { font-size: 0.9375rem; color: var(--fg-muted); }
-.pub__bib { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
-.pub__bib details { flex: 1 1 100%; }
-.pub__bib summary { cursor: pointer; font-size: 0.875rem; color: var(--link); }
-.pub__bib pre { margin-top: 0.4rem; font-size: 0.8125rem; white-space: pre-wrap; }
-.pub__bib pre code { font-size: 1em; }
+/* Each group shows its first papers on hairlines and keeps the rest in one disclosure; a paper's summary, metadata
+   note and BibTeX wait in its own. A deep link (#pub-...) opens both and marks the paper. */
+.pub-none {
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  background: var(--bg-elevated); box-shadow: var(--elev-1), inset 3px 0 0 var(--status-mixed);
+}
+.pub-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--border); }
+.pub {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2);
+  padding: var(--space-4) 0 var(--space-2); border-bottom: 1px solid var(--border);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.psec .pub + .pub { margin-top: 0; }
+.pub:target {
+  margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-3);
+  background: color-mix(in srgb, var(--family-fill, var(--link)) 7%, transparent); box-shadow: inset 3px 0 0 var(--family-fill, var(--link));
+}
+.pub__title { font-size: 1.0625rem; font-weight: 560; line-height: 1.4; }
+.pub__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.85rem; font-size: var(--text-sm); line-height: 1.45; color: var(--fg-muted); }
+.pub__cite { min-width: 0; }
+/* Peer review in the ring language: a filled dot for reviewed, a dashed ring for not reviewed; the words stay. */
+.pub__flag { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--fg); }
+.pub__flag::before { content: ''; flex: none; width: 0.75rem; height: 0.75rem; box-sizing: border-box; border-radius: 50%; }
+.pub__flag[data-reviewed='yes']::before { background: var(--fg-muted); }
+.pub__flag[data-reviewed='no']::before { border: 1.5px dashed var(--fg-subtle); }
+/* arXiv and DOI links: 24 px tall targets that take no extra line height. */
+.pub__id { display: inline-flex; align-items: center; min-height: 24px; }
+.pub__why { font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); }
+.pub__why strong { font-weight: 600; color: var(--fg); }
+.pub__more > summary { min-height: 2.25rem; font-size: var(--text-sm); }
+.pub__more-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-1) 0 var(--space-3); }
+.pub__summary { font-size: 0.9375rem; line-height: 1.6; }
+.pub__verified { font-size: var(--text-sm); color: var(--fg-muted); }
+.pub__bib { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-2); margin-top: var(--space-1); }
+/* The BibTeX wraps at spaces; a token longer than the column (a long URL) scrolls inside this box, never mid-word. */
+.pub__bib-code { max-width: 100%; overflow-x: auto; border-radius: var(--radius-md); background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--border); }
+.pub__bib-code:focus-visible { outline-offset: 1px; }
+.psec .pub__bib-code pre {
+  margin: 0; padding: var(--space-3) var(--space-4); max-width: none;
+  font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: normal; word-break: normal;
+  background: none; box-shadow: none; border-radius: 0;
+}
+.pub__bib-code pre code { font-size: 1em; }
+.pub-group__more > summary { min-height: 3rem; padding-inline: var(--space-1); font-size: 0.9375rem; border-bottom: 1px solid var(--border); }
+.pub-group__more:not([open]) .pub-group__when-open,
+.pub-group__more[open] .pub-group__when-closed { display: none; }
+.pub-group__more .pub-list { margin-top: 0; border-top: 0; }
+@media print {
+  .pub__bib { display: none; }
+  .pub:target { background: none; box-shadow: none; }
+}
 
 .timeline { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .timeline__item { position: relative; }
