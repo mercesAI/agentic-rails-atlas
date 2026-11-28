@@ -31,6 +31,12 @@ interface Props {
   idPrefix?: string;
   /** Heading level of the step title. Use 3 when the player sits directly under an h2. Default 4. */
   headingLevel?: 3 | 4;
+  /**
+   * Where the hidden copies that hold the player at its tallest step are rendered: 'server' (default) for a player
+   * shown when the page loads, so it never changes height; 'client' for one in a closed disclosure, which hydrates
+   * when the reader opens it, so the page does not carry its copies.
+   */
+  reserve?: 'server' | 'client';
 }
 
 const PAYLOAD_LABELS: Record<string, string> = {
@@ -105,7 +111,7 @@ const GLYPH = {
  */
 type Payload = NonNullable<Flow['steps'][number]['payload']>;
 
-export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payloadsUrl = null, idPrefix, headingLevel = 4 }: Props) {
+export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payloadsUrl = null, idPrefix, headingLevel = 4, reserve = 'server' }: Props) {
   const StepHeading = `h${headingLevel}` as 'h3' | 'h4';
   const steps = useMemo(() => orderSteps(flow.steps), [flow.steps]);
   const actorIds = useMemo(() => flow.actors.map((a) => a.id), [flow.actors]);
@@ -154,6 +160,11 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
     return () => window.removeEventListener('online', retry);
   }, [payloadsFailed]);
   const reduced = usePrefersReducedMotion();
+  // A client reserve renders its copies right after hydration (the first client render matches the server's).
+  const [ghosts, setGhosts] = useState(reserve === 'server');
+  useEffect(() => {
+    if (!ghosts) setGhosts(true);
+  }, []);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -418,7 +429,7 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
       <div className="fp__detail">
         <div className="fp__copy" ref={copyRef}>
           <div className="fp__step-copy fp__current">{copy(step, false)}</div>
-          {steps.map((s) => (
+          {ghosts && steps.map((s) => (
             // Hidden copies of every step in the same cell: the cell takes the height of the tallest step.
             <div key={s.n} className="fp__step-copy fp__ghost" aria-hidden="true" inert>
               {copy(s, true)}

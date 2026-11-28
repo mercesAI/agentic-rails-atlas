@@ -53,6 +53,14 @@ const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
         <span class="diagram-index__title">Diagrams in this section</span>
         <span class="diagram-index__count">{plural(total, 'figure')}</span>
       </p>
+      {/* Phones: one row of links to the groups (the figure lists below take a screen there). */}
+      <ul class="diagram-index__jump">
+        {flow && <li><a class="diagram-index__chip" href="#c-diagrams-flow">Main flow</a></li>}
+        {machine && <li><a class="diagram-index__chip" href="#c-diagrams-states">Lifecycle</a></li>}
+        {indexGroups.map((g) => (
+          <li><a class="diagram-index__chip" href={`#c-diagrams-${g.id}`}>{g.title} <span class="diagram-index__n">{g.entries.length}</span></a></li>
+        ))}
+      </ul>
       <div class="diagram-index__groups">
         {lead.length > 0 && (
           <div class="diagram-index__group">

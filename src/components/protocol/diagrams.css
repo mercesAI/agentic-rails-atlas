@@ -37,6 +37,14 @@
 .diagram-index__title { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; letter-spacing: -0.01em; color: var(--fg); }
 .diagram-index__count { font-size: var(--text-sm); color: var(--fg-muted); }
 .diagram-index__groups { columns: 3 17rem; column-gap: var(--space-6); }
+.diagram-index__jump { display: none; }
+.diagram-index__chip {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; padding: 0 0.8rem;
+  font-size: var(--text-sm); font-weight: 500; color: var(--fg); text-decoration: none;
+  background: var(--bg-elevated); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--family-line, var(--border));
+  transition: var(--tr-ui);
+}
+.diagram-index__chip:hover { background: var(--surface-hover); }
 .diagram-index__group { break-inside: avoid; margin: 0 0 var(--space-4); }
 .diagram-index .diagram-index__h {
   display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 var(--space-2); max-width: none;
@@ -156,24 +164,30 @@
   font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--fg-muted);
 }
 .diagram-figure .diagram-figure__caption { margin: 0; max-width: 46rem; font-size: 0.9375rem; line-height: 1.6; color: var(--fg); }
-.diagram-figure__foot { display: grid; gap: var(--space-2); }
-.diagram-figure .diagram-figure__sot { margin: 0; }
+.diagram-figure__foot {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-1) var(--space-5); align-items: start;
+}
+.diagram-figure__foot > .diagram-figure__alt[open] { grid-column: 1 / -1; }
+.diagram-figure__foot > details > summary { min-height: 2rem; font-size: var(--text-sm); }
+.diagram-figure .diagram-figure__sot { margin: 0; padding-block: 0.3rem; }
 .diagram-figure__sot-label { color: var(--fg-muted); }
 .diagram-figure__sot a { overflow-wrap: anywhere; }
-.diagram-figure__folds { display: grid; gap: 0; }
-.diagram-figure__folds > details > summary { min-height: 2rem; font-size: var(--text-sm); }
 .diagram-figure__fold-body { margin: var(--space-1) 0 var(--space-3) 1.3rem; max-width: 46rem; color: var(--fg); }
 .diagram-figure__alt ol { margin: var(--space-2) 0 0; padding-left: 1.3rem; list-style: decimal; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
 .diagram-figure__notes dl.diagram-figure__fold-body { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: 0.35rem 1rem; }
 .diagram-figure__notes dt { font-weight: 600; color: var(--fg); }
 .diagram-figure__notes dd { margin: 0; }
-.diagram-figure__path { font-size: max(0.875rem, 0.92em); overflow-wrap: anywhere; }
+.diagram-figure__file code { font-size: max(0.875rem, 0.92em); }
 @media (max-width: 640px) {
   .diagram-figure__head { padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4); }
   .diagram-figure figcaption, .diagram-figure__hint, .diagram-figure__missing { padding-inline: var(--space-4); }
   .diagram-figure__notes dl.diagram-figure__fold-body { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
   .diagram-figure__notes dd { margin-bottom: 0.5rem; }
   .diagram-index { padding: var(--space-4); }
+  /* A phone gets the groups as one row of links; the lists of figures stay on wider screens. */
+  .diagram-index__groups { display: none; }
+  .diagram-index__jump { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .diagram-index .diagram-index__lede { margin-bottom: var(--space-3); }
 }
 
 /* A flow or state machine of the "More diagrams" list: its figure and the player (or explorer) under it share one
@@ -502,6 +516,7 @@
   max-height: 24rem; overflow-y: auto; scrollbar-width: thin; border-radius: var(--radius-md); background: var(--bg-sunken);
 }
 .sm .sm__list > li { margin: 0; max-width: none; min-width: 0; }
+@container sm (max-width: 40rem) { .sm__list { max-height: 15rem; } }
 .sm__tbtn {
   width: 100%; min-height: 2.25rem; display: flex; gap: 0.55rem; align-items: baseline; padding: 0.45rem 0.6rem; text-align: left;
   font: inherit; font-size: var(--text-sm); line-height: 1.35; color: var(--fg-muted);

@@ -18,6 +18,7 @@
 import { diagramMetaById } from '../protocol/lib/load';
 import { suffixIds as suffixSvgIds } from '../../lib/diagrams/suffix-ids';
 import { naturalSize, naturalSvg } from '../../lib/diagrams/natural';
+import Breakable from '../ui/Breakable.astro';
 
 export interface Props {
   id: string;
@@ -172,40 +173,40 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
   <p id={`${domId}-how`} class="sr-only">View full screen opens a larger view of this diagram.</p>
   <figcaption>
     {caption && <p id={`${domId}-cap`} class="diagram-figure__caption">{caption}</p>}
+    {/* One row: the disclosures, then the source of truth. The text alternative comes first, so when it opens and
+        takes the whole row its own summary stays where it was. */}
     <div class="diagram-figure__foot">
+      <details class="disclosure diagram-figure__alt">
+        <summary>Text alternative</summary>
+        <div class="diagram-figure__fold-body">
+          {alt && <p>{alt}</p>}
+          {p.altSteps && p.altSteps.length > 0 && <ol>{p.altSteps.map((s) => <li>{s}</li>)}</ol>}
+          {!alt && !(p.altSteps && p.altSteps.length) && <p>Text alternative in progress.</p>}
+        </div>
+      </details>
+      {p.notes && p.notes.length > 0 && (
+        <details class="disclosure diagram-figure__notes">
+          <summary>State notes ({p.notes.length})</summary>
+          <dl class="diagram-figure__fold-body">
+            {p.notes.map((n) => (
+              <>
+                <dt>{n.label}</dt>
+                <dd>{n.note}</dd>
+              </>
+            ))}
+          </dl>
+        </details>
+      )}
+      {p.generatedFrom && (
+        <details class="disclosure diagram-figure__file">
+          <summary>Repository file</summary>
+          <p class="diagram-figure__fold-body">Generated from <Breakable text={p.generatedFrom} code />.</p>
+        </details>
+      )}
       <p class="diagram-figure__sot">
         <span class="diagram-figure__sot-label">Source of truth:</span>{' '}
         {sot ? <a href={sot.url} rel="noopener noreferrer external">{sot.label}<span class="sr-only"> (external link)</span></a> : 'not recorded'}
       </p>
-      <div class="diagram-figure__folds">
-        <details class="disclosure diagram-figure__alt">
-          <summary>Text alternative</summary>
-          <div class="diagram-figure__fold-body">
-            {alt && <p>{alt}</p>}
-            {p.altSteps && p.altSteps.length > 0 && <ol>{p.altSteps.map((s) => <li>{s}</li>)}</ol>}
-            {!alt && !(p.altSteps && p.altSteps.length) && <p>Text alternative in progress.</p>}
-          </div>
-        </details>
-        {p.notes && p.notes.length > 0 && (
-          <details class="disclosure diagram-figure__notes">
-            <summary>State notes ({p.notes.length})</summary>
-            <dl class="diagram-figure__fold-body">
-              {p.notes.map((n) => (
-                <>
-                  <dt>{n.label}</dt>
-                  <dd>{n.note}</dd>
-                </>
-              ))}
-            </dl>
-          </details>
-        )}
-        {p.generatedFrom && (
-          <details class="disclosure diagram-figure__file">
-            <summary>Repository file</summary>
-            <p class="diagram-figure__fold-body">Generated from <code class="diagram-figure__path">{p.generatedFrom}</code>.</p>
-          </details>
-        )}
-      </div>
     </div>
   </figcaption>
 </figure>
