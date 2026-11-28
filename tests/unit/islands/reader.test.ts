@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WIDE_BLOCKS, loadPageSources } from '@/components/protocol/lib/reader';
+import { WIDE_BLOCKS, headingText, loadPageSources } from '@/components/protocol/lib/reader';
 import { WIDE_BLOCKS as SHARED_WIDE_BLOCKS, WIDE_CLASSES } from '@/components/protocol/lib/wide-blocks';
 
 const split = (list: string) =>
@@ -88,5 +88,27 @@ describe('loadPageSources', () => {
     expect((await loadPageSources(doc(null))).size).toBe(0);
     expect((await loadPageSources(doc('{not json'))).size).toBe(0);
     expect((await loadPageSources(doc('{"sources": 3}'))).size).toBe(0);
+  });
+});
+
+describe('headingText', () => {
+  // A minimal stand-in for DOM nodes: text nodes and elements with a class, enough for the walk.
+  type FakeNode = { nodeType: number; textContent?: string; childNodes: FakeNode[]; matches?: (sel: string) => boolean };
+  const t = (text: string): FakeNode => ({ nodeType: 3, textContent: text, childNodes: [] });
+  const el = (cls: string, ...childNodes: FakeNode[]): FakeNode => ({
+    nodeType: 1,
+    childNodes,
+    matches: (sel: string) => sel.split(',').some((s) => s.trim() === `.${cls}`),
+  });
+  const h = (...childNodes: FakeNode[]) => el('heading', ...childNodes) as unknown as Element;
+
+  it('keeps the visible title and drops counts and screen-reader words', () => {
+    const heading = h(t('Directly about this protocol'), el('list-count', el('sr-only', t(', ')), t('25'), el('sr-only', t(' papers'))));
+    expect(headingText(heading)).toBe('Directly about this protocol');
+  });
+
+  it('reads text inside wrappers, such as a heading link or the section coordinate', () => {
+    expect(headingText(h(el('psec__coord', t('A'), el('psec__stop', t('.'))), t(' TL;DR and key facts')))).toBe('A. TL;DR and key facts');
+    expect(headingText(h(el('anchor', t('Payment flow'))))).toBe('Payment flow');
   });
 });

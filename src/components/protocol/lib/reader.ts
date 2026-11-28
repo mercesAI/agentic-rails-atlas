@@ -3,10 +3,11 @@
  * - Section in view: aria-current on the contents links (rail and sheet), the sliding marker, the
  *   section bar under 1024 px, and the right rail (subsections and sources of that section).
  * - Right rail: the source list of the section in view is built here (only that one list is in the
- *   DOM) from the section's source numbers (data-sources on the rail) and the page's citation payload.
- *   From 1280 px wide blocks may span the rail's column; the rail steps aside (data-yield) while one
- *   passes beside it, so it never covers one (it waits while the reader is using it: keyboard focus or
- *   the pointer in it).
+ *   DOM) from the section's source numbers (data-sources on the rail), with the titles from the page's
+ *   numbered source list (the citation payload when the page has none). From 1280 px wide blocks may
+ *   span the rail's column; the rail steps aside (data-yield) while one passes beside it, so it never
+ *   covers one (it waits while the reader is using it: keyboard focus or the pointer in it). A rebuild
+ *   that changes the rail's height checks the space beside it again before the frame is painted.
  * - Reading line: a thin family-colored line under the site header shows how far down the page the
  *   reader is (wide screens; the section bar carries the same line under 1024 px).
  * - Read progress: a section counts as read once its end has stayed on screen for a moment while
@@ -110,12 +111,18 @@ function drawsBox(el: HTMLElement): boolean {
   return fill || border || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none';
 }
 
-function headingText(h: HTMLElement): string {
-  return Array.from(h.childNodes)
-    .filter((n) => !(n instanceof HTMLElement && n.classList.contains('copy-link')))
-    .map((n) => n.textContent ?? '')
-    .join('')
-    .trim();
+/** Parts of a heading that are not its visible title: copy buttons, screen-reader text and counts. */
+const HEADING_EXTRAS = '.copy-link, .sr-only, .list-count';
+
+/** A heading's visible title, as the rail and the section bar repeat it (without its count or hidden words). */
+export function headingText(h: Element): string {
+  let out = '';
+  const walk = (n: Node) => {
+    if (n.nodeType === 3) out += n.textContent ?? '';
+    else if (n.nodeType === 1 && !(n as Element).matches(HEADING_EXTRAS)) n.childNodes.forEach(walk);
+  };
+  h.childNodes.forEach(walk);
+  return out.replace(/\s+/g, ' ').trim();
 }
 
 export function initProtocolReader(): () => void {
@@ -273,6 +280,9 @@ export function initProtocolReader(): () => void {
       }
     }
     railSourcesBody.replaceChildren(...parts);
+    // The rail has a new height now; check the space beside it before this frame is painted, so a rail that grew over
+    // the top of a wide block steps aside at once instead of a frame later (the resize observer's check comes then).
+    checkRail(sectionsNearScreen());
   };
 
   // ---------------------------------------------------------------- the rail steps aside for wide blocks
@@ -330,6 +340,16 @@ export function initProtocolReader(): () => void {
     yieldState = state;
     if (state) rail.aside.dataset.yield = state;
     else delete rail.aside.dataset.yield;
+  };
+  /** The visible sections on screen or within the step-aside distance of it, with their boxes. */
+  const sectionsNearScreen = () => {
+    const vh = window.innerHeight || html.clientHeight;
+    const out: { s: HTMLElement; r: DOMRect }[] = [];
+    for (const s of sections) {
+      const r = s.getBoundingClientRect();
+      if (r.height && r.bottom > -YIELD_AHEAD.above && r.top < vh + YIELD_AHEAD.below) out.push({ s, r });
+    }
+    return out;
   };
   /** Checks the space beside the rail against the wide blocks of the sections on screen. */
   const checkRail = (onScreen: { s: HTMLElement; r: DOMRect }[]) => {
@@ -765,7 +785,10 @@ export function initProtocolReader(): () => void {
     }
     if (current) {
       const section = sections.find((s) => s.id === current);
-      if (section) buildRail(section);
+      if (section) {
+        buildRail(section);
+        checkRail(sectionsNearScreen());
+      }
     }
     schedule();
     window.requestAnimationFrame(() => moveMarker(railLinks.get(current)));
