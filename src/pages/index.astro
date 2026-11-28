@@ -614,13 +614,20 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: end;
     margin-top: auto; padding: var(--space-4) var(--space-5) var(--space-5); border-top: 1px dashed var(--border);
   }
-  .pcard__facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font-size: var(--text-sm); }
-  .pcard__facts div { display: grid; gap: 0.1rem; min-width: 0; }
+  /* Latest and First announced in two fixed columns (a long value wraps in its own cell), so the labels and values of
+     the cards in a lane line up. */
+  .pcard__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-5); font-size: var(--text-sm); }
+  .pcard__facts div { display: grid; align-content: start; gap: 0.1rem; min-width: 0; }
   .pcard__facts dt { font-size: var(--text-xs); color: var(--fg-muted); }
   .pcard__facts dd { font-weight: 560; color: var(--fg); }
   .pcard__facts time { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 500; }
   .pcard .activity { width: 100%; }
   .card.pcard { display: flex; flex-direction: column; }
+  /* In a narrow card a value may take two lines; every value then holds two lines, so the footers of a lane keep one
+     height and their dashed dividers line up (the footer sits at the foot of the card). */
+  @container (max-width: 25rem) {
+    .pcard__facts dd { min-height: calc(2 * 1.6em); min-height: 2lh; }
+  }
   /* Hover and press: the card lifts with a family glow, the plate deepens, the bubble turns and the arrow travels. */
   .pcard:hover .pcard__plate { background: var(--family-block-strong); }
   .pcard:hover .pcard__plate .monogram { rotate: -10deg; scale: 1.06; }
