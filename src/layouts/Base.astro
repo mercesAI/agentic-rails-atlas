@@ -20,7 +20,7 @@ import Footer from '../components/site/Footer.astro';
 import CitationDrawer from '../components/islands/CitationDrawer';
 import CommandPalette from '../components/islands/CommandPalette';
 import { SITE_NAME, SITE_BRAND, SITE_DESCRIPTION, SITE_URL } from '../lib/constants';
-import { THEME_COLOR, trimDescription, type JsonLd } from '../lib/seo';
+import { THEME_COLOR, documentTitle, trimDescription, type JsonLd } from '../lib/seo';
 import { getCitationPayload, serializeForScript } from '../lib/citations';
 import { siteDataFiles } from '../lib/site-data-files';
 
@@ -31,8 +31,10 @@ export interface Props {
   wide?: boolean;
   /** Extra class on <main>. */
   mainClass?: string;
-  /** Full <title> text; when set, replaces the "title | site" pattern. */
+  /** The longer search title for og:title and twitter:title; when set, replaces the "title | site" pattern there. */
   seoTitle?: string;
+  /** A short form of the title from the content, for a <title> that would be over 60 characters (lib/seo.ts). */
+  titleShort?: string;
   /** Social preview image path (1200 by 630). Defaults to the site image. */
   image?: string;
   /** Open Graph type. */
@@ -51,13 +53,17 @@ const {
   wide = false,
   mainClass = '',
   seoTitle,
+  titleShort,
   image = '/og/default.png',
   ogType = 'website',
   noindex = false,
   canonical: withCanonical = true,
   jsonLd = [],
 } = Astro.props;
-const fullTitle = seoTitle ?? (title && title !== SITE_NAME ? `${title} | ${SITE_NAME}` : SITE_BRAND);
+const ownTitle = Boolean(title) && title !== SITE_NAME;
+// The social title (og:title, twitter:title) may be long; the document title stays within 60 characters.
+const fullTitle = seoTitle ?? (ownTitle ? `${title} | ${SITE_NAME}` : SITE_BRAND);
+const docTitle = ownTitle && title ? documentTitle(title, titleShort) : SITE_BRAND;
 const metaDescription = trimDescription(description);
 const site = Astro.site ?? new URL(`${SITE_URL}/`);
 const canonical = new URL(Astro.url.pathname, site).toString();
@@ -102,7 +108,7 @@ const data = await siteDataFiles();
     <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="preload" href={bricolageLatin} as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin="anonymous" />
-    <title>{fullTitle}</title>
+    <title>{docTitle}</title>
     <script is:inline>
       (() => {
         const apply = () => {

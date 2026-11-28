@@ -1,5 +1,5 @@
 /** Regression tests for the 2026-10-14 QA sweep. */
-import { readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -339,5 +339,34 @@ test.describe('QA-017 empty search results', () => {
     await page.goto('/glossary/');
     await page.locator('#gl-q').fill('zzzzqqq');
     await expect(page.locator('#gl-empty')).toBeVisible();
+  });
+});
+
+test.describe('document titles', () => {
+  /** The text of a built page's <title>, with the entities Astro writes decoded, so it is measured as a reader sees it. */
+  const titleOf = (html: string) =>
+    (/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '')
+      .replace(/&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+
+  test('every built page has a <title> of at most 60 characters, and keeps its longer search title for sharing', () => {
+    test.skip(test.info().project.name !== 'desktop', 'reads dist/ once; the viewport does not matter');
+    const pages = [...builtPages().map((url) => join('dist', url, 'index.html')), join('dist', '404.html')];
+    const long: string[] = [];
+    let shared = 0;
+    for (const file of pages) {
+      const html = readFileSync(file, 'utf8');
+      const title = titleOf(html);
+      expect(title, file).not.toBe('');
+      if (title.length > 60) long.push(`${file}: ${title.length} "${title}"`);
+      if (/<meta property="og:title" content="[^"]{61,}"/.test(html)) shared++;
+    }
+    expect(pages.length).toBeGreaterThan(60);
+    expect(long).toEqual([]);
+    // The long titles written for search results stay in og:title and twitter:title.
+    expect(shared).toBeGreaterThan(40);
   });
 });

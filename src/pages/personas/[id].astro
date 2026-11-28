@@ -5,7 +5,7 @@
  * seats where the persona has no role are one line of chips instead of eight empty cards.
  */
 import Page from '../../layouts/Page.astro';
-import { breadcrumbLd } from '../../lib/seo';
+import { MAX_DESCRIPTION, breadcrumbLd, composeDescription } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import Cite from '../../components/ui/Cite.astro';
 import Chip from '../../components/ui/Chip.astro';
@@ -57,12 +57,31 @@ const index = personas.findIndex((p) => p.id === persona.id);
 const prev = personas[index - 1];
 const next = personas[index + 1];
 const short = (p: (typeof protocols)[number]) => ({ label: p.bubbleLabel, suffix: chipSuffix(p.bubbleLabel, p.name) });
+// The meta description: the persona's one line, then what the page holds, in the longest form that fits a snippet
+// (lib/seo.ts composeDescription). A one line too long for a snippet is cut at its last clause break first. Counts come
+// from the data, as the page shows them.
+const lead = (() => {
+  const t = persona.oneLine;
+  if (t.length <= MAX_DESCRIPTION) return t;
+  const cut = Math.max(t.lastIndexOf('; ', MAX_DESCRIPTION), t.lastIndexOf(': ', MAX_DESCRIPTION));
+  return cut > 40 ? t.slice(0, cut) : t;
+})();
+const mainNote = main > 0 ? ` (main persona on ${main})` : '';
+const description = composeDescription(lead, [
+  `Goals, pains, decisions and vocabulary of this persona, and its seat on each of the ${protocols.length} protocols${mainNote}.`,
+  `Goals, pains and decisions of this persona, and its seat on each of the ${protocols.length} protocols${mainNote}.`,
+  `Goals, pains, decisions and the seat on each of the ${protocols.length} protocols${mainNote}.`,
+  `Goals, pains, decisions and the seat on each of the ${protocols.length} protocols.`,
+  ...(main > 0 ? [`Main persona on ${main} of ${protocols.length} protocols.`] : []),
+]);
 ---
 <Page
   title={persona.name}
   header="hub"
   back={{ href: '/personas/', label: 'Personas' }}
   seoTitle={`${persona.name}: agent payment protocols from this seat | ${SITE_NAME}`}
+  titleShort={persona.titleShort}
+  description={description}
   lede={persona.oneLine}
   prose={false}
   jsonLd={[breadcrumbLd([{ name: 'Personas', path: '/personas/' }, { name: persona.name, path: `/personas/${persona.id}/` }])]}

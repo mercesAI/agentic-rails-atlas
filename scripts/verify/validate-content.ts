@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
 import { ClaimsFile, CoverageWaiversFile, ManualMetricsFile, PROTOCOL_SLUGS, Source } from '../../src/lib/schemas.ts';
+import { MAX_TITLE, documentTitle } from '../../src/lib/seo.ts';
 import { ROOT, isMain, listDir, parseArgs, rel } from '../lib/io.ts';
 import { type Loaded, PAGE_SIDECAR_NAMES, MERGE_SIDECARS, loadGlobal, loadJson, loadProtocol } from '../lib/content.ts';
 
@@ -27,6 +28,11 @@ export function validateContent(root: string = ROOT): ValidationResult {
   };
   const err = (path: string, message: string): void => {
     res.errors.push({ file: rel(root, path), message });
+  };
+  // A page's document title (<title>) stays within MAX_TITLE characters: a title too long for it needs a titleShort.
+  const titleFits = (path: string, title: string, short: string | undefined): void => {
+    const doc = documentTitle(title, short);
+    if (doc.length > MAX_TITLE) err(path, `the page title "${doc}" is over ${MAX_TITLE} characters: add a titleShort (a plain shortening of the title)`);
   };
 
   const known = new Set<string>([
@@ -48,6 +54,7 @@ export function validateContent(root: string = ROOT): ValidationResult {
     check(b.index);
     check(b.ste);
     if (b.index.data && b.index.data.slug !== dir) err(b.index.path, `slug "${b.index.data.slug}" does not match folder "${dir}"`);
+    if (b.index.data) titleFits(b.index.path, b.index.data.name, b.index.data.titleShort);
     if (b.ste.data && b.ste.data.protocol !== dir) err(b.ste.path, `protocol "${b.ste.data.protocol}" does not match folder "${dir}"`);
     for (const name of PAGE_SIDECAR_NAMES) {
       const l = b.sidecars[name];
@@ -84,10 +91,12 @@ export function validateContent(root: string = ROOT): ValidationResult {
   for (const l of g.personas) {
     check(l);
     if (l.data && l.data.id !== basename(l.path, '.json')) err(l.path, `persona id "${l.data.id}" does not match the file name`);
+    if (l.data) titleFits(l.path, l.data.name, l.data.titleShort);
   }
   for (const l of g.scenarios) {
     check(l);
     if (l.data && l.data.slug !== basename(l.path, '.mdx')) err(l.path, `slug "${l.data.slug}" does not match the file name`);
+    if (l.data) titleFits(l.path, l.data.title, l.data.titleShort);
   }
   for (const f of listDir(join(content, 'scenarios'))) {
     if (f.endsWith('.claims.json')) {
@@ -100,6 +109,8 @@ export function validateContent(root: string = ROOT): ValidationResult {
   for (const l of g.orbit) {
     check(l);
     if (l.data && l.data.slug !== basename(l.path, '.mdx')) err(l.path, `slug "${l.data.slug}" does not match the file name`);
+    // Only starred items have a page of their own (src/pages/orbit/[slug].astro).
+    if (l.data?.starred) titleFits(l.path, l.data.name, l.data.titleShort);
   }
   for (const l of [g.sources, g.publications, g.glossary, g.relations, g.timelineGlobal, g.compare, g.controlsMap]) check(l);
 

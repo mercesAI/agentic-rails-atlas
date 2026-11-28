@@ -6,6 +6,8 @@
 import { BUILD_DATE, ORG_DESCRIPTION, ORG_NAME, ORG_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './constants';
 
 export const MAX_DESCRIPTION = 160;
+/** The longest document title (<title>) a page gets: search results show about 60 characters. */
+export const MAX_TITLE = 60;
 
 /** The browser bar color per scheme: the page ground (--bg) of each theme in styles/tokens.css (a unit test keeps them equal). */
 export const THEME_COLOR = { light: '#f7f7f5', dark: '#0a0d14' } as const;
@@ -19,6 +21,32 @@ export function trimDescription(text: string, max = MAX_DESCRIPTION): string {
   if (sentence >= max * 0.55) return cut.slice(0, sentence + 1);
   const word = cut.lastIndexOf(' ');
   return `${cut.slice(0, word > 0 ? word : max).replace(/[,;:]$/, '')}.`;
+}
+
+/**
+ * A meta description made of `lead` and the first of `more` that keeps it within `max` characters (a search snippet
+ * shows about 110 to 160). Every part is text the page already shows, or a count computed from its data. When none
+ * fits, the lead alone is trimmed as usual.
+ */
+export function composeDescription(lead: string, more: string[], max = MAX_DESCRIPTION): string {
+  const base = lead.replace(/\s+/g, ' ').trim().replace(/([^.!?])$/, '$1.');
+  for (const m of more) {
+    const text = `${base} ${m.trim()}`;
+    if (text.length <= max) return text;
+  }
+  return trimDescription(base, max);
+}
+
+/**
+ * The document title (<title>) of a page whose title is `title`: "<title> | Agentic Rails Atlas" when that fits in
+ * MAX_TITLE characters, else the title alone, else the page's short title from its content (`titleShort`, with the
+ * site name when that fits). The longer search title stays in og:title and twitter:title. When nothing fits, the
+ * shortest form is returned as it is: pnpm check (validate-content) and the built-page test both report it.
+ */
+export function documentTitle(title: string, short?: string, max = MAX_TITLE): string {
+  const forms = [`${title} | ${SITE_NAME}`, title];
+  if (short) forms.push(`${short} | ${SITE_NAME}`, short);
+  return forms.find((f) => f.length <= max) ?? forms[forms.length - 1]!;
 }
 
 export function absoluteUrl(path: string): string {

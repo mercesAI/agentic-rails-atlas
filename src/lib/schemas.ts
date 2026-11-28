@@ -218,6 +218,8 @@ export const ProtocolMeta = z.object({
   slug: ProtocolSlug,
   order: z.number().int().min(1).max(8),
   name: z.string(),
+  /** Optional short form of the title for the document <title> (at most 60 characters; lib/seo.ts documentTitle). */
+  titleShort: z.string().min(1).max(60).optional(),
   bubbleLabel: z.string(),
   /** Short text for the monogram badge, for example "x402" or "8004". */
   monogram: z.string().max(5),
@@ -401,6 +403,8 @@ export type DiagramMeta = z.infer<typeof DiagramMeta>;
 export const Persona = z.object({
   id: PersonaId,
   name: z.string(),
+  /** Optional short form of the title for the document <title> (at most 60 characters; lib/seo.ts documentTitle). */
+  titleShort: z.string().min(1).max(60).optional(),
   oneLine: z.string(),
   goals: z.array(z.string()).min(1),
   pains: z.array(z.string()).min(1),
@@ -862,6 +866,8 @@ export const ScenarioMeta = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   order: z.number().int(),
   title: z.string(),
+  /** Optional short form of the title for the document <title> (at most 60 characters; lib/seo.ts documentTitle). */
+  titleShort: z.string().min(1).max(60).optional(),
   summary: z.string(),
   protocols: z.array(ProtocolSlug).min(1),
   flow: z.string(),
@@ -882,6 +888,8 @@ export const OrbitCategory = z.enum([
 export const OrbitMeta = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   name: z.string(),
+  /** Optional short form of the title for the document <title> (at most 60 characters; lib/seo.ts documentTitle). */
+  titleShort: z.string().min(1).max(60).optional(),
   category: OrbitCategory,
   starred: z.boolean(),
   oneLiner: z.string(),
