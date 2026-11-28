@@ -9,6 +9,7 @@ import {
   keyToAction,
   orderSteps,
   playerReducer,
+  scrollIntoList,
   stepDelay,
   type PlayerState,
 } from '../../../src/components/protocol/lib/flow-player';
@@ -103,5 +104,26 @@ describe('flow player step logic', () => {
 
   it('handles a one-step flow without playing', () => {
     expect(playerReducer(initialPlayerState, { type: 'play' }, 1).playing).toBe(false);
+  });
+});
+
+
+describe('scrollIntoList', () => {
+  // A list whose box spans 100 to 300 px on screen and scrolls; items are boxes at fixed screen positions.
+  const list = (scrollTop: number) => ({ scrollTop, clientHeight: 200, getBoundingClientRect: () => ({ top: 100, bottom: 300 }) });
+  const item = (top: number, bottom: number) => ({ getBoundingClientRect: () => ({ top, bottom }) });
+
+  it('leaves the list alone when the item is in sight', () => {
+    const l = list(40);
+    expect(scrollIntoList(l, item(150, 186))).toBe(40);
+  });
+
+  it('scrolls down just enough for an item below, and up for an item above', () => {
+    expect(scrollIntoList(list(40), item(290, 326))).toBe(40 + (326 - (100 + 200 - 4)));
+    expect(scrollIntoList(list(40), item(80, 116))).toBe(40 - (100 + 4 - 80));
+  });
+
+  it('never scrolls above the top', () => {
+    expect(scrollIntoList(list(5), item(20, 56))).toBe(0);
   });
 });
