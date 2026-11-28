@@ -147,8 +147,9 @@ const data = await siteDataFiles();
       <slot />
     </main>
     <Footer />
-    <CitationDrawer client:idle />
-    <CommandPalette client:idle indexUrl={data.searchIndex.path} />
+    {/* Both hydrate on first use (client:demand, lib/client/directive-demand.ts): a citation click, the palette's keys or buttons. */}
+    <CitationDrawer client:demand="citations" />
+    <CommandPalette client:demand="palette" indexUrl={data.searchIndex.path} />
     <script type="application/json" id="atlas-citations" set:html={serializeForScript(citations)} />
     <div id="term-tooltip" class="term-tooltip" role="tooltip" data-src={data.glossary.path} hidden></div>
     <div id="copy-link-live" class="sr-only" aria-live="polite"></div>
@@ -160,6 +161,7 @@ const data = await siteDataFiles();
       import { initGlossaryTooltips } from '../lib/client/glossary-tooltip';
       import { initCopyLinks } from '../lib/client/copy-link';
       import { initTableRegions } from '../lib/table-regions';
+      import { initKeys } from '../lib/client/keys';
       import { initBackToTop } from '../lib/client/back-to-top';
       import { initReveal } from '../lib/client/reveal';
       import { focusAfterNavigation } from '../lib/client/route-focus';
@@ -171,6 +173,7 @@ const data = await siteDataFiles();
       });
       document.addEventListener('astro:page-load', () => {
         initGlossaryTooltips();
+        initKeys();
         initCopyLinks();
         initTableRegions();
         initBackToTop();

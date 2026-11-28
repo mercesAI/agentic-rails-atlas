@@ -80,7 +80,9 @@ test.describe('citation payload', () => {
 
   test('a claim marker on a scenario page opens the drawer with the claim text and its sources', async ({ page }) => {
     await page.goto('/scenarios/metered-inference/');
-    await page.locator('astro-island[component-url*="CitationDrawer"]:not([ssr])').waitFor({ state: 'attached' });
+    // The drawer hydrates on first use (client:demand): nothing of it runs before a marker is used, and the first
+    // activation is replayed once it listens, so it is not lost.
+    await expect(page.locator('astro-island[component-url*="CitationDrawer"]')).toHaveAttribute('ssr', '');
     // Markers inside reading-mode blocks the current mode hides are in the DOM but not reachable.
     const marker = page.locator('[data-cite^="clm-"]:visible').first();
     // Keyboard activation: a pointer click from Playwright aims at the first box of the link, which is
@@ -101,7 +103,7 @@ test.describe('citation payload', () => {
     test(`the open drawer passes axe in the ${theme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto('/p/x402/');
-      await page.locator('astro-island[component-url*="CitationDrawer"]:not([ssr])').waitFor({ state: 'attached' });
+      // The first activation of a marker loads the drawer and is replayed once it listens (client:demand).
       const marker = page.locator('[data-cite^="clm-"]:visible').first();
       await marker.focus();
       await page.keyboard.press('Enter');

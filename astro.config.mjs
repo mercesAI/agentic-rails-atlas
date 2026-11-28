@@ -12,6 +12,20 @@ import rehypeTableWrap from './src/lib/rehype-table-wrap.ts';
 import cspHashes from './src/lib/build/csp-hashes.ts';
 import pruneCitations from './src/lib/build/prune-citations.ts';
 import widePaths from './src/lib/build/wide-paths.ts';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * client:demand: islands that hydrate on first use (the command palette, the citation drawer).
+ * @type {import('astro').AstroIntegration}
+ */
+const demandDirective = {
+  name: 'atlas-demand-directive',
+  hooks: {
+    'astro:config:setup': ({ addClientDirective }) => {
+      addClientDirective({ name: 'demand', entrypoint: fileURLToPath(new URL('./src/lib/client/directive-demand.ts', import.meta.url)) });
+    },
+  },
+};
 
 // https://astro.build/config
 const site = (process.env.PUBLIC_SITE_URL && /^https?:\/\//.test(process.env.PUBLIC_SITE_URL) ? process.env.PUBLIC_SITE_URL : 'https://atlas.merces.ai').replace(/\/+$/, '');
@@ -24,6 +38,7 @@ export default defineConfig({
   // The MDX option replaces markdown.rehypePlugins, so it names the heading plugins again: every MDX heading gets an id
   // and its text is wrapped in a link to itself (lib/client/copy-link.ts copies that address on a click).
   integrations: [
+    demandDirective,
     react(),
     mdx({ rehypePlugins: [rehypeGlossary, rehypeTableWrap, rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'wrap' }]] }),
     pagefind(),

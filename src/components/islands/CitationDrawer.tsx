@@ -97,10 +97,15 @@ export default function CitationDrawer() {
     document.addEventListener('click', onClick, true);
     document.addEventListener('pointerover', warm, { passive: true });
     document.addEventListener('focusin', warm);
+    // The island hydrates on the first marker click (client:demand, lib/client/directive-demand.ts), which replays
+    // that click once the dialog says these listeners are attached.
+    const dialog = ref.current;
+    dialog?.setAttribute('data-island-ready', '');
     return () => {
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('pointerover', warm);
       document.removeEventListener('focusin', warm);
+      dialog?.removeAttribute('data-island-ready');
     };
   }, []);
 

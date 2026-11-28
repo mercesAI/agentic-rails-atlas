@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Fuse from 'fuse.js';
 import { navigate } from 'astro:transitions/client';
-import { createShortcutMatcher, jumpSection, SHORTCUTS } from '../../lib/shortcuts';
+import { SHORTCUTS } from '../../lib/shortcuts';
 import { fetchSearchIndex, isInternalUrl, stripTags, type SearchItem } from '../../lib/search-client';
 
 /**
@@ -104,31 +104,17 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
     else inputRef.current?.focus();
   }, [mode]);
 
+  // The shortcuts (lib/client/keys.ts) and the search buttons (lib/client/nav.ts) ask for the palette with an
+  // atlas:open-palette event. The island hydrates on the first one (client:demand, lib/client/directive-demand.ts),
+  // which replays that event once this listener is attached and the dialog says so (data-island-ready).
   useEffect(() => {
-    const match = createShortcutMatcher();
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (dialogRef.current?.open) return;
-      // Another modal (citation drawer, diagram view) owns the keyboard while it is open.
-      if (document.querySelector('dialog[open]')) return;
-      const action = match(e);
-      if (!action) return;
-      e.preventDefault();
-      if (action.type === 'search') open('search');
-      else if (action.type === 'help') open('help');
-      else if (action.type === 'go') void navigate(action.href);
-      else jumpSection(action.dir);
-    };
     const onOpen = (e: Event) => open((e as CustomEvent<Mode | undefined>).detail ?? 'search');
-    document.addEventListener('keydown', onKey);
     document.addEventListener('atlas:open-palette', onOpen);
-    // Marks the dialog once the shortcuts listen. Astro drops the island's ssr attribute before
-    // React runs this effect, so the end-to-end tests wait for this marker before pressing j or k.
     const dialog = dialogRef.current;
-    dialog?.setAttribute('data-shortcuts', 'ready');
+    dialog?.setAttribute('data-island-ready', '');
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.removeEventListener('atlas:open-palette', onOpen);
-      dialog?.removeAttribute('data-shortcuts');
+      dialog?.removeAttribute('data-island-ready');
     };
   }, [open]);
 

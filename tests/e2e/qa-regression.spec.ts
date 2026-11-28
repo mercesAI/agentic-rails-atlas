@@ -12,8 +12,8 @@ async function hydrated(page: Page) {
 }
 
 /**
- * The j, k and g shortcuts are installed in an effect of the command palette island (client:idle);
- * a key pressed before it runs is lost. The palette marks its dialog once the listener is attached.
+ * The j, k and g shortcuts are installed by the page script (lib/client/keys.ts), which marks the command palette's
+ * dialog once its listener is attached; a key pressed before that is lost.
  */
 async function shortcutsReady(page: Page) {
   await page.locator('dialog.command-palette[data-shortcuts="ready"]').waitFor({ state: 'attached' });
