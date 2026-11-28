@@ -16,6 +16,7 @@ export default tseslint.config(
       'node_modules/**',
       'work/**',
       'private/**',
+      '.claude/**',
       'playwright-report/**',
       'test-results/**',
     ],

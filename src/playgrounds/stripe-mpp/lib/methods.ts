@@ -18,11 +18,11 @@ export const METHODS: MethodInfo[] = [
   { id: 'card', rail: 'Encrypted card network tokens', intents: ['charge'], files: ['draft-card-charge-00'] },
   { id: 'lightning', rail: 'Lightning BOLT11 invoices', intents: ['charge', 'session'], files: ['draft-lightning-charge-00', 'draft-lightning-session-00'] },
   { id: 'evm', rail: 'ERC-20 tokens on EVM chains', intents: ['charge', 'session'], files: ['draft-evm-charge-00', 'draft-evm-session-00'] },
-  { id: 'solana', rail: 'SOL and SPL tokens', intents: ['charge', 'session'], files: ['draft-solana-charge-00', 'draft-solana-session-00'] },
+  { id: 'solana', rail: 'SOL and SPL tokens', intents: ['charge', 'session', 'subscription'], files: ['draft-solana-charge-00', 'draft-solana-session-00', 'draft-solana-subscription-00'] },
   { id: 'stellar', rail: 'Stellar SEP-41 tokens', intents: ['charge'], files: ['draft-stellar-charge-00'] },
   { id: 'hedera', rail: 'Hedera Token Service', intents: ['charge', 'session'], files: ['draft-hedera-charge-00', 'draft-hedera-session-00'] },
   { id: 'usdc', rail: 'Circle USDC across networks', intents: ['charge'], files: ['draft-usdc-charge-00'] },
-  { id: 'nearintents', rail: 'NEAR Intents cross-chain swaps', intents: ['charge'], files: ['draft-nearintents-charge-01'] },
+  { id: 'nearintents', rail: 'NEAR Intents cross-chain swaps', intents: ['charge', 'session'], files: ['draft-nearintents-charge-01', 'draft-nearintents-session-00'] },
   { id: 'xrpl', rail: 'XRP Ledger payments and channels', intents: ['charge', 'session'], files: ['draft-xrpl-charge-00', 'draft-xrpl-session-00'] },
 ];
 

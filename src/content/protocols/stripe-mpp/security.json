@@ -1,6 +1,6 @@
 {
   "protocol": "stripe-mpp",
-  "summary": "MPP binds the challenge id to every defined challenge parameter except the human-readable description, makes ids and proofs single use, forbids side effects before payment and requires TLS, so tampering and replay are covered at protocol level. What it leaves to clients is deciding whether a challenge is honest, because a malicious server can bind a bad price as easily as a good one. Credentials are bearer tokens. Loss limits, refunds and disputes come from the rail. As of 2026-10-21 the MPP SDK repositories had published nine security advisories, all for SDK bugs and all fixed: five for mppx, two for the Rust crate mpp and two for pympp. Outside finders reported them, and none reports exploitation. Re-checks on 2026-11-14 and 2026-11-21 found no new advisory, although mppx 0.20.0 (2026-11-16) and 0.21.0 (2026-11-19) fixed further payment-boundary flaws, such as one payment authorizing a second response, without one. A formal analysis posted on 2026-08-30 counts 12 previously undocumented formal-consistency cases for MPP, which its authors say are not demonstrated vulnerabilities in production deployments. Advisory dates below are the dates each repository published the advisory.",
+  "summary": "MPP binds the challenge id to every defined challenge parameter except the human-readable description, makes ids and proofs single use, forbids side effects before payment and requires TLS, so tampering and replay are covered at protocol level. What it leaves to clients is deciding whether a challenge is honest, because a malicious server can bind a bad price as easily as a good one. Credentials are bearer tokens. Loss limits, refunds and disputes come from the rail. As of 2026-10-21 the MPP SDK repositories had published nine security advisories, all for SDK bugs and all fixed: five for mppx, two for the Rust crate mpp and two for pympp. Outside finders reported them, and none reports exploitation. Re-checks on 2026-11-14, 2026-11-21 and 2026-11-28 found no new advisory, although mppx 0.20.0 (2026-11-16), 0.21.0 (2026-11-19) and 0.21.2 to 0.22.1 (2026-11-23 to 2026-11-25) fixed further flaws, such as one payment authorizing a second response and signed identity requests that were not bound to a trusted host, without one. A formal analysis posted on 2026-08-30 counts 12 previously undocumented formal-consistency cases for MPP, which its authors say are not demonstrated vulnerabilities in production deployments. Advisory dates below are the dates each repository published the advisory.",
   "threats": [
     {
       "id": "stripe-mpp-t1",
@@ -48,13 +48,15 @@
       ],
       "impact": "Free service or double charge.",
       "mitigatedBySpec": "yes",
-      "implementerNotes": "Ids are single use and methods must give single-use proofs; concurrent duplicates must settle at most once. mppx and the Rust SDK had replay bugs fixed in 0.4.8, 0.4.11 and 0.8.0, and mppx shipped further replay fixes without an advisory in 0.8.7 and 0.13.2. mppx 0.21.0 (2026-11-19) fixed, without an advisory, a replay-claim bug through which one payment could authorize a second response and a Zone settlement that could pay a challenge twice.",
+      "implementerNotes": "Ids are single use and methods must give single-use proofs; concurrent duplicates must settle at most once. mppx and the Rust SDK had replay bugs fixed in 0.4.8, 0.4.11 and 0.8.0, and mppx shipped further replay fixes without an advisory in 0.8.7 and 0.13.2. mppx 0.21.0 (2026-11-19) fixed, without an advisory, a replay-claim bug through which one payment could authorize a second response and a Zone settlement that could pay a challenge twice. Since 0.22.0 (2026-11-24) a replayed credential gets 402 with a fresh challenge instead of 403, and a pull broadcast that the node already holds settles only a transfer carrying this challenge's attribution memo. For a push (hash) credential, the Tempo charge draft text of 2026-11-24 requires the expected attribution memo on the primary transfer and one accepted-transfer record for push and pull, because without a memo bound to the challenge a transfer hash presented by another client could be counted twice.",
       "sources": [
         "src-stripe-mpp-core-01",
         "src-stripe-mpp-ghsa-other",
         "src-stripe-mpp-ghsa-rs",
         "src-stripe-mpp-mppx-changelog",
-        "src-stripe-mpp-mppx-pr-1325"
+        "src-stripe-mpp-mppx-pr-1325",
+        "src-stripe-mpp-tempo-charge-aeaeb83",
+        "src-stripe-mpp-mppx-pr-1273"
       ]
     },
     {

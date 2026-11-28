@@ -37,12 +37,20 @@ sources:
   - src-orbit-mcp-changelog-2026-07-28
   - src-orbit-mcp-releases
   - src-orbit-mcp-release-cycle
+  - src-orbit-mcp-docs-release-cycle
+  - src-orbit-mcp-release-2027-03-30
+  - src-orbit-mcp-sep-3570
   - src-orbit-mcp-sep-3415
   - src-orbit-mcp-events-overview
   - src-orbit-mcp-error-codes-2026-07-28
   - src-orbit-mcp-schema-2025-11-25
   - src-orbit-mcp-python-sdk-oauth-advisory
   - src-orbit-mcp-ts-sdk-oauth-advisory
+  - src-orbit-mcp-registry-repo
+  - src-orbit-mcp-registry-advisory-pages
+  - src-orbit-mcp-registry-advisory-publisher
+  - src-orbit-mcp-registry-advisory-lockout
+  - src-orbit-mcp-servers-git-advisory
   - src-orbit-agentproto-charter
   - src-orbit-agentproto-usecases-wg-draft
   - src-gloss-mcp-spec
@@ -68,7 +76,7 @@ sources:
   - src-visa-mcp-server
   - src-visa-tap-npm-search
   - src-mcap-npm-mcp
-lastVerified: "2026-11-21"
+lastVerified: "2026-11-28"
 ---
 
 ## What it is
@@ -77,11 +85,13 @@ MCP standardizes how an AI application talks to a server that offers capabilitie
 
 ## Status
 
-MCP is live and uses dated specification revisions. The current revision is 2026-07-28, released on 2026-07-28 after a release candidate on 2026-05-29, and no later revision had been released on 2026-11-21. <Cite ids="src-orbit-mcp-versioning src-orbit-mcp-releases" /> The revision makes the protocol stateless. It removes the `initialize` handshake and protocol-level sessions with their `Mcp-Session-Id` header, so every request carries its protocol version and client capabilities in `_meta`, and servers must implement `server/discover`. Tasks leave the core for an extension, Roots, Sampling and Logging are deprecated, and Dynamic Client Registration is deprecated in favor of Client ID Metadata Documents. <Cite ids="src-orbit-mcp-changelog-2026-07-28" /> On 2026-11-11 the maintainers moved MCP to a six-month release schedule, generally on the last Tuesday of March and September, and said they are targeting 2027-03-30 for the next revision; that date is a plan, not a release. <Cite ids="src-orbit-mcp-release-cycle" /> Extensions move on their own track. On 2026-11-19 the maintainers merged SEP-3415, a Specification Enhancement Proposal, with status Final, which puts the Events extension (`io.modelcontextprotocol/events`) in the Beta stage of MCP's extension lifecycle; it lets a server list event types and deliver them by polling, over a long-lived stream or as signed webhooks, and it applies to revision 2026-07-28 onward. <Cite ids="src-orbit-mcp-sep-3415 src-orbit-mcp-events-overview" />
+MCP is live and uses dated specification revisions. The current revision is 2026-07-28, released on 2026-07-28 after a release candidate on 2026-05-29, and no later revision had been released on 2026-11-28. <Cite ids="src-orbit-mcp-versioning src-orbit-mcp-releases" /> The revision makes the protocol stateless. It removes the `initialize` handshake and protocol-level sessions with their `Mcp-Session-Id` header, so every request carries its protocol version and client capabilities in `_meta`, and servers must implement `server/discover`. Tasks leave the core for an extension, Roots, Sampling and Logging are deprecated, and Dynamic Client Registration is deprecated in favor of Client ID Metadata Documents. <Cite ids="src-orbit-mcp-changelog-2026-07-28" /> On 2026-11-11 the maintainers moved MCP to a six-month release schedule, generally on the last Tuesday of March and September, and said they are targeting 2027-03-30 for the next revision; that date is a plan, not a release. <Cite ids="src-orbit-mcp-release-cycle" /> The documentation gained a Release Cycle page on 2026-11-26. It gives each release an eight-month cycle, with Core Maintainer review six months ahead, a soft freeze 2.5 months ahead (included proposals must be Final and merged), an SDK beta 1.5 months ahead and a hard freeze one month ahead, when only critical fixes pass a recorded vote of more than half of the Core Maintainers. <Cite ids="src-orbit-mcp-docs-release-cycle" /> For the 2027-03-30 revision the project's releases page lists a soft freeze on 2027-01-15, an SDK beta on 2027-02-13 and a hard freeze on 2027-02-28, with no proposals targeted yet on 2026-11-28; all of these dates are plans. <Cite ids="src-orbit-mcp-release-2027-03-30" /> A draft proposal of 2026-11-20, SEP-3570, would promote Tasks back into the core protocol in the September 2027 release; it has not been voted on. <Cite ids="src-orbit-mcp-sep-3570" /> Extensions move on their own track. On 2026-11-19 the maintainers merged SEP-3415, a Specification Enhancement Proposal, with status Final, which puts the Events extension (`io.modelcontextprotocol/events`) in the Beta stage of MCP's extension lifecycle; it lets a server list event types and deliver them by polling, over a long-lived stream or as signed webhooks, and it applies to revision 2026-07-28 onward. <Cite ids="src-orbit-mcp-sep-3415 src-orbit-mcp-events-overview" />
 
 On 2025-12-09 the Linux Foundation announced the Agentic AI Foundation (AAIF), with Anthropic contributing MCP alongside Block's goose and OpenAI's AGENTS.md. The founding platinum members were Amazon Web Services, Anthropic, Block, Bloomberg, Cloudflare, Google, Microsoft and OpenAI. <Cite ids="src-gloss-aaif-lf" /> AAIF listed ten projects on 2026-11-14, among them A2A, a hosted project since 2026-08-17. <Cite ids="src-orbit-aaif-projects src-orbit-a2a-aaif-blog" /> Outside AAIF, the Internet Engineering Task Force (IETF) chartered an Agent Communication Protocols (agentproto) working group on 2026-10-08 to define a dialog management protocol whose context MCP and A2A could carry with their own mechanisms; its charter leaves any change to those protocols to their maintainers, and the group posted its first working group draft, on use cases and requirements, on 2026-11-20. <Cite ids="src-orbit-agentproto-charter src-orbit-agentproto-usecases-wg-draft" />
 
 The official software development kits (SDKs) ship separately from the specification, and the Python and TypeScript SDKs published GitHub security advisories for one flaw class in their OAuth client support, both rated high: an MCP server that is hostile or compromised could have the client send OAuth credentials meant for a legitimate authorization server, such as a client secret or a signed client assertion, to an authorization server of the MCP server's choosing (GHSA-qx49-fqc8-xw99 of 2026-09-28 for Python, GHSA-6qxp-vccf-f47h of 2026-09-30 for TypeScript). <Cite ids="src-orbit-mcp-python-sdk-oauth-advisory src-orbit-mcp-ts-sdk-oauth-advisory" /> The fixes are in `mcp` 1.30.0 and 2.2.0 and in `@modelcontextprotocol/sdk` 1.31.0 and `@modelcontextprotocol/client` 2.2.0, and servers built with the SDKs and stdio clients were not affected; in both SDKs the bundled providers that sign in with a client secret or a private key keep following the MCP server's choice after the upgrade until the caller names the expected issuer. <Cite ids="src-orbit-mcp-python-sdk-oauth-advisory src-orbit-mcp-ts-sdk-oauth-advisory" />
+
+On 2026-11-27 other MCP repositories published advisories for issues already fixed. The MCP Registry, whose README still calls it a preview with general availability to follow, published nine, three rated medium and six low. One medium advisory covers publishing rights for an organization's registry namespace that control of its GitHub Pages site could grant (registry versions before 1.8.1, which rejects `github.io` for domain proof); another covers credential files that the `mcp-publisher` login flow could leave in the project directory before v1.6.0. <Cite ids="src-orbit-mcp-registry-repo src-orbit-mcp-registry-advisory-pages src-orbit-mcp-registry-advisory-publisher" /> The third medium advisory covers a listing that could block another publisher from listing the same remote endpoint, fixed in v1.8.8. <Cite ids="src-orbit-mcp-registry-advisory-lockout" /> The reference servers repository published eight, one of them rated high for `mcp-server-git`, which ran programs named by a repository's own Git configuration through the Git LFS filter; it is fixed in `mcp-server-git` 2026.11.27. <Cite ids="src-orbit-mcp-servers-git-advisory" /> Severities are the maintainers' ratings. The publisher advisory notes that credential files were reported in published packages; none of the four advisories read here reports that anyone misused the flaw.
 
 ## How it relates to the eight
 
@@ -105,3 +115,5 @@ For agentic payments MCP is the plumbing that other rails ride on. Several of th
 - 2026-09-28: the Python SDK publishes an advisory on OAuth credential redirection; the TypeScript SDK follows on 2026-09-30 for the same flaw class. <Cite ids="src-orbit-mcp-python-sdk-oauth-advisory src-orbit-mcp-ts-sdk-oauth-advisory" />
 - 2026-11-11: maintainers announce a six-month release cycle, with the next revision targeted for 2027-03-30. <Cite ids="src-orbit-mcp-release-cycle" />
 - 2026-11-19: SEP-3415 merged with status Final; the Events extension enters Beta. <Cite ids="src-orbit-mcp-sep-3415 src-orbit-mcp-events-overview" />
+- 2026-11-26: the documentation gains a Release Cycle page with milestone intervals. <Cite ids="src-orbit-mcp-docs-release-cycle" />
+- 2026-11-27: the MCP Registry publishes nine security advisories and the reference servers repository eight, for issues already fixed. <Cite ids="src-orbit-mcp-registry-advisory-pages src-orbit-mcp-servers-git-advisory" />

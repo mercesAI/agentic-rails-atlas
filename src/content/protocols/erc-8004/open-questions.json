@@ -20,10 +20,12 @@
     },
     {
       "question": "Can feedback be grounded in real payments without bringing back feedbackAuth?",
-      "context": "Issue 99 proposes x402 payment proofs as a Sybil defense; today proofOfPayment is optional and unchecked.",
+      "context": "Issue 99 proposes x402 payment proofs as a Sybil defense; today proofOfPayment is optional and unchecked, and the lcas report found none in 82 sampled feedback files. ERC-8478 (Draft, merged 2026-11-27) attacks the other side, checking the payee before a payment, and does not touch feedback.",
       "sources": [
         "src-erc-8004-issue-99",
-        "src-erc-8004-spec"
+        "src-erc-8004-spec",
+        "src-erc-8004-erc-8478",
+        "src-erc-8004-lcas-report-2026-11"
       ]
     },
     {
@@ -60,18 +62,29 @@
     },
     {
       "question": "How does ERC-8004 connect to mandates for regulated assets?",
-      "context": "ERC-8226 proposes a mandate layer that can sit between an agent registry such as ERC-8004 and a regulated token standard such as ERC-3643 or ERC-7943; no ERC3643 Association or Tokeny statement about ERC-8004 was found.",
+      "context": "ERC-8226 proposes a mandate layer that can sit between an agent registry such as ERC-8004 and a regulated token standard such as ERC-3643 or ERC-7943; no ERC3643 Association or Tokeny statement about ERC-8004 was found. ONCHAINID 3.0.0 (2026-11-26) added an AI_AGENT identity type that does not refer to ERC-8004, so the two identity layers still have no stated link.",
       "sources": [
         "src-erc-8226",
-        "src-erc3643-association"
+        "src-erc3643-association",
+        "src-orbit-erc-3643-identity-types"
       ]
     },
     {
       "question": "Will an MPP draft specify ERC-8004 agent identity, or will it stay an mppx feature?",
-      "context": "Since mppx 0.20.0 (2026-11-16) the SDK can authenticate an agent by the wallet the Identity Registry names, but no MPP draft defines the Agent-Id and Agent-Signature headers, and the discovery draft only cites ERC-8004.",
+      "context": "Since mppx 0.20.0 (2026-11-16) the SDK can authenticate an agent by the wallet the Identity Registry names, and since 0.22.0 it can bind verification to an origin, but no MPP draft defines the Agent-Id and Agent-Signature headers, and the discovery draft only cites ERC-8004.",
       "sources": [
         "src-stripe-mpp-mppx-pr-1304",
-        "src-mpp-discovery-draft"
+        "src-mpp-discovery-draft",
+        "src-erc-8004-mppx-pr-1332"
+      ]
+    },
+    {
+      "question": "Will the maintainers answer whether the Validation address is canonical on Celo, Neo X or Arc?",
+      "context": "A validator operator asked on 2026-11-28 whether the scripted address is canonical on Celo; Neo X's and Circle's Arc documentation list it; the contracts README lists none.",
+      "sources": [
+        "src-erc-8004-contracts-issue-109",
+        "src-erc-8004-neox-docs",
+        "src-erc-8004-arc-contract-addresses"
       ]
     }
   ]

@@ -22,7 +22,7 @@
     },
     {
       "q": "Is TAP the same as Web Bot Auth?",
-      "a": "No. Both use RFC 9421, and TAP says it is aligned with web-bot-auth, but TAP predates the 2026-09-01 working group draft and differs from it: its own two tags, no required Signature-Agent header, a mandatory nonce, an 8-minute window (the draft recommends at most 24 hours) and the payment scheme's own key store.",
+      "a": "No. Both use RFC 9421, and TAP says it is aligned with web-bot-auth, but TAP predates the 2026-09-01 working group draft and differs from it: its own two tags, no required Signature-Agent header, a mandatory nonce, an 8-minute window (the draft recommends at most 24 hours) and the payment scheme's own key store. Visa CLI's own profile of TAP does add a Signature-Agent header, whose value is the directory origin, for agents with a directory key ID; its tags stay TAP's.",
       "claimIds": [
         "clm-visa-tap-107",
         "clm-visa-tap-106",
@@ -30,7 +30,8 @@
         "clm-visa-tap-109",
         "clm-visa-tap-111",
         "clm-visa-tap-112",
-        "clm-visa-tap-113"
+        "clm-visa-tap-113",
+        "clm-visa-tap-281"
       ],
       "misconception": true
     },
@@ -64,13 +65,26 @@
     },
     {
       "q": "Where do I get the agent's public key?",
-      "a": "From Visa's key store, at a well-known URL that the current specification does not name. Until October 2026 it named https://mcp.visa.com/.well-known/jwks. That JWKS holds one RSA key from a Visa sandbox CA, which Visa's own code uses to encrypt tokens for its MCP server, and no Ed25519 key (2026-10-19). Visa has not said how production agent keys are distributed.",
+      "a": "From Visa's key store. The specification says Visa publishes keys at a well-known location and, since October 2026, names no URL; until then it named https://mcp.visa.com/.well-known/jwks, which holds one RSA key from a Visa sandbox CA that Visa's own code uses to encrypt tokens for its MCP server, and no Ed25519 key (2026-10-19). Visa Crypto Labs' docs for Visa CLI document a public lookup by key ID on the Visa Agent Directory (agenticdirectory.visa.com, with a sandbox host); unknown, revoked, paused and expired keys all answer 404, and Visa sends no notice of a revocation. The lookup is documented outside the specification and Visa's developer pages, and there is no public list of directory agents (as read 2026-11-28).",
       "claimIds": [
         "clm-visa-tap-069",
         "clm-visa-tap-071",
         "clm-visa-tap-072",
         "clm-visa-tap-239",
-        "clm-visa-tap-074"
+        "clm-visa-tap-074",
+        "clm-visa-tap-276",
+        "clm-visa-tap-277"
+      ]
+    },
+    {
+      "q": "Is there software from Visa that signs TAP requests?",
+      "a": "Visa publishes no standalone TAP library. Visa Crypto Labs' Visa CLI 5.0.0 (2026-11-22) signs TAP requests for agents of approved accounts, by invitation, and pays over MPP on Tempo; its docs say older 4.x releases cannot sign. Its signatures follow Visa CLI's own profile, which covers more than the published minimum, and its docs say the profile does not interoperate with mppx's TAP signer.",
+      "claimIds": [
+        "clm-visa-tap-164",
+        "clm-visa-tap-270",
+        "clm-visa-tap-271",
+        "clm-visa-tap-280",
+        "clm-visa-tap-283"
       ]
     },
     {

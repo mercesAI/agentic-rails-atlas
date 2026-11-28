@@ -40,11 +40,13 @@
       "protocol": "stripe-mpp",
       "control": "spending-caps",
       "support": "partial",
-      "note": "Caps come from the rail: the session deposit, SPT usage limits, Tempo access key limits. The core has none.",
+      "note": "Caps come from the rail: the session deposit, SPT usage limits, Tempo access key limits. The core has none. Since mppx 0.22.0 (2026-11-24) the SDK client can also set maxPayment and a Budget that are checked before it signs, for charge payments only; while one is set it refuses sessions and subscriptions, so their caps still come from the deposit and the rail.",
       "sources": [
         "src-stripe-mpp-tempo-session",
         "src-stripe-mpp-stripe-charge",
-        "src-stripe-mpp-tempo-subscription"
+        "src-stripe-mpp-tempo-subscription",
+        "src-stripe-mpp-mppx-pr-1355",
+        "src-stripe-mpp-mppx-changelog"
       ]
     },
     {
@@ -167,10 +169,11 @@
     },
     {
       "title": "No protocol budget",
-      "description": "Limits exist only in rails (deposit, SPT, access keys) and SDK hooks.",
+      "description": "Limits exist only in rails (deposit, SPT, access keys) and SDK hooks. The mppx client has had a per-payment cap and a running budget for charges since 0.22.0 (2026-11-24); that is an SDK feature, not protocol text, and it refuses sessions and subscriptions.",
       "sources": [
         "src-stripe-mpp-tempo-session",
-        "src-stripe-mpp-stripe-charge"
+        "src-stripe-mpp-stripe-charge",
+        "src-stripe-mpp-mppx-pr-1355"
       ]
     },
     {
@@ -283,8 +286,8 @@
       ]
     },
     {
-      "item": "Run the latest mppx (0.21.1 as of 2026-11-21) with a shared store in production; 0.8.2 fixed the last published mppx advisory. Run Rust mpp 0.12.0 or later and pympp 0.10.1 or later.",
-      "why": "Earlier versions have published advisories, including payment bypasses, and mppx fixed further flaws without an advisory: replay bugs in 0.8.7 and 0.13.2, then session metering and payer binding in 0.20.0 and replay, payer, header and Zone flaws in 0.21.0. Both 0.20.0 and 0.21.0 need migration. Since 0.18.0 the Tempo server methods refuse to start in production without a store, because per-instance memory lets a credential accepted by one instance be accepted again by another.",
+      "item": "Run the latest mppx (0.22.1 as of 2026-11-28) with a shared store in production; 0.8.2 fixed the last published mppx advisory. Run Rust mpp 0.12.0 or later and pympp 0.10.1 or later.",
+      "why": "Earlier versions have published advisories, including payment bypasses, and mppx fixed further flaws without an advisory: replay bugs in 0.8.7 and 0.13.2, then session metering and payer binding in 0.20.0, replay, payer, header and Zone flaws in 0.21.0, and high-s signature verification, signed identity requests, replay stores and the CLI key in 0.21.2 to 0.22.1. The releases 0.20.0 and 0.21.0 need migration, 0.21.4 makes the Node and Express adapters answer 421 to signed identity requests until a host is configured, and 0.22.0 needs replay stores with owner-aware cleanup. Since 0.18.0 the Tempo server methods refuse to start in production without a store, because per-instance memory lets a credential accepted by one instance be accepted again by another.",
       "sources": [
         "src-stripe-mpp-ghsa-other",
         "src-stripe-mpp-ghsa-rs",
@@ -294,14 +297,26 @@
         "src-stripe-mpp-npm-mppx",
         "src-stripe-mpp-mppx-pr-1300",
         "src-stripe-mpp-mppx-pr-1325",
-        "src-stripe-mpp-mppx-pr-1315"
+        "src-stripe-mpp-mppx-pr-1315",
+        "src-stripe-mpp-mppx-pr-1353",
+        "src-stripe-mpp-mppx-pr-1328",
+        "src-stripe-mpp-mppx-pr-1345",
+        "src-stripe-mpp-mppx-pr-1360"
       ]
     },
     {
-      "item": "Before Tempo's T14 upgrade (scheduled for mainnet on 2026-12-08), revoke admin access keys that agents no longer need, and close channels that need more funds before a payer moves to a configurable account.",
+      "item": "Before Tempo's T14 upgrade reaches mainnet (scheduled for 2026-12-08; active on the Moderato testnet since 2026-11-24), revoke admin access keys that agents no longer need, and close channels that need more funds before a payer moves to a configurable account.",
       "why": "T14 stops new admin access keys, but admin keys granted earlier keep spending without limit until revoked; after an account upgrade, deposits made earlier still settle but cannot be topped up.",
       "sources": [
         "src-stripe-mpp-tempo-t14"
+      ]
+    },
+    {
+      "item": "In an mppx client, set maxPayment and a Budget (0.22.0 and later) for charge routes, and keep session deposits capped.",
+      "why": "The SDK checks them before it signs, but only for charge challenges; with a limit set it refuses sessions and subscriptions, so a session's worst case is still its deposit.",
+      "sources": [
+        "src-stripe-mpp-mppx-pr-1355",
+        "src-stripe-mpp-mppx-changelog"
       ]
     },
     {
@@ -331,6 +346,15 @@
       "why": "The core repository text of 2026-11-11 makes this order a MUST, so a client whose token expired can resend the same credential without paying twice.",
       "sources": [
         "src-stripe-mpp-core-01-7bb99c8"
+      ]
+    },
+    {
+      "item": "Accept a push (hash) credential for a Tempo charge only when a primary transfer carries the attribution memo for this challenge, and keep one record of accepted transfers for push and pull.",
+      "why": "A memo that every payer of a route shares, such as a server-set methodDetails.memo, does not bind a transfer to the client that claims it, so a server that sets one must not offer push. The rule is repository draft text of 2026-11-24 and mppx 0.22.0 behavior, not something every deployed server enforces.",
+      "sources": [
+        "src-stripe-mpp-tempo-charge-aeaeb83",
+        "src-stripe-mpp-gh-pr-403",
+        "src-stripe-mpp-mppx-changelog"
       ]
     }
   ]

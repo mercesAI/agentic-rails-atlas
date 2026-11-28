@@ -114,10 +114,11 @@
         "src-visa-tap-spec",
         "src-visa-tap-jwks",
         "src-visa-ai-token-manager",
-        "src-visa-vic-docs"
+        "src-visa-vic-docs",
+        "src-visa-tap-visa-cli-docs"
       ],
       "confidence": "verified",
-      "detail": "The specification named mcp.visa.com/.well-known/jwks until at least 2026-10-10 and names no key URL now; Visa's own code uses that JWKS to encrypt MCP tokens. Onboarding is outlined in Visa's VIC docs (TAP onboarding and Visa Agent Registry Service registration for production, 2026-11-14); the details are not public."
+      "detail": "The specification named mcp.visa.com/.well-known/jwks until at least 2026-10-10 and names no key URL now; Visa's own code uses that JWKS to encrypt MCP tokens. Onboarding is outlined in Visa's VIC docs (TAP onboarding and Visa Agent Registry Service registration for production, 2026-11-14); the details are not public. Visa CLI's docs add a Visa Agent Directory lookup and a separate profile of TAP signing for Visa CLI agents (2026-11-28)."
     },
     {
       "protocol": "visa-tap",
@@ -195,12 +196,13 @@
     {
       "protocol": "visa-tap",
       "dimension": "revocation",
-      "value": "Key removal or expiry only",
+      "value": "Key removal or expiry; a revoked key answers 404 on a fresh lookup",
       "sources": [
-        "src-visa-tap-spec"
+        "src-visa-tap-spec",
+        "src-visa-tap-visa-cli-docs"
       ],
       "confidence": "verified",
-      "detail": "No revocation list or status endpoint."
+      "detail": "No revocation list or status endpoint in the specification. Visa CLI's docs say the Visa Agent Directory answers 404 for a revoked key, Visa sends no notice, and Visa CLI's registry may serve a cached answer for 60 seconds."
     },
     {
       "protocol": "visa-tap",
@@ -227,14 +229,16 @@
     {
       "protocol": "visa-tap",
       "dimension": "discovery-mechanism",
-      "value": "Visa key store (well-known URL, not named since October 2026); Agent Directory used for live merchant participation since 2026-07-02",
+      "value": "Visa key store (specification names no URL since October 2026); Visa Agent Directory per-key lookup documented by Visa Crypto Labs; Agentic Directory used for live participation since 2026-07-02",
       "sources": [
         "src-visa-tap-spec",
         "src-visa-jun10",
-        "src-visa-eu-live"
+        "src-visa-eu-live",
+        "src-visa-tap-visa-cli-docs",
+        "src-visa-tap-directory-probe"
       ],
       "confidence": "verified",
-      "detail": "No public directory list or endpoint found (Visa newsroom and developer pages, 2026-10-19)."
+      "detail": "No public directory list found (Visa newsroom and developer pages, 2026-10-19). Visa CLI's docs document an unauthenticated lookup by key ID on the Visa Agent Directory (404 JSON for a placeholder key, 2026-11-28); the lookup is not in the specification."
     },
     {
       "protocol": "visa-tap",
@@ -259,13 +263,15 @@
     {
       "protocol": "visa-tap",
       "dimension": "observability-score",
-      "value": "1 of 5",
+      "value": "2 of 5",
       "sources": [
         "src-visa-tap-jwks",
-        "src-visa-eu-live"
+        "src-visa-eu-live",
+        "src-visa-tap-visa-cli-docs",
+        "src-visa-tap-visa-cli-registry-list"
       ],
       "confidence": "verified",
-      "detail": "Public repository and the Visa JWKS the specification named until October 2026; no events, logs or counts."
+      "detail": "Public repository, the Visa JWKS the specification named until October 2026, a documented per-key lookup on the Visa Agent Directory and Visa CLI's pollable key list (130 keys at 2026-11-28, reported); no events, logs or counts of verifiers."
     },
     {
       "protocol": "visa-tap",
@@ -319,16 +325,18 @@
     {
       "protocol": "visa-tap",
       "dimension": "reference-implementations-and-sdks",
-      "value": "visa/trusted-agent-protocol sample (unpackaged); mppx TAP identity prover and verifier; @visa/cli release candidates",
+      "value": "visa/trusted-agent-protocol sample (unpackaged); mppx TAP identity prover and verifier; @visa/cli 5.0.0 (by invitation)",
       "sources": [
         "src-visa-tap-gh-meta",
         "src-mppx-tap",
         "src-visa-tap-mppx-changelog",
         "src-visa-cli-npm",
-        "src-visa-tap-npm-search"
+        "src-visa-tap-npm-search",
+        "src-visa-tap-visa-cli-npm",
+        "src-visa-tap-visa-cli-docs"
       ],
       "confidence": "verified",
-      "detail": "No standalone Visa TAP library on npm or PyPI (2026-10-19); mppx moved its TAP support to mppx/extensions/identity/tap in 0.16.0 (2026-10-28); @visa/cli 5.0.0 release candidates sign TAP requests from 2026-09-18, the 4.0.1 release does not."
+      "detail": "No standalone Visa TAP library on npm or PyPI (2026-10-19); mppx moved its TAP support to mppx/extensions/identity/tap in 0.16.0 (2026-10-28); @visa/cli signs TAP requests with its own profile since the 5.0.0 release candidates (from 2026-09-18) and became the latest release on 2026-11-22, while 4.x does not sign."
     },
     {
       "protocol": "visa-tap",
@@ -372,10 +380,11 @@
     {
       "protocol": "visa-tap",
       "dimension": "biggest-open-question",
-      "value": "How do production agent keys reach verifiers, and will TAP converge with Web Bot Auth?",
+      "value": "Will Visa put the production key lookup into its specification, and will TAP converge with Web Bot Auth?",
       "sources": [
         "src-visa-tap-jwks",
-        "src-wba-draft"
+        "src-wba-draft",
+        "src-visa-tap-visa-cli-docs"
       ],
       "confidence": "verified"
     }
@@ -404,10 +413,11 @@
       "protocol": "visa-tap",
       "axis": "maturity",
       "value": 2,
-      "justification": "Unversioned specification, no test vectors, sample unchanged since 2025-10-28.",
+      "justification": "Unversioned specification, no test vectors for it (Visa Crypto Labs publishes 94 for its own profile), sample unchanged since 2025-10-28.",
       "sources": [
         "src-visa-tap-spec",
-        "src-visa-tap-gh-meta"
+        "src-visa-tap-gh-meta",
+        "src-visa-tap-visa-cli-conformance"
       ]
     },
     {

@@ -4,11 +4,11 @@ name: ERC-3643 and ONCHAINID
 category: agent-identity
 starred: true
 oneLiner: A Final Ethereum token standard for permissioned (regulated) tokens whose holders need an ONCHAINID identity contract carrying claims signed by trusted issuers.
-steward: ERC3643 Association (ERC3643 ASBL, Luxembourg); reference implementation in the ERC-3643 GitHub organization, originally built by Tokeny Solutions as T-REX; ONCHAINID maintained in the onchain-id GitHub organization
-status: Final ERC; reference implementation live
+steward: ERC3643 Association (ERC3643 ASBL, Luxembourg) for the standard; code originally built by Tokeny Solutions as T-REX, linked by the Association in the ERC-3643 GitHub organization, and since 2026-11-26 published as T-REX 5 and ONCHAINID 3 by T-REX Network
+status: Final ERC; code in two lines since 2026-11-26
 latestVersion:
-  label: "4.1.6 highest stable release (archived T-REX repository); the ERC-3643 organization marks 4.1.3 as latest (2025-06-12)"
-  date: "2024-10-18"
+  label: "T-REX 5.0.0 and ONCHAINID 3.0.0 (T-REX Network); the ERC-3643 organization repository still marks 4.1.3 as latest (2025-06-12)"
+  date: "2026-11-26"
 relations:
   - to: erc-8004
     type: complements
@@ -27,47 +27,67 @@ sources:
   - src-erc-8004-spec
   - src-orbit-ercs-search-3643-8004
   - src-tokeny-ai-2023
-lastVerified: "2026-10-11"
+  - src-orbit-erc-3643-trex5-release
+  - src-orbit-erc-3643-onchainid3-release
+  - src-orbit-erc-3643-npm-trex
+  - src-orbit-erc-3643-npm-onchainid
+  - src-orbit-erc-3643-oz-trex-audit
+  - src-orbit-erc-3643-oz-onchainid-audit
+  - src-orbit-erc-3643-identity-types
+  - src-orbit-erc-3643-reputation-registry
+  - src-orbit-erc-3643-trex-network-repo
+  - src-orbit-erc-3643-erc-8432
+lastVerified: "2026-11-28"
 ---
 
 ## What it is
 
 ERC-3643, titled "T-REX - Token for Regulated EXchanges", is an ERC-20 compatible token standard in which a wallet can receive the token only if its identity holds the required claims, and every transfer must pass the token's compliance rules. It is Final, was created on 2021-07-09 by Joachim Lebrun, Tony Malghem, Kevin Thizy, Luc Falempin and Adam Boudjemaa, and requires EIP-20 and EIP-173. <Cite ids="src-erc-3643-spec" />
 
-A token is connected to an Identity Registry that maps each wallet to an ONCHAINID identity contract and a country code. The call `isVerified(address)` passes only when that identity holds the claim topics listed in the Claim Topics Registry, signed by issuers listed in the Trusted Issuers Registry. A Compliance contract answers `canTransfer(_from, _to, _amount)` on each transfer, so offering rules (investor caps, country limits and similar modules) sit next to the identity check. In ERC-3643 the word "Agent" names an operator role that the token owner appoints to register identities, mint, burn and freeze; the specification envisions automated systems or smart contracts in that role. <Cite ids="src-erc-3643-spec" />
+In the ERC text and in T-REX 4.x, a token is connected to an Identity Registry that maps each wallet to an ONCHAINID identity contract and a country code. The call `isVerified(address)` passes only when that identity holds the claim topics listed in the Claim Topics Registry, signed by issuers listed in the Trusted Issuers Registry. A Compliance contract answers `canTransfer(_from, _to, _amount)` on each transfer, so offering rules (investor caps, country limits and similar modules) sit next to the identity check. T-REX 5 merges the three registries into one `TREXRegistry` that still implements their ERC-3643 interfaces. In ERC-3643 the word "Agent" names an operator role that the token owner appoints to register identities, mint, burn and freeze; the specification envisions automated systems or smart contracts in that role. <Cite ids="src-erc-3643-spec src-orbit-erc-3643-trex5-release" />
 
-ONCHAINID is the identity half. Its `Identity.sol` contract descends from the ERC-734 Key Manager and ERC-735 Claim Holder proposals, which exist only as closed GitHub issues 734 and 735 in the `ethereum/EIPs` repository; issue 734 points to the LSP6 Key Manager and issue 735 carries the status "Discussion". ERC-725 is still Draft. <Cite ids="src-onchainid-identity src-eip-issue-734 src-eip-issue-735 src-eip-725" />
+ONCHAINID is the identity half. Its 2.x `Identity.sol` contract descends from the ERC-734 Key Manager and ERC-735 Claim Holder proposals, which exist only as closed GitHub issues 734 and 735 in the `ethereum/EIPs` repository; issue 734 points to the LSP6 Key Manager and issue 735 carries the status "Discussion". ERC-725 is still Draft. <Cite ids="src-onchainid-identity src-eip-issue-734 src-eip-issue-735 src-eip-725" />
 
-In `Identity.sol`, keys have purposes (1 MANAGEMENT, 2 ACTION, 3 CLAIM signer, 4 ENCRYPTION) and types (1 ECDSA, 2 RSA), and `addClaim` accepts a purpose-3 (CLAIM) key, a purpose-1 (MANAGEMENT) key, which passes every purpose check, or the identity itself. A claim has `topic`, `scheme`, `issuer`, `signature`, `data` and `uri`. The issuer signs the hash of the identity address, topic and data, and a verifier checks a third-party claim through the issuer contract's `isClaimValid`, which lets the issuer side revoke it. <Cite ids="src-onchainid-identity src-onchainid-structs" />
+In ONCHAINID 2.x `Identity.sol`, keys have purposes (1 MANAGEMENT, 2 ACTION, 3 CLAIM signer, 4 ENCRYPTION) and types (1 ECDSA, 2 RSA), and `addClaim` accepts a purpose-3 (CLAIM) key, a purpose-1 (MANAGEMENT) key, which passes every purpose check, or the identity itself. A claim has `topic`, `scheme`, `issuer`, `signature`, `data` and `uri`. The issuer signs the hash of the identity address, topic and data, and a verifier checks a third-party claim through the issuer contract's `isClaimValid`, which lets the issuer side revoke it. <Cite ids="src-onchainid-identity src-onchainid-structs" />
+
+## T-REX 5 and ONCHAINID 3
+
+On 2026-11-26 T-REX Network published T-REX 5.0.0 and ONCHAINID 3.0.0 and called the first a major release of the ERC-3643 reference implementation. The label is its own, and the ERC-3643 text did not change. <Cite ids="src-orbit-erc-3643-trex5-release src-orbit-erc-3643-onchainid3-release src-orbit-erc-3643-npm-trex src-orbit-erc-3643-npm-onchainid" />
+
+T-REX 5 has breaking ABI, event and storage changes. One `TREXRegistry` replaces the identity, trusted issuers and claim topics registries and can hold different required claim topics for each ONCHAINID identity type. Stock OpenZeppelin beacon proxies replace the custom proxy stack, with `TREXImplementationAuthority` owning the beacons. Owner and agent rights become roles in an OpenZeppelin AccessManager, with one role domain per issuer. A balance can also be bridged to satellite chains that are reached over ERC-7786 messaging. <Cite ids="src-orbit-erc-3643-trex5-release" />
+
+ONCHAINID 3.0.0 is a new deployment, not an upgrade of 2.x. An identity is an ERC-7579 modular smart account with ERC-4337 support, claims live in installable modules, key purposes gain CLAIM_ADDER (5) and PROPOSER (6), key types gain WEBAUTHN, MODULE and ACCESS_MANAGER, and an `EASClaimIssuer` can read Ethereum Attestation Service attestations as claims. <Cite ids="src-orbit-erc-3643-onchainid3-release" /> The factory types each identity as ASSET (1), INDIVIDUAL (2), CORPORATE (3), IOT (4), CLAIM_ISSUER (5), SMART_CONTRACT (6), PUBLIC_AUTHORITY (7) or AI_AGENT (8). A `ReputationRegistry` holds a score per identity, and only the REPUTATION_MANAGER role can write it. <Cite ids="src-orbit-erc-3643-identity-types src-orbit-erc-3643-reputation-registry" /> AI_AGENT is an ONCHAINID identity type, not a link to ERC-8004: neither the contracts nor the release notes mention ERC-8004. <Cite ids="src-orbit-erc-3643-identity-types src-orbit-erc-3643-onchainid3-release src-orbit-erc-3643-trex5-release" />
+
+OpenZeppelin published audits of both. The ONCHAINID report is dated 2026-09-29 and lists 39 issues, with 1 critical and 2 high, all resolved. The T-REX v5 report is dated 2026-11-09 and lists 54 issues, with no critical and 1 high, resolved. <Cite ids="src-orbit-erc-3643-oz-onchainid-audit src-orbit-erc-3643-oz-trex-audit" /> No on-chain deployment of either release was checked.
 
 ## Status
 
-ERC-3643 is a Final, Standards Track ERC. <Cite ids="src-erc-3643-spec" /> The reference implementation `ERC-3643/ERC-3643` is GPL-3.0, not archived, and was last pushed on 2026-08-28; it marks `4.1.3` as "latest" (release published 2025-06-12) with `4.2.0-beta1` as a pre-release. <Cite ids="src-erc-3643-repo" /> The original `TokenySolutions/T-REX` repository is archived (last push 2025-10-28); its `4.1.6` release of 2024-10-18 is the highest stable version number. <Cite ids="src-trex-repo" /> The standard is stewarded by the ERC3643 Association, a Luxembourg ASBL. <Cite ids="src-erc3643-association" />
+ERC-3643 is a Final, Standards Track ERC. <Cite ids="src-erc-3643-spec" /> The repository `ERC-3643/ERC-3643`, which the ERC3643 Association's site links, is GPL-3.0, not archived, and was last pushed on 2026-08-28; it marks `4.1.3` as "latest" (release published 2025-06-12) with `4.2.0-beta1` as a pre-release, as read 2026-11-28. <Cite ids="src-erc-3643-repo src-erc3643-association" /> The original `TokenySolutions/T-REX` repository is archived (last push 2025-10-28); its `4.1.6` release of 2024-10-18 is the highest stable version number. <Cite ids="src-trex-repo" /> T-REX Network's own `T-REX-Network/T-REX` is a fork created on 2026-05-06, in a GitHub organization created on 2026-04-24; it published `5.0.0` on 2026-11-26, and npm `@t-rex-network/t-rex` has 5.0.0 as latest while `@tokenysolutions/t-rex` stays at 4.1.6. <Cite ids="src-orbit-erc-3643-trex-network-repo src-orbit-erc-3643-npm-trex" /> The Association's home page mentioned neither T-REX 5, ONCHAINID 3 nor AI agents on 2026-11-28, so the sources disagree on which repository is the reference implementation; both labels are the publishers' own. <Cite ids="src-erc3643-association src-orbit-erc-3643-trex5-release" /> The standard is stewarded by the ERC3643 Association, a Luxembourg ASBL. <Cite ids="src-erc3643-association" />
 
 ## How it relates to the eight
 
-Compared with [ERC-8004](/p/erc-8004/) the two standards answer different questions. ERC-3643 asks "may this wallet hold or receive this regulated token?" and answers with issuer-attested, revocable claims checked on every transfer. ERC-8004 asks "who is this agent, where are its services, and what do others say about it?" and answers with a permissionless ERC-721 registration, an off-chain registration file and open feedback. Neither covers the other's job: ERC-3643 has no notion of an AI agent as a service, endpoint or feedback subject (its Agent is an operator role), and ERC-8004 has no issuer-attested compliance and no mandate model. ERC-8004 owners can let operators manage an agent, but nothing scopes what an agent may spend. <Cite ids="src-erc-3643-spec src-erc-8004-spec src-erc-8226" />
+Compared with [ERC-8004](/p/erc-8004/) the two standards answer different questions. ERC-3643 asks "may this wallet hold or receive this regulated token?" and answers with issuer-attested, revocable claims checked on every transfer. ERC-8004 asks "who is this agent, where are its services, and what do others say about it?" and answers with a permissionless ERC-721 registration, an off-chain registration file and open feedback. Neither covers the other's job: the ERC-3643 text has no notion of an AI agent as a service, endpoint or feedback subject (its Agent is an operator role; ONCHAINID 3.0.0 now types an identity as AI_AGENT but adds no endpoints or open feedback), and ERC-8004 has no issuer-attested compliance and no mandate model. ERC-8004 owners can let operators manage an agent, but nothing scopes what an agent may spend. <Cite ids="src-erc-3643-spec src-erc-8004-spec src-erc-8226 src-orbit-erc-3643-identity-types" />
 
 | Dimension | ERC-3643 plus ONCHAINID | ERC-8004 |
 |---|---|---|
-| Status | Final ERC (created 2021-07-09); stewarded by the ERC3643 Association | Draft ERC (created 2025-08-13); community effort |
+| Status | Final ERC (created 2021-07-09); stewarded by the ERC3643 Association; T-REX 5.0.0 and ONCHAINID 3.0.0 published by T-REX Network on 2026-11-26 | Draft ERC (created 2025-08-13); community effort |
 | Access model | Permissioned: the holder must be in the Identity Registry and pass `isVerified`, which needs the required claim topics from trusted issuers | Permissionless: any address calls `register()` and receives an ERC-721 agent id |
 | Trust signal | Issuer-signed claims on the holder's ONCHAINID, checked through `isClaimValid`, revocable by the issuer side | Open feedback from any address except owner and operators; validator responses 0 to 100 in a Validation Registry that is specified but not officially deployed |
 | Scope | Transfer compliance for one token | Discovery and trust registry for agents and their services |
-| Who writes | Identity Registry agents register identities; CLAIM or MANAGEMENT keys (or the identity itself) add claims; MANAGEMENT keys manage keys; the token owner manages issuers and topics | Owner or operator writes URI and metadata; any third party writes feedback; a named validator responds |
-| Upgradeability | T-REX contracts behind proxies that point to `TREXImplementationAuthority`; ONCHAINID identities can be proxies | UUPS proxies at CREATE2 addresses; one EOA holds the upgrade right on Ethereum and Base as of 2026-10-11 |
+| Who writes | Identity Registry agents register identities; in ONCHAINID 2.x CLAIM or MANAGEMENT keys (or the identity itself) add claims and MANAGEMENT keys manage keys; the token owner manages issuers and topics (T-REX 5 moves owner and agent rights into AccessManager roles) | Owner or operator writes URI and metadata; any third party writes feedback; a named validator responds |
+| Upgradeability | T-REX 4.x contracts behind proxies that point to `TREXImplementationAuthority`; ONCHAINID 2.x identities can be proxies; T-REX 5 uses OpenZeppelin beacon proxies and ONCHAINID 3.0.0 one beacon proxy per identity | UUPS proxies at CREATE2 addresses; one EOA holds the upgrade right on Ethereum and Base as of 2026-10-11 |
 | Data location | Claims on-chain in the identity contract; `data` may be a hash and `uri` may point off-chain | Registration file off-chain (IPFS, HTTPS) or a data URI; feedback value and tags on-chain; detail files off-chain |
-| Missing | No AI-agent identity (its Agent is an operator role), no service endpoints, no feedback | No issuer-attested compliance and no mandate model |
+| Missing | The ERC text has no AI-agent identity (its Agent is an operator role), no service endpoints and no feedback; ONCHAINID 3.0.0 adds an AI_AGENT identity type and a manager-set ReputationRegistry, not open feedback | No issuer-attested compliance and no mandate model |
 
-Sources for the table: <Cite ids="src-erc-3643-spec src-erc-3643-repo src-onchainid-identity src-erc-8004-spec" />
+Sources for the table: <Cite ids="src-erc-3643-spec src-erc-3643-repo src-onchainid-identity src-erc-8004-spec src-orbit-erc-3643-trex5-release src-orbit-erc-3643-onchainid3-release src-orbit-erc-3643-identity-types src-orbit-erc-3643-reputation-registry" />
 
 ## If you come from T-REX
 
-A `ClaimIssuer` you trust plays the part of the trusted reviewer list you pass to ERC-8004's `getSummary`. Claim topics map loosely to ERC-8004 feedback tags: both are labels a reader filters on, but tags are free text written by anyone. The ERC-8004 "Identity Registry" shares a name with the T-REX Identity Registry but is a different thing, an ERC-721 directory of agents rather than an allowlist that maps wallets to identities. The T-REX "Agent" role (an operator appointed by the token owner) is also unrelated to an ERC-8004 agent (the AI service itself). <Cite ids="src-erc-3643-spec src-onchainid-identity src-erc-8004-spec" />
+A `ClaimIssuer` you trust plays the part of the trusted reviewer list you pass to ERC-8004's `getSummary`. Claim topics map loosely to ERC-8004 feedback tags: both are labels a reader filters on, but tags are free text written by anyone. The ERC-8004 "Identity Registry" shares a name with the T-REX Identity Registry but is a different thing, an ERC-721 directory of agents rather than an allowlist that maps wallets to identities. The ReputationRegistry of ONCHAINID 3 is not the ERC-8004 Reputation Registry either, because only a manager role writes to it. The T-REX "Agent" role (an operator appointed by the token owner) is also unrelated to an ERC-8004 agent (the AI service itself). <Cite ids="src-erc-3643-spec src-onchainid-identity src-erc-8004-spec src-orbit-erc-3643-reputation-registry" />
 
 ## The bridge: ERC-8226
 
-The only ERC in the `ethereum/ERCs` repository that names both standards is [ERC-8226 "Regulated Agent Mandate"](https://eips.ethereum.org/EIPS/eip-8226), a Draft created on 2026-04-12 (GitHub code search, 2026-10-18). <Cite ids="src-orbit-ercs-search-3643-8004" /> It is agnostic to both: it names ERC-3643 or ERC-7943 as examples of the token-compliance layer and a registry such as ERC-8004 as an example of the agent-identity layer, and adds a mandate layer between them. <Cite ids="src-erc-8226" /> The erc3643.org home page mentioned neither AI agents nor ERC-8004 when read on 2026-10-18, which is an absence of evidence only. <Cite ids="src-erc3643-association src-orbit-ercs-search-3643-8004" /> Tokeny, which first built T-REX, wrote in May 2023 that AI agents need programmable financial infrastructure such as blockchains; the post names no agent identity standard. <Cite ids="src-tokeny-ai-2023" />
+The only ERC in the `ethereum/ERCs` repository that connects both standards is [ERC-8226 "Regulated Agent Mandate"](https://eips.ethereum.org/EIPS/eip-8226), a Draft created on 2026-04-12; it was also the only one that named both when searched on 2026-10-18. <Cite ids="src-orbit-ercs-search-3643-8004" /> ERC-8432, a Draft for onchain IP asset and license registries merged on 2026-11-25, now also mentions both, in passing. <Cite ids="src-orbit-erc-3643-erc-8432" /> It is agnostic to both: it names ERC-3643 or ERC-7943 as examples of the token-compliance layer and a registry such as ERC-8004 as an example of the agent-identity layer, and adds a mandate layer between them. <Cite ids="src-erc-8226" /> The erc3643.org home page mentioned neither AI agents nor ERC-8004 when read on 2026-10-18 and again on 2026-11-28, which is an absence of evidence only. <Cite ids="src-erc3643-association src-orbit-ercs-search-3643-8004" /> Tokeny, which first built T-REX, wrote in May 2023 that AI agents need programmable financial infrastructure such as blockchains; the post names no agent identity standard. <Cite ids="src-tokeny-ai-2023" />
 
 ## Status history
 
@@ -80,4 +100,10 @@ The only ERC in the `ethereum/ERCs` repository that names both standards is [ERC
 - 2025-06-12: the ERC-3643 organization repository publishes `4.1.3` (marked latest) and `4.2.0-beta1`. <Cite ids="src-erc-3643-repo" />
 - 2025-10-28: last push to `TokenySolutions/T-REX` before archiving (the archive date itself is not exposed). <Cite ids="src-trex-repo" />
 - 2026-04-12: ERC-8226 created, naming ERC-3643 as an example token-compliance layer for agents. <Cite ids="src-erc-8226" />
-- 2026-08-28: last push to `ERC-3643/ERC-3643` as of 2026-10-11. <Cite ids="src-erc-3643-repo" />
+- 2026-04-24: the `T-REX-Network` GitHub organization is created. <Cite ids="src-orbit-erc-3643-trex-network-repo" />
+- 2026-05-06: `T-REX-Network/T-REX` is created as a fork. <Cite ids="src-orbit-erc-3643-trex-network-repo" />
+- 2026-08-28: last push to `ERC-3643/ERC-3643`, still the latest push on 2026-11-28. <Cite ids="src-erc-3643-repo" />
+- 2026-09-29: OpenZeppelin publishes its ONCHAINID audit. <Cite ids="src-orbit-erc-3643-oz-onchainid-audit" />
+- 2026-11-09: OpenZeppelin publishes its T-REX v5 audit. <Cite ids="src-orbit-erc-3643-oz-trex-audit" />
+- 2026-11-25: ERC-8432 is merged as a Draft and mentions both ERC-3643 and ERC-8004. <Cite ids="src-orbit-erc-3643-erc-8432" />
+- 2026-11-26: T-REX Network publishes T-REX 5.0.0 and ONCHAINID 3.0.0, which add an AI_AGENT identity type. <Cite ids="src-orbit-erc-3643-trex5-release src-orbit-erc-3643-onchainid3-release" />

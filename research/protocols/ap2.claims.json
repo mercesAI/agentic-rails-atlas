@@ -202,7 +202,7 @@
     },
     {
       "id": "clm-ap2-021",
-      "text": "No FIDO specification or public draft based on AP2 was found as of 2026-11-21 on FIDO's specification download page, its agentic AI and payments pages, its news feed or the fido-alliance GitHub organization, although FIDO's Payments Technical Working Group had listed a move of the AP2 and Verifiable Intent specifications to a public repository for September 2026.",
+      "text": "No FIDO specification or public draft based on AP2 was found as of 2026-11-28 on FIDO's specification download page, its agentic AI and payments pages, its news feed or the fido-alliance GitHub organization, although FIDO's Payments Technical Working Group had listed a move of the AP2 and Verifiable Intent specifications to a public repository for September 2026.",
       "sources": [
         "src-ap2-fido-spec-download",
         "src-ap2-fido-agentic-ai",
@@ -210,7 +210,7 @@
       ],
       "confidence": "reported",
       "topic": "governance",
-      "asOf": "2026-11-21"
+      "asOf": "2026-11-28"
     },
     {
       "id": "clm-ap2-022",
@@ -282,27 +282,27 @@
       ],
       "confidence": "verified",
       "topic": "versions",
-      "asOf": "2026-11-21"
+      "asOf": "2026-11-28"
     },
     {
       "id": "clm-ap2-029",
-      "text": "No commit was merged to the AP2 main branch between 2026-04-29 and 2026-11-21.",
+      "text": "No commit was merged to the AP2 main branch between 2026-04-29 and 2026-11-28.",
       "sources": [
         "src-ap2-gh-commits"
       ],
       "confidence": "verified",
       "topic": "versions",
-      "asOf": "2026-11-21"
+      "asOf": "2026-11-28"
     },
     {
       "id": "clm-ap2-030",
-      "text": "After the last commit on main (e1ea56d, merged 2026-04-29) and up to 2026-11-21, 71 pull requests and 57 issues were opened on the AP2 repository, and none of those pull requests was merged.",
+      "text": "After the last commit on main (e1ea56d, merged 2026-04-29) and up to 2026-11-28, 72 pull requests and 59 issues were opened on the AP2 repository, and none of those pull requests was merged.",
       "sources": [
         "src-ap2-gh-issues-since"
       ],
       "confidence": "verified",
       "topic": "metrics",
-      "asOf": "2026-11-21"
+      "asOf": "2026-11-28"
     },
     {
       "id": "clm-ap2-031",
@@ -814,14 +814,16 @@
     },
     {
       "id": "clm-ap2-081",
-      "text": "A receipt's reference is the hash of the closed mandate it binds to, computed the same way as sd_hash.",
+      "text": "The AP2 specification's dispute verification section says a receipt's reference must match the hash of the closed mandate it binds to, calculated in the same manner as sd_hash would be. The Python SDK computes it differently: see the SDK claim on the leaf JWT.",
       "sources": [
         "src-ap2-schema-receipts",
-        "src-ap2-agent-authorization"
+        "src-ap2-agent-authorization",
+        "src-ap2-spec-v02"
       ],
       "confidence": "verified",
       "topic": "objects",
-      "specVersion": "0.2"
+      "specVersion": "0.2",
+      "asOf": "2026-11-28"
     },
     {
       "id": "clm-ap2-082",
@@ -1737,6 +1739,32 @@
       "confidence": "verified",
       "asOf": "2026-11-14",
       "topic": "compliance"
+    },
+    {
+      "id": "clm-ap2-229",
+      "text": "Issue 405 (2026-11-23), opened by a third party, reports that the AP2 specification and the Python SDK compute the receipt reference differently; docs PR 406 (2026-11-24), by the same account, proposes to change the specification text to the SDK's rule. Both were open and unmerged on 2026-11-28, with no maintainer response seen and main unchanged since 2026-04-29. The atlas reads the two rules as different whenever the closed mandate carries disclosures, because the specification's sd_hash wording points at the whole SD-JWT with its disclosures and the SDK hashes the issuer-signed JWT alone; the specification text itself says only 'in the same manner as sd_hash'. This is an inconsistency between text and code, not an exploit.",
+      "sources": [
+        "src-ap2-issue-405",
+        "src-ap2-pr-406",
+        "src-ap2-spec-v02",
+        "src-ap2-sdk-mandate-py",
+        "src-ap2-gh-commits"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "security",
+      "specVersion": "0.2"
+    },
+    {
+      "id": "clm-ap2-230",
+      "text": "Issue 404 (2026-11-23), opened by a third party, reports that the decoded mandate examples in the AP2 documentation do not match their encoded tokens because the printed cnf key is not a valid P-256 point; it was open on 2026-11-28 and the atlas did not reproduce it.",
+      "sources": [
+        "src-ap2-issue-404"
+      ],
+      "confidence": "reported",
+      "asOf": "2026-11-28",
+      "topic": "security",
+      "specVersion": "0.2"
     }
   ]
 }

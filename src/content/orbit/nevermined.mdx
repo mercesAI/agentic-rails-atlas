@@ -15,13 +15,16 @@ relations:
     note: "Docs show x402 payments carried inside AP2 and A2A messages (demo)."
   - to: stripe-mpp
     type: compatible-with
-    note: "The facilitator documents accepting MPP payments, though it expands the name differently."
+    note: "The facilitator documents accepting MPP payments, though it expands the name differently, and its docs describe a buyer-side Router that pays MPP charges and sessions on Tempo."
 sources:
   - src-orbit-nevermined-facilitator
   - src-orbit-nevermined-ap2
   - src-orbit-nevermined-repo
   - src-nevermined-vic
-lastVerified: "2026-10-11"
+  - src-orbit-nevermined-router-mpp-docs
+  - src-orbit-nevermined-sessions-post
+  - src-orbit-nevermined-payments-pr-520
+lastVerified: "2026-11-28"
 ---
 
-Nevermined runs an [x402](/p/x402/) facilitator and describes an x402 Smart Accounts Extension built on ERC-4337 smart accounts for plans, credits and subscriptions. <Cite ids="src-orbit-nevermined-facilitator" /> Its docs show an ADK demo that carries Nevermined x402 payments inside [AP2](/p/ap2/) and A2A messages. <Cite ids="src-orbit-nevermined-ap2" /> The facilitator also accepts MPP, which Nevermined's docs expand as "Merchant Payment Protocol", a different name from the Machine Payments Protocol. <Cite ids="src-orbit-nevermined-facilitator" /> The company has also published a third-party review of Visa Intelligent Commerce, and its SDK `nevermined-io/payments` is Apache-2.0. <Cite ids="src-nevermined-vic src-orbit-nevermined-repo" />
+Nevermined runs an [x402](/p/x402/) facilitator and describes an x402 Smart Accounts Extension built on ERC-4337 smart accounts for plans, credits and subscriptions. <Cite ids="src-orbit-nevermined-facilitator" /> Its docs show an ADK demo that carries Nevermined x402 payments inside [AP2](/p/ap2/) and A2A messages. <Cite ids="src-orbit-nevermined-ap2" /> The facilitator also accepts MPP, which Nevermined's docs expand as "Merchant Payment Protocol", a different name from the Machine Payments Protocol. <Cite ids="src-orbit-nevermined-facilitator" /> The company has also published a third-party review of Visa Intelligent Commerce, and its SDK `nevermined-io/payments` is Apache-2.0. <Cite ids="src-nevermined-vic src-orbit-nevermined-repo" /> Its docs also describe a Router that pays services on the buyer's behalf over both x402 and MPP; for MPP it pays `tempo` charges and, when a challenge offers no `tempo`, `evm` charges on Base, and the docs say it supports sessions (payment channels) in production. <Cite ids="src-orbit-nevermined-router-mpp-docs" /> A Nevermined post of 2026-11-03 says payment sessions are live and describes runs against a QuickNode session endpoint on Tempo mainnet, which is Nevermined's own account. <Cite ids="src-orbit-nevermined-sessions-post" /> Separately, `nevermined-io/payments` v1.16.0 (2026-11-26) closed a gap in its Express `paymentMiddleware` through which a request such as `POST /ASK`, `POST /ask/` or a `HEAD` on a `GET` route could reach a protected handler without payment. The repository lists no advisory, the change concerns Nevermined's own x402 paywall and not MPP, and the maintainers' description is the only source. <Cite ids="src-orbit-nevermined-payments-pr-520" />

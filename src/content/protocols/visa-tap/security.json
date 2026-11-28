@@ -1,6 +1,6 @@
 {
   "protocol": "visa-tap",
-  "summary": "TAP proves that a key from a payment scheme's store signed this host and path, for a stated purpose, within 8 minutes. Everything else is trust placed in a party: Visa's onboarding, outlined in its VIC docs but with the steps not public, and its key store, the verifier's choice to keep nonces, and the merchant's handling of personal data. The minimum signature leaves the method, the query and the body unbound, body objects have no defined canonicalization (the specification says only: all fields in the order received). The JWKS the specification named until October 2026 holds no key that matches its examples. As of 2026-10-19 no CVE or GitHub advisory names TAP and no attack paper on it was found on arXiv; the threats below come from reading the specification and the sample code.",
+  "summary": "TAP proves that a key from a payment scheme's store signed this host and path, for a stated purpose, within 8 minutes. Everything else is trust placed in a party: Visa's onboarding, outlined in its VIC docs but with the steps not public, and its key store, the verifier's choice to keep nonces, and the merchant's handling of personal data. The minimum signature leaves the method, the query and the body unbound, body objects have no defined canonicalization (the specification says only: all fields in the order received). The JWKS the specification named until October 2026 holds no key that matches its examples. Visa CLI's own profile signs more (method, query, body digest, 60 seconds) and, per its docs, does not interoperate with the published minimum. As of 2026-10-19 no CVE or GitHub advisory names TAP and no attack paper on it was found on arXiv; the threats below come from reading the specification and the sample code.",
   "threats": [
     {
       "id": "visa-tap-t1",
@@ -13,10 +13,11 @@
       ],
       "impact": "Requests from the attacker pass every TAP check; merchants extend agent-level trust to them.",
       "mitigatedBySpec": "no",
-      "implementerNotes": "TAP specifies no revocation list or key status endpoint; removal from the key store or expiry is the only stop. Merchants should combine TAP with other signals and cache keys briefly.",
+      "implementerNotes": "TAP specifies no revocation list or key status endpoint; removal from the key store or expiry is the only stop. Visa Crypto Labs' docs say the Visa Agent Directory answers 404 for a revoked key and sends no notice, and that Visa CLI's registry may serve a cached answer for 60 seconds, so look the key up again before anything consequential. Merchants should combine TAP with other signals and cache keys briefly.",
       "sources": [
         "src-visa-tap-spec",
-        "src-visa-tap-jwks"
+        "src-visa-tap-jwks",
+        "src-visa-tap-visa-cli-docs"
       ]
     },
     {
@@ -113,10 +114,11 @@
       ],
       "impact": "Keys from an untrusted path could be accepted as Visa's.",
       "mitigatedBySpec": "no",
-      "implementerNotes": "Accept keys only from a channel Visa documents; pin the key store origin; alert on unknown keyids.",
+      "implementerNotes": "Accept keys only from a channel Visa documents; pin the key store origin, and for Visa CLI agents pin the Visa Agent Directory or Visa CLI registry origin and compare Signature-Agent with an allowlist instead of fetching it; alert on unknown keyids.",
       "sources": [
         "src-visa-tap-jwks",
-        "src-visa-tap-spec"
+        "src-visa-tap-spec",
+        "src-visa-tap-visa-cli-docs"
       ]
     },
     {
@@ -155,18 +157,20 @@
       "id": "visa-tap-t10",
       "stride": "E",
       "title": "Interoperability gaps bypass verification",
-      "description": "Sample code builds non-RFC signature bases, uses an unregistered algorithm name, and its CDN proxy protects only /product/ paths, skipping the tag and window checks. Implementations copied from it can be bypassed.",
+      "description": "Sample code builds non-RFC signature bases, uses an unregistered algorithm name, and its CDN proxy protects only /product/ paths, skipping the tag and window checks. Implementations copied from it can be bypassed. Three further defects check out in the sample code at 16d59bd: the agent prints the first 20 characters of its base64 Ed25519 private key; the registry's key lookup ignores the state of the agent, so a deactivated agent's key still resolves; and the CDN proxy leaves out covered components it cannot derive when it rebuilds the signature base. Four open pull requests of 2026-11-24 propose fixes; none is merged.",
       "preconditions": [
         "A deployment reuses the sample code"
       ],
       "impact": "Checkout and API paths left unverified; old or mis-tagged signatures accepted.",
       "mitigatedBySpec": "no",
-      "implementerNotes": "Use a conformant RFC 9421 library, verify every path that matters, and check the tag and window explicitly.",
+      "implementerNotes": "Use a conformant RFC 9421 library, verify every path that matters, and check the tag and window explicitly. Never copy the sample's logging or registry code into production.",
       "sources": [
         "src-visa-tap-cdn-proxy",
         "src-visa-tap-merchant-verifier",
         "src-visa-tap-agent-app",
-        "src-rfc9421"
+        "src-rfc9421",
+        "src-visa-tap-agent-registry",
+        "src-visa-tap-gh-pr-33"
       ]
     },
     {

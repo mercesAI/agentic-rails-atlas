@@ -1551,10 +1551,12 @@
     },
     {
       "id": "clm-x402-154",
-      "text": "The builder-code extension provides on-chain attribution but not revenue sharing; affiliate splits come from the third-party x402aff package.",
+      "text": "The builder-code extension provides on-chain attribution but not revenue sharing; payment splits among several recipients are a separate optional extension of the exact scheme (on Solana, merged on main 2026-10-26, SDKs on main 2026-11-24), and affiliate splits otherwise come from the third-party x402aff package.",
       "sources": [
         "src-x402-ext-builder-code",
-        "src-x402-docs-devtools"
+        "src-x402-docs-devtools",
+        "src-x402-spec-exact-svm-bf518aa",
+        "src-x402-gh-pr-3968"
       ],
       "confidence": "verified",
       "topic": "controls"
@@ -2738,37 +2740,37 @@
     },
     {
       "id": "clm-x402-266",
-      "text": "CVE-2026-113603, assigned by the third-party CNA VulnCheck and published on 2026-10-20 (public since 2026-10-17), rates a payment bypass in the sign-in-with-x (SIWX) server extension as medium (CVSS 3.1 6.5, CVSS 4.0 6.9). A client pays for the cheapest SIWX-protected route but names an expensive route in PaymentPayload.resource.url; the settle hook records the payment under that path, so later requests to the expensive route pass with only a SIGN-IN-WITH-X header. The record lists @x402/extensions 2.3.1 to 2.28.0, PyPI x402 2.11.0 to 2.25.0 and the Go module 2.16.0 to 2.28.0 as affected.",
+      "text": "CVE-2026-113603, assigned by the third-party CNA VulnCheck and published on 2026-10-20 (public since 2026-10-17), rates a payment bypass in the sign-in-with-x (SIWX) server extension as medium (CVSS 3.1 6.5, CVSS 4.0 6.9). A client pays for the cheapest SIWX-protected route but names an expensive route in PaymentPayload.resource.url; the settle hook records the payment under that path, so later requests to the expensive route pass with only a SIGN-IN-WITH-X header. The record lists @x402/extensions 2.3.1 to 2.28.0, PyPI x402 2.11.0 to 2.25.0 and the Go module 2.16.0 to 2.28.0 as affected. The record was last updated on 2026-10-21 (read 2026-11-28).",
       "sources": [
         "src-x402-cve-2026-113603",
         "src-x402-vulncheck-siwx",
         "src-x402-gh-issue-3838"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-14",
+      "asOf": "2026-11-28",
       "topic": "security"
     },
     {
       "id": "clm-x402-267",
-      "text": "GitHub mirrors CVE-2026-113603 as GHSA-vxw2-vmfp-vrg3, an unreviewed, medium-severity advisory with no package mapping, so advisory queries by package do not return it. The report (issue #3838, 2026-10-17) and the fix (PR #3840, opened 2026-10-18) were both still open on 2026-11-21, and the x402 maintainers had published no advisory of their own for it.",
+      "text": "GitHub mirrors CVE-2026-113603 as GHSA-vxw2-vmfp-vrg3, an unreviewed, medium-severity advisory with no package mapping, so advisory queries by package do not return it. The report (issue #3838, 2026-10-17) and the fix (PR #3840, opened 2026-10-18) were both still open as read on 2026-11-28 (PR #3840 last updated 2026-11-12), and the x402 maintainers had published no advisory of their own for it.",
       "sources": [
         "src-x402-ghsa-vxw2",
         "src-x402-gh-issue-3838",
         "src-x402-gh-pr-3840"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "security"
     },
     {
       "id": "clm-x402-268",
-      "text": "On 2026-11-14 the SIWX settle hooks of the TypeScript, Python and Go SDKs, on the main branch and in the 2026-11-12 releases (@x402/extensions 2.31.0, PyPI x402 2.28.0, Go v2.31.0), still recorded the path from the client-supplied PaymentPayload.resource.url, so releases after the ranges in the CVE record (@x402/extensions 2.29.0 to 2.31.0, PyPI x402 2.26.0 to 2.28.0, Go v2.29.0 to v2.31.0) appear to be affected too. This is an inference from the code and the open fix, not a statement in the record.",
+      "text": "At the release tags of 2026-11-20 (@x402/extensions 2.32.0, PyPI x402 2.29.0, Go v2.32.0) and on main at commit bf518aa, as read on 2026-11-28, the SIWX settle hooks of the TypeScript, Python and Go SDKs still record the path from the client-supplied PaymentPayload.resource.url, as they did at the 2026-11-12 tags. The CVE record names older ranges (@x402/extensions 2.3.1 to 2.28.0, PyPI x402 2.11.0 to 2.25.0, Go 2.16.0 to 2.28.0), so releases after those ranges appear to be affected too. That is a reading of the code and of the open fix (PR #3840), not a statement in the record and not a test of exploitability.",
       "sources": [
         "src-x402-gh-pr-3840",
         "src-x402-cve-2026-113603"
       ],
-      "confidence": "unverified",
-      "asOf": "2026-11-14",
+      "confidence": "verified",
+      "asOf": "2026-11-28",
       "topic": "security"
     },
     {
@@ -2808,28 +2810,29 @@
     },
     {
       "id": "clm-x402-272",
-      "text": "Issue #3850 (opened 2026-10-19, open on 2026-11-21) reports a paywall bypass in the legacy V1 middleware of npm x402 1.2.0, which x402-express and x402-hono use: the middleware decodes the request path before it matches paid routes, so an encoded slash in a route parameter (for example /api/4%2f2/premium-content) skips payment while the framework still serves the handler. Issue #4038 (2026-10-28) reports the same fail-open reproduced against live endpoints. No GHSA or CVE covers it.",
+      "text": "Issue #3850 (opened 2026-10-19, closed as completed on 2026-11-24) reported a paywall bypass in the legacy V1 middleware of npm x402 1.2.0, which x402-express and x402-hono use: the middleware decoded the request path before it matched paid routes, so an encoded slash in a route parameter (for example /api/4%2f2/premium-content) skipped payment while the framework still served the handler. Issue #4038 (2026-10-28), which reports the same fail-open reproduced against live endpoints and a side effect on failed settlement in x402-express 1.2.0, was still open as read on 2026-11-28. No GHSA or CVE covers it.",
       "sources": [
         "src-x402-gh-issue-3850",
         "src-x402-gh-issue-4038"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "security"
     },
     {
       "id": "clm-x402-273",
-      "text": "On 2026-11-21 npm x402, x402-express and x402-hono were still at 1.2.0 (2026-04-16). Their READMEs say the V1 packages are deprecated and will only receive security patches, yet no V1 release contains the HEAD-request fix (#3796), the paywall script-injection fix (#3855) or a fix for the issue #3850 bypass. V2 is not affected by that bypass: @x402/core has matched routes against both escaped and decoded paths since 2.27.0.",
+      "text": "As read on 2026-11-28, npm x402, x402-express and x402-hono were still at 1.2.0 (2026-04-16). Their READMEs say the V1 packages are deprecated and will only receive security patches, yet no V1 release contains the HEAD-request fix (#3796), the paywall script-injection fix (#3855) or the fix for the issue #3850 bypass, which PR #3857 merged to main on 2026-11-24. V2 was not affected by that bypass: @x402/core has matched routes against both escaped and decoded paths since 2.27.0.",
       "sources": [
         "src-x402-npm-legacy",
         "src-x402-legacy-readme",
         "src-x402-gh-pr-3796",
         "src-x402-gh-pr-3855",
         "src-x402-gh-issue-3850",
-        "src-x402-core-changelog"
+        "src-x402-core-changelog",
+        "src-x402-gh-pr-3857"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "security"
     },
     {
@@ -2897,7 +2900,7 @@
     },
     {
       "id": "clm-x402-280",
-      "text": "PR #4316 (merged 2026-11-18) fixed facilitator and server voucher verification in the TypeScript, Go and Python SDKs, and PR #4319 (merged 2026-11-19) fixed client recovery from a corrective 402 and, in Go, refund-authorizer verification. Per their changelogs both shipped on 2026-11-20 in @x402/evm 2.32.0, PyPI x402 2.29.0 and Go v2.32.0. On 2026-11-21 the advisory itself still listed no patched version for any of the three packages.",
+      "text": "PR #4316 (merged 2026-11-18) fixed facilitator and server voucher verification in the TypeScript, Go and Python SDKs, and PR #4319 (merged 2026-11-19) fixed client recovery from a corrective 402 and, in Go, refund-authorizer verification. Per their changelogs both shipped on 2026-11-20 in @x402/evm 2.32.0, PyPI x402 2.29.0 and Go v2.32.0. As read on 2026-11-28 (and on 2026-11-21) the advisory itself still lists no patched version for any of the three packages.",
       "sources": [
         "src-x402-gh-pr-4316",
         "src-x402-gh-pr-4319",
@@ -2908,17 +2911,17 @@
         "src-x402-npm-evm"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "security"
     },
     {
       "id": "clm-x402-281",
-      "text": "On 2026-11-21 GHSA-5cgh-j82v-jvrj was in neither the GitHub Advisory Database (github.com/advisories answered HTTP 404, and an API query by the GHSA id returned no record of any type) nor OSV (HTTP 404), and package-based advisory queries for @x402/evm returned nothing.",
+      "text": "As read on 2026-11-28, GHSA-5cgh-j82v-jvrj was still in neither the GitHub Advisory Database (api.github.com/advisories/GHSA-5cgh-j82v-jvrj answered HTTP 404) nor OSV (api.osv.dev answered HTTP 404). On 2026-11-21 the same two lookups, an API query by the GHSA id for any record type, and package-based advisory queries for @x402/evm returned nothing.",
       "sources": [
         "src-x402-ghsa-5cgh-db"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "security"
     },
     {
@@ -3056,48 +3059,52 @@
     },
     {
       "id": "clm-x402-293",
-      "text": "AWS announced AI traffic monetization for AWS WAF Bot Control on 2026-06-15. A Monetize rule, supported only on web ACLs associated with Amazon CloudFront distributions, answers a request without a valid payment with HTTP 402 using x402: a price in USDC, accepted networks (Base and Solana), the publisher's payTo address, a maximum timeout and the scheme. AWS WAF verifies the payment at the edge, settles it on chain through Coinbase Developer Platform's x402 facilitator after a successful origin fetch, and skips settlement when the origin returns 4xx or 5xx. Prices can differ by verification tier, Web Bot Auth signatures included; payouts go to any wallet on the supported networks; AWS takes no fee on content revenue and charges nothing beyond standard AWS WAF pricing; test mode uses testnets such as Base Sepolia or Solana Devnet.",
+      "text": "AWS announced AI traffic monetization for AWS WAF Bot Control on 2026-06-15. A Monetize rule, supported only on web ACLs associated with Amazon CloudFront distributions, answers a request without a valid payment with HTTP 402 using x402: a price in USDC, accepted networks (Base and Solana), the publisher's payTo address, a maximum timeout and the scheme. AWS WAF verifies the payment at the edge, settles it on chain through Coinbase Developer Platform's x402 facilitator after a successful origin fetch, and skips settlement when the origin returns 4xx or 5xx. Prices can differ by verification tier, Web Bot Auth signatures included; payouts at launch went to any wallet the publisher named on the supported networks, and since 2026-11-05 a Stripe connected account is an alternative; AWS takes no fee on content revenue and charges nothing beyond standard AWS WAF pricing; test mode uses testnets such as Base Sepolia or Solana Devnet.",
       "sources": [
         "src-x402-aws-waf-monetization",
         "src-x402-aws-waf-monetization-blog",
-        "src-x402-aws-waf-docs"
+        "src-x402-aws-waf-docs",
+        "src-x402-aws-waf-stripe-payouts"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "ecosystem"
     },
     {
       "id": "clm-x402-294",
-      "text": "AWS's What's New post and AWS News Blog post of 2026-06-15 said integration with Stripe for direct account payments and MPP support were coming soon; the AWS WAF developer guide read on 2026-11-21 still describes only x402, with settlement through Coinbase Developer Platform's facilitator.",
+      "text": "AWS's What's New post and AWS News Blog post of 2026-06-15 said integration with Stripe for direct account payments and MPP support were coming soon. The Stripe payout option followed on 2026-11-05 (AWS's What's New post and the WAF developer guide's document history). As read on 2026-11-28, the guide's how-it-works page still describes only x402, with settlement through Coinbase Developer Platform's facilitator, and none of the guide pages read, or the 2026-11-05 post, names MPP.",
       "sources": [
         "src-x402-aws-waf-monetization",
         "src-x402-aws-waf-monetization-blog",
-        "src-x402-aws-waf-docs"
+        "src-x402-aws-waf-docs",
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-doc-history",
+        "src-x402-aws-waf-getting-started"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "ecosystem"
     },
     {
       "id": "clm-x402-295",
-      "text": "Coinbase's Agentic Wallet CLI, npm package awal 2.12.3, published on 2026-11-20 and not marked deprecated, ships a sunset module with the phases off, announced and withdraw_only. Its notice says Payments MCP and Agentic Wallet (awal) are being retired in favor of Coinbase Wallet MCP, a different wallet to which funds do not move automatically, and in withdraw_only it blocks x402 payments and trades. The CLI reads the phase from payments-mcp.coinbase.com/api/sunset and treats any failure as off; that endpoint answered HTTP 404 on 2026-11-21, so the notice was not shown and nothing was blocked.",
+      "text": "Coinbase's Agentic Wallet CLI, npm package awal 2.12.3, published on 2026-11-20 and not marked deprecated (still the latest as read on 2026-11-28), ships a sunset module with the phases off, announced and withdraw_only. Its notice says Payments MCP and Agentic Wallet (awal) are being retired in favor of Coinbase Wallet MCP, a different wallet to which funds do not move automatically, and in withdraw_only it blocks x402 payments and trades. The CLI reads the phase from payments-mcp.coinbase.com/api/sunset and treats any failure as off. That endpoint answered HTTP 404 on 2026-11-21; as read on 2026-11-28 it answers HTTP 200 with phase off and no withdrawal deadline, so the notice is not shown and nothing is blocked. The response is undated, so the day it went live is unknown.",
       "sources": [
         "src-x402-awal-sunset",
         "src-x402-awal-sunset-endpoint"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "ecosystem"
     },
     {
       "id": "clm-x402-296",
-      "text": "On 2026-11-21 the former Agentic Wallet docs (/x402/agentic-accounts/agentic-wallet, /agentic-wallet/welcome, /agentic-wallet/mcp/welcome and /agentic-wallet/cli/quickstart) and the CLI's migration link answered HTTP 308 with a redirect to the Wallet MCP page. The CDP changelog carried no retirement entry: its newest entry (2026-11-17) is about wallet key export. npm @coinbase/payments-mcp was still 1.0.5 (2025-10-22) and not marked deprecated.",
+      "text": "As read on 2026-11-28 the former Agentic Wallet docs (/x402/agentic-accounts/agentic-wallet, /agentic-wallet/welcome and the CLI's migration link) answered HTTP 308 with a redirect to the Wallet MCP page, as they did on 2026-11-21. The CDP changelog carried no retirement entry: its newest entry is November 20, 2026 (Travel Rule fields), after November 17, 2026 (wallet key export). npm @coinbase/payments-mcp was still 1.0.5 (2025-10-22) and not marked deprecated.",
       "sources": [
         "src-x402-cdp-agentic-wallet",
         "src-x402-cdp-changelog"
       ],
       "confidence": "verified",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "topic": "ecosystem"
     },
     {
@@ -3187,6 +3194,203 @@
       "confidence": "verified",
       "asOf": "2026-11-18",
       "topic": "controls"
+    },
+    {
+      "id": "clm-x402-305",
+      "text": "AWS's What's New post of 2026-11-05 says AWS WAF AI traffic monetization now integrates with Stripe: publishers, content owners and API providers can collect stablecoin payments from AI bots and agents that settle in local currency to their Stripe balance, without holding stablecoins or managing a crypto wallet, after connecting a Stripe account through Stripe Connect in the AWS WAF console. The WAF developer guide's document history dates its connected account settlement text 2026-11-05. The guide says a publisher chooses in MonetizationConfig between CryptoConfig (its own wallet addresses) and ConnectedAccountConfigs (a connected account with a third-party payment provider, Stripe, referenced by its Amazon Resource Name); in either case AWS says it is not a party to or in the flow of funds.",
+      "sources": [
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-doc-history",
+        "src-x402-aws-waf-payment-docs"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "ecosystem"
+    },
+    {
+      "id": "clm-x402-306",
+      "text": "With a connected account, the AWS WAF developer guide says per-network deposit addresses are provisioned on the publisher's behalf, USDC goes to the deposit address, and settlement is still provided by Coinbase Developer Platform's x402 facilitator. For a connected account the guide lists only the BASE and SOLANA chains, prices from 0.01 to 999999.99 USDC with up to two decimal places (self-managed wallets accept 0.001), no test currency mode, one connected account and the commercial AWS partition only; a chain can be served by the publisher's own wallet or by the connected account, not both. The 2026-11-05 post says the integration adds no charge for AWS WAF customers on Amazon CloudFront and that standard AWS WAF and Stripe processing fees apply. None of the pages read says who converts USDC to local currency or what Stripe charges, and no page read names MPP; the how-it-works page read on 2026-11-28 still names only x402.",
+      "sources": [
+        "src-x402-aws-waf-payment-docs",
+        "src-x402-aws-waf-getting-started",
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-docs"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "ecosystem"
+    },
+    {
+      "id": "clm-x402-307",
+      "text": "PR #3857 (merged 2026-11-24, commit f60ff2e9) changed findMatchingRoute in the legacy V1 middleware so that it also tests each route pattern against the raw request path; a route parameter that contains %2F or %5C no longer skips payment. Issue #3850 was closed as completed seconds after the merge. The change is on main and its changeset marks a patch release of npm x402, but as read on 2026-11-28 no V1 release carries it: x402, x402-express, x402-hono, x402-fetch and x402-next were still 1.2.0 (2026-04-16) and x402-axios 1.2.1 (2026-05-29). No GHSA or CVE covers the bypass.",
+      "sources": [
+        "src-x402-gh-pr-3857",
+        "src-x402-gh-issue-3850",
+        "src-x402-npm-legacy"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-308",
+      "text": "The exact scheme gained an optional multi-payee splits extension on 2026-10-26 (PR #3221), and PR #3968 (merged 2026-11-24, commit 5f1a2acc) implemented it for Solana in the TypeScript, Go and Python SDKs on main. PaymentRequirements.extra.splits holds 1 to 8 entries, each with a payTo, an absolute amount, an optional memo of at most 566 bytes and an optional ataCreationRequired flag. The top-level amount is the total, payTo receives the remainder, which must stay above zero, and all legs settle in one transaction. A facilitator advertises support in /supported as maxSplits (0 to 8; absent means none) and ataCreationSponsored. No release carries the SDK change as read on 2026-11-28; @x402/core 2.32.0, PyPI x402 2.29.0 and Go v2.32.0 of 2026-11-20 are still the latest.",
+      "sources": [
+        "src-x402-gh-pr-3968",
+        "src-x402-gh-pr-3221",
+        "src-x402-spec-exact-bf518aa",
+        "src-x402-spec-exact-svm-bf518aa"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "objects"
+    },
+    {
+      "id": "clm-x402-309",
+      "text": "In the same change of 2026-11-24 the specification reworded the client's duty for splits. The exact scheme text had said clients must verify that splits contain only recipients and amounts they agreed to before authorizing payment, because a malicious server could otherwise inject splits to divert funds. It now says clients must validate the split schema and amount semantics before signing, should accept valid split terms without a separate split-specific approval step, and that applications may screen recipients, amounts and labels through their existing before-payment policy hooks, as for the primary payTo. The Solana binding renamed its client section 'Client Validation and Recipient Policy'.",
+      "sources": [
+        "src-x402-spec-exact-bf518aa",
+        "src-x402-spec-exact-svm-bf518aa",
+        "src-x402-gh-pr-3968"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "controls"
+    },
+    {
+      "id": "clm-x402-310",
+      "text": "Three pull requests changed the EVM batch-settlement facilitators on main so that a refund request without a refund-authorizer signature is rejected (error invalid_batch_settlement_evm_refund_authorizer_signature) instead of being signed with the facilitator's own authorizer key: Go #4394 (merged 2026-11-24), TypeScript #4417 and Python #4416 (both merged 2026-11-25). The Go change applies when no caller-identity resolver is configured and also rejects self-managed refunds for channels held in its voucher store; the facilitator advertises delegatedRefund next to receiverAuthorizer in /supported, false unless a caller-identity resolver is configured. At the release tags of 2026-11-20 (@x402/evm 2.32.0, PyPI x402 2.29.0) the TypeScript and Python facilitators sign a refund that lacks the signature when the channel's receiver authorizer is the facilitator's authorizer key. The batch-settlement specification already said that a facilitator holding a delegated receiver authorizer must authenticate the caller of a refund, and the maintainers' drift tracker (issue #4415) lists the TypeScript and Python behavior as drift from Go. No release carries the change as read on 2026-11-28, no advisory or CVE exists, and no source calls it a vulnerability.",
+      "sources": [
+        "src-x402-gh-pr-4394",
+        "src-x402-gh-pr-4416",
+        "src-x402-gh-pr-4417",
+        "src-x402-gh-issue-4415",
+        "src-x402-spec-batch-evm-bf518aa"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-311",
+      "text": "As read on 2026-11-28, these middleware fixes are merged on main and in no release. When settlement fails after the handler has run, the Express (PR #4420), Fastify (#4444) and Go net/http, Gin and Echo (#4463) adapters now restore the response headers saved before the handler, so a 402 or 502 no longer carries handler headers such as Set-Cookie or Content-Disposition; Hono and Next.js already built a fresh response. The Express middleware no longer settles a payment when a handler reports failure only through res.writeHead (#4374), a case where the buyer received a 500 with a successful PAYMENT-RESPONSE header, and the Hono middleware no longer answers 402 after settling a 204, 205 or 304 response (#4375). A Go builder-code parser fix bounds a suffix length and the preallocation of nested CBOR containers (#4465). The merge dates are 2026-11-26 or 2026-11-27, and no advisory covers them.",
+      "sources": [
+        "src-x402-gh-pr-4420",
+        "src-x402-gh-pr-4444",
+        "src-x402-gh-pr-4463",
+        "src-x402-gh-pr-4374",
+        "src-x402-gh-pr-4375",
+        "src-x402-gh-pr-4465"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-312",
+      "text": "Apify announced on 2026-11-24 that agents can pay for Apify Actors over x402 through Apify AGI (Agent General Interface, agi.apify.com) with no account or API key. In the prepaid-token mode one exact payment in USDC on Base, or in USDC or USDT on Solana, buys a temporary Apify API token with a fixed spending cap; the smallest token is 1 USD, it expires after 14 days and unused balance is not refunded. In the single-run mode AGI runs one Actor over the batch-settlement scheme on Base only: the agent funds a payment channel once and sets a ceiling per run, AGI claims the actual cost from 0.001 USD up to the ceiling, and unused balance returns to the wallet after 24 hours of inactivity. Apify says AGI sells the same prepaid token over MPP and by card, and its AGENTS.md also lists Skyfire. An unpaid request to the prepaid-token endpoint answered 402 with three exact options (USDC on Base, USDC and USDT on Solana) on 2026-11-28. The pages read do not name the facilitator Apify uses.",
+      "sources": [
+        "src-x402-apify-blog",
+        "src-x402-apify-agi-agents",
+        "src-x402-apify-docs"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "ecosystem"
+    },
+    {
+      "id": "clm-x402-313",
+      "text": "A summary on Stabledash's Neo show page, published on 2026-11-24, says Visa's crypto lead Cuy Sheffield gets a weekly report on on-chain agentic volume across x402 and MPP, that it sits around 50,000 USD a week, and that it has not grown meaningfully in six to eight months. The page is a show summary, not a transcript. The figure is a spoken estimate with no published method, chain list or split between the two protocols, and the site did not watch the recording.",
+      "sources": [
+        "src-x402-stabledash-sheffield"
+      ],
+      "confidence": "reported",
+      "asOf": "2026-11-24",
+      "topic": "metrics"
+    },
+    {
+      "id": "clm-x402-314",
+      "text": "TRM Labs published 'Who's Actually Paying? Measuring AI Agent Payments Onchain' on 2026-09-09. Across Base, Solana and Polygon it identified roughly 52.7 million USD in 198.9 million settlement transactions mediated by known x402 facilitators since May 2025. After removing self-paying addresses, bulk flows from one or two payers and sellers with fewer than ten distinct buyers, 25.62 million USD of screened commerce remained, and a permissive and a strict test put the share that appears to be agentic between 0.6 and 7.5 percent of it. The strict test needs a pattern sustained over months and either ERC-8004 registration or payments to more than one seller, and TRM says its price-variation assumption may understate single-purpose agents. TRM gives no end date for its data and publishes no addresses or code.",
+      "sources": [
+        "src-x402-trm-whos-paying"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-09-09",
+      "topic": "metrics"
+    },
+    {
+      "id": "clm-x402-315",
+      "text": "Issue #4367, opened on 2026-11-21 by the operators of paidfor.dev, who disclose that they sell buyer-side x402 clients, reports their own paid calls to Bazaar-listed sellers on Base mainnet with the exact scheme and @x402 2.28 clients: 25,011 calls to 1,036 sellers for about 135 USDC, of which 1,587 (6.3 percent) failed the buyer. In 1,080 the payment settled and the response was an error, empty, truncated or late, and in 507 the 402 quote exceeded the Bazaar listing. In a test of 10 sellers, one purchase intent sent twice with fresh signatures settled twice at 5 of them, and so did a retry after a dropped connection. The authors' data file showed 27,426 paid calls and 6.4 percent failed by count on 2026-11-26, so the figures move. This is a self-published measurement, not peer reviewed, and no account with member or owner rights had commented on the issue as read on 2026-11-28; the failure rate is not a rate for x402 itself.",
+      "sources": [
+        "src-x402-gh-issue-4367",
+        "src-x402-paidfor-data"
+      ],
+      "confidence": "reported",
+      "asOf": "2026-11-28",
+      "topic": "metrics"
+    },
+    {
+      "id": "clm-x402-316",
+      "text": "The x402 docs list of facilitators had 23 entries at commit bf518aa (2026-11-27). Circle Facilitator Service was added by PR #4402 (merged 2026-11-24) and Tempo x402 Facilitator by PR #4411 (merged 2026-11-26), each as the operator's own description and not as an endorsement. Circle's entry says USDC on Arc, Base and Polygon PoS, screening of buyer and seller, settlement gas paid by Circle and a Circle Console API key; Tempo's says exact USDC payments on Base by EIP-3009 or Permit2, payout to sellers in OUSD on Tempo mainnet and a Tempo Console API key. A commit to x402scan on 2026-11-23 added a Brave facilitator: one address on Base for USDC, a first transaction dated 2026-11-11 in the code, and a comment that it is private, settles for the Brave Search API only and takes no outside requests.",
+      "sources": [
+        "src-x402-docs-facilitators-bf518aa",
+        "src-x402-gh-pr-4402",
+        "src-x402-gh-pr-4411",
+        "src-x402-x402scan-brave-facilitator"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "ecosystem"
+    },
+    {
+      "id": "clm-x402-317",
+      "text": "Since 2026-10-26 (PR #3947, commit 51a0664c) the specification on main lists an optional string invalidMessage on VerifyResponse and an optional string errorMessage on SettleResponse, human-readable text for logs and operators. Its section 9 says clients must match on the invalidReason or errorReason code and must not rely on the message text.",
+      "sources": [
+        "src-x402-spec-v2-bf518aa"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-28",
+      "topic": "objects"
+    },
+    {
+      "id": "clm-x402-318",
+      "text": "x402scan's home page showed about 7.83M x402 transactions and about 2.05M USD of volume for its 30-day view read on 2026-11-28 (buckets from 2026-10-28, latest block 2026-11-28T04:45Z), with 41,328 buyers and 14,513 sellers.",
+      "sources": [
+        "src-x402scan-stats-20261128"
+      ],
+      "confidence": "reported",
+      "asOf": "2026-11-28",
+      "topic": "metrics"
+    },
+    {
+      "id": "clm-x402-319",
+      "text": "The agenteconomy.to data file (updatedAt 2026-11-28T05:26Z) counted 207,997,570 cumulative x402 transactions and 43,798,453 USD of stablecoin volume across 12 chains and 18 tracked facilitators. Its monthly series gives 5,087,812 transactions and 274,220 USD for October 2026 and, for November 2026 to the 28th, 12,035,190 transactions and 1,520,646 USD.",
+      "sources": [
+        "src-x402-agenteconomy-stats"
+      ],
+      "confidence": "reported",
+      "asOf": "2026-11-28",
+      "topic": "metrics"
+    },
+    {
+      "id": "clm-x402-320",
+      "text": "ethereum/ERCs merged ERC-8478, 'x402 Payee Verification for ERC-8004 Agents', as a Draft on 2026-11-27 (PR #2132; one author, created 2026-10-30). It has an x402 V2 seller name its ERC-8004 identity in each payment requirement under extra.erc8004, and it treats payTo as bound when the resource origin is listed in the agent's registration file and payTo equals the identity's agent wallet or the agent wallet signed an EIP-712 payee delegation for that payTo, network, asset and origin. A payer, wallet, facilitator or third party runs the check before the payment is signed. No adoption is shown, and the x402 repository at commit bf518aa does not mention the draft.",
+      "sources": [
+        "src-erc-8004-erc-8478"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-11-27",
+      "topic": "identity"
+    },
+    {
+      "id": "clm-x402-321",
+      "text": "Visa CLI's own documentation (the Pay with MPP page, updated 2026-11-18) says its agent pays Tempo charges over MPP, refuses a 402 that offers no Tempo charge, such as a card-only or x402-only one, and states that Visa CLI retired x402. The pages answered HTTP 200 without credentials on 2026-11-28. This is a vendor's statement about its own product.",
+      "sources": [
+        "src-x402-visa-cli-docs-pay-with-mpp"
+      ],
+      "confidence": "reported",
+      "asOf": "2026-11-18",
+      "topic": "relations"
     }
   ]
 }

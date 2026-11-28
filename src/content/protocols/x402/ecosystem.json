@@ -41,20 +41,24 @@
       ]
     },
     {
-      "name": "Facilitators listed in the x402 docs (PayAI, Corbits, Dexter, Fireblocks, Polygon, Celo, NEAR x402 Facilitator, T54 XRPL and others)",
-      "role": "Independent verify and settle services; the docs say the list is not exhaustive.",
+      "name": "Facilitators listed in the x402 docs (PayAI, Corbits, Dexter, Fireblocks, Polygon, Celo, NEAR x402 Facilitator, T54 XRPL, Radius and others)",
+      "role": "Independent verify and settle services; the docs say the list is not exhaustive. It had 23 entries at commit bf518aa (2026-11-27), among them Circle Facilitator Service (added 2026-11-24), Radius Facilitator and Tempo x402 Facilitator (added 2026-11-26). Each entry is the operator's own description, not an endorsement.",
       "status": "unknown",
       "sources": [
+        "src-x402-docs-facilitators-bf518aa",
+        "src-x402-gh-pr-4402",
+        "src-x402-gh-pr-4411",
         "src-x402-docs-facilitators"
       ]
     },
     {
       "name": "Tempo x402 facilitator",
-      "role": "Facilitator at api.tempo.xyz/v1/x402 since 2026-11-19: buyers pay USDC on Base mainnet with exact to Tempo's deposit address, which the public GET /supported publishes, and Tempo pays the seller in OUSD on Tempo mainnet at the address named in extra.tempoSettlement; sellers need an API key with the mpp:write scope. The buyer's signed payTo is Tempo's address, so the seller relies on Tempo for the payout.",
+      "role": "Facilitator at api.tempo.xyz/v1/x402 since 2026-11-19: buyers pay USDC on Base mainnet with exact to Tempo's deposit address, which the public GET /supported publishes, and Tempo pays the seller in OUSD on Tempo mainnet at the address named in extra.tempoSettlement; sellers need an API key with the mpp:write scope. The buyer's signed payTo is Tempo's address, so the seller relies on Tempo for the payout. Listed in the x402 docs since 2026-11-26.",
       "status": "live",
       "sources": [
         "src-stripe-mpp-tempo-x402-facilitator",
-        "src-stripe-mpp-tempo-x402-supported"
+        "src-stripe-mpp-tempo-x402-supported",
+        "src-x402-gh-pr-4411"
       ]
     },
     {
@@ -85,12 +89,16 @@
     },
     {
       "name": "AWS WAF AI traffic monetization (Amazon CloudFront)",
-      "role": "Seller side at the edge since 2026-06-15: a Monetize rule on a web ACL for a CloudFront distribution answers AI bots and agents with an x402 402 (a USDC price, Base and Solana, the publisher's payTo), verifies the payment at the edge and settles it through Coinbase Developer Platform's x402 facilitator after a successful origin fetch. Prices can differ by verification tier, Web Bot Auth included, and AWS takes no fee on content revenue. Stripe direct-account payments and MPP were announced as coming soon; the WAF guide read 2026-11-21 names only x402.",
+      "role": "Seller side at the edge since 2026-06-15: a Monetize rule on a web ACL for a CloudFront distribution answers AI bots and agents with an x402 402 (a USDC price, Base and Solana, the publisher's payTo), verifies the payment at the edge and settles it through Coinbase Developer Platform's x402 facilitator after a successful origin fetch. Since 2026-11-05 a publisher can instead connect a Stripe account: AWS says the payments reach the publisher's Stripe balance in local currency, per-network deposit addresses are provisioned for the publisher, and USDC still settles through the same facilitator (connected accounts: Base and Solana only, prices from 0.01 USDC, no test mode). Prices can differ by verification tier, Web Bot Auth included. MPP support was announced as coming soon on 2026-06-15, and no WAF page read on 2026-11-28 names it.",
       "status": "live",
       "sources": [
         "src-x402-aws-waf-monetization",
         "src-x402-aws-waf-monetization-blog",
-        "src-x402-aws-waf-docs"
+        "src-x402-aws-waf-docs",
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-doc-history",
+        "src-x402-aws-waf-payment-docs",
+        "src-x402-aws-waf-getting-started"
       ]
     },
     {
@@ -128,11 +136,12 @@
     },
     {
       "name": "Circle Facilitator Service",
-      "role": "Circle's hosted x402 facilitator for sellers, launched 2026-09-16: settles USDC on Arc, Base and Polygon PoS with exact, and with upto since 2026-10-13; Circle pays settlement gas and screens both parties. Settling needs a Circle API key (a keyless trial exists); no price was published on 2026-11-14.",
+      "role": "Circle's hosted x402 facilitator for sellers, launched 2026-09-16: settles USDC on Arc, Base and Polygon PoS with exact, and with upto since 2026-10-13; Circle pays settlement gas and screens both parties. Settling needs a Circle API key (a keyless trial exists); no price was published on 2026-11-14. Listed in the x402 docs since 2026-11-24.",
       "status": "live",
       "sources": [
         "src-x402-circle-facilitator-service",
-        "src-x402-circle-release-notes"
+        "src-x402-circle-release-notes",
+        "src-x402-gh-pr-4402"
       ]
     },
     {
@@ -146,7 +155,7 @@
     },
     {
       "name": "Coinbase Agentic Wallets",
-      "role": "Coinbase-managed agent wallet, used through the awal CLI or Payments MCP, that pays for x402 services; made available on 2026-02-11 per the CDP changelog as read on 2026-10-19. awal 2.12.3 (2026-11-20) ships a notice that Payments MCP and Agentic Wallet are being retired in favor of Coinbase Wallet MCP, a different wallet, and a withdraw-only phase that would disable x402 payments; the flag endpoint the CLI reads answered 404 on 2026-11-21, so the notice was not active. The former docs redirect to Wallet MCP, and the CDP changelog has no retirement entry.",
+      "role": "Coinbase-managed agent wallet, used through the awal CLI or Payments MCP, that pays for x402 services; made available on 2026-02-11 per the CDP changelog as read on 2026-10-19. awal 2.12.3 (2026-11-20) ships a notice that Payments MCP and Agentic Wallet are being retired in favor of Coinbase Wallet MCP, a different wallet, and a withdraw-only phase that would disable x402 payments; the flag endpoint the CLI reads answered 404 on 2026-11-21 and, as read on 2026-11-28, answers phase off with no withdrawal deadline, so the notice is not active. The former docs redirect to Wallet MCP, and the CDP changelog has no retirement entry.",
       "status": "unknown",
       "sources": [
         "src-x402-cdp-agentic-wallet",
@@ -166,13 +175,24 @@
     },
     {
       "name": "Brave Search API x402 proxy",
-      "role": "Seller: since 2026-11-12 Brave sells Brave Search API requests (LLM Context, web, news, images, videos, local) at $0.005 each over x402 V2 exact, USDC on Base (eip155:8453), through a facilitator Brave runs, with no account or API key. Other networks and stablecoins are announced only.",
+      "role": "Seller: since 2026-11-12 Brave sells Brave Search API requests (LLM Context, web, news, images, videos, local) at $0.005 each over x402 V2 exact, USDC on Base (eip155:8453), through a facilitator Brave runs, with no account or API key. Other networks and stablecoins are announced only. x402scan's code registers a private Brave facilitator (commit of 2026-11-23: one USDC address on Base, a first transaction dated 2026-11-11 in the code).",
       "status": "live",
       "sources": [
         "src-x402-brave-blog",
         "src-x402-brave-guide",
         "src-x402-brave-llms",
-        "src-x402-brave-402-probe"
+        "src-x402-brave-402-probe",
+        "src-x402-x402scan-brave-facilitator"
+      ]
+    },
+    {
+      "name": "Apify AGI (Apify Actors for agents)",
+      "role": "Seller since 2026-11-24: agents pay Apify AGI over x402 with no account or API key. A prepaid token costs one exact payment (USDC on Base, or USDC or USDT on Solana, from 1 USD) and returns a spend-capped Apify API token that expires after 14 days; a single Actor run uses batch-settlement on Base only. AGI also sells the token over MPP and by card, and Apify's guide uses Coinbase's awal CLI. The pages read do not name Apify's facilitator.",
+      "status": "live",
+      "sources": [
+        "src-x402-apify-blog",
+        "src-x402-apify-agi-agents",
+        "src-x402-apify-docs"
       ]
     },
     {
@@ -285,7 +305,7 @@
       "name": "x402",
       "version": "1.2.0",
       "url": "https://www.npmjs.com/package/x402",
-      "note": "Legacy V1 package (unscoped); x402-axios, x402-express, x402-fetch, x402-hono and x402-next are V1 too. Deprecated: the READMEs promise security patches only, but x402, x402-express and x402-hono have had no release since 2026-04-16 (x402-axios last released 1.2.1 on 2026-05-29), and the HEAD fix, the paywall script-injection fix and a fix for the open parameterized-route bypass (issue #3850) were all unreleased for V1 on 2026-11-21."
+      "note": "Legacy V1 package (unscoped); x402-axios, x402-express, x402-fetch, x402-hono and x402-next are V1 too. Deprecated: the READMEs promise security patches only, but x402, x402-express and x402-hono have had no release since 2026-04-16 (x402-axios last released 1.2.1 on 2026-05-29), and the HEAD fix, the paywall script-injection fix and the fix for the parameterized-route bypass (issue #3850, fixed on main by PR #3857 on 2026-11-24) were all unreleased for V1 as of 2026-11-28."
     },
     {
       "registry": "pypi",
@@ -313,10 +333,10 @@
     {
       "id": "x402-gh-stars",
       "metric": "GitHub stars, x402-foundation/x402",
-      "value": 6808,
+      "value": 6838,
       "unit": "stars",
-      "asOf": "2026-11-14",
-      "definition": "Stars on the canonical repository (GitHub API, read 2026-11-14; 6,735 on 2026-10-19).",
+      "asOf": "2026-11-28",
+      "definition": "Stars on the canonical repository (GitHub API, read 2026-11-28; 6,808 on 2026-11-14 and 6,735 on 2026-10-19).",
       "sources": [
         "src-x402-gh-repo"
       ],
@@ -325,15 +345,15 @@
     {
       "id": "x402-npm-core",
       "metric": "npm downloads of @x402/core, last 30 days",
-      "value": 2142399,
+      "value": 2597642,
       "unit": "downloads",
-      "asOf": "2026-11-14",
-      "definition": "npm registry downloads of the V2 core package in the 30 days from 2026-10-15 to 2026-11-13 (last-month endpoint, read 2026-11-14). The window from 2026-09-17 to 2026-10-16 had 1,437,614.",
+      "asOf": "2026-11-28",
+      "definition": "npm registry downloads of the V2 core package in the 30 days from 2026-10-28 to 2026-11-26 (last-month endpoint, read 2026-11-28). The window from 2026-10-15 to 2026-11-13 had 2,142,399 and the one from 2026-09-17 to 2026-10-16 had 1,437,614.",
       "sources": [
         "src-x402-npm-downloads",
         "src-x402-npm-downloads-legacy"
       ],
-      "caveat": "Includes CI installs; the deprecated legacy V1 package x402 had 2,629,833 in the same window (1,910,242 in the previous one)."
+      "caveat": "Includes CI installs; the deprecated legacy V1 package x402 had 2,956,593 in the same window (2,629,833 in the previous one)."
     },
     {
       "id": "x402-site-30d-tx",
@@ -346,9 +366,10 @@
         "src-x402-site",
         "src-x402-site-wb-20251214",
         "src-x402-site-wb-20261012",
-        "src-x402-site-wb-20261024"
+        "src-x402-site-wb-20261024",
+        "src-x402scan-stats-20261128"
       ],
-      "caveat": "History only: it never changed, so it was never a live 30-day figure, and it was removed without an announcement. For the 30 days to 2026-11-14 x402scan showed about 4.93M transactions; agenteconomy.to counted about 5.09M for October 2026. A Base study measured about 145,500 settlements a day from January to June 2026.",
+      "caveat": "History only: it never changed, so it was never a live 30-day figure, and it was removed without an announcement. For the 30 days to 2026-11-28 x402scan showed about 7.83M transactions; agenteconomy.to counted about 5.09M for October 2026. A Base study measured about 145,500 settlements a day from January to June 2026.",
       "disputed": true,
       "disputeSources": [
         "src-x402scan-stats-20261114",
@@ -367,9 +388,10 @@
         "src-x402-site",
         "src-x402-site-wb-20251214",
         "src-x402-site-wb-20261012",
-        "src-x402-site-wb-20261024"
+        "src-x402-site-wb-20261024",
+        "src-x402scan-stats-20261128"
       ],
-      "caveat": "History only: it never changed, so it was never a live 30-day figure. For the 30 days to 2026-11-14 x402scan showed about $1.89M; agenteconomy.to counted about $274,000 for October 2026. In March 2026 a16z put a 30-day window at about $3M on chain and $1.6M after removing wash trades.",
+      "caveat": "History only: it never changed, so it was never a live 30-day figure. For the 30 days to 2026-11-28 x402scan showed about $2.05M; agenteconomy.to counted about $274,000 for October 2026. In March 2026 a16z put a 30-day window at about $3M on chain and $1.6M after removing wash trades.",
       "disputed": true,
       "disputeSources": [
         "src-x402scan-stats-20261114",
@@ -453,29 +475,31 @@
     {
       "id": "x402scan-30d-tx",
       "metric": "x402scan transactions, past 30 days",
-      "value": "4.93M",
+      "value": "7.83M",
       "unit": "transactions",
-      "asOf": "2026-11-14",
-      "definition": "Past 30 Days view of x402scan's overall stats, read 2026-11-14 (window from 2026-10-15); the same view showed about $1.89M in volume, 31.6K buyers and 14.4K sellers. On 2026-10-19 it showed 3.02M transactions and $1.23M.",
+      "asOf": "2026-11-28",
+      "definition": "Past 30 Days view of x402scan's overall stats, read 2026-11-28 (window from 2026-10-28); the same view showed about $2.05M in volume, 41,328 buyers and 14,513 sellers. It showed 4.93M transactions and $1.89M on 2026-11-14 and 3.02M and $1.23M on 2026-10-19.",
       "sources": [
+        "src-x402scan-stats-20261128",
         "src-x402scan-stats-20261114",
         "src-x402scan-stats-20261019"
       ],
-      "caveat": "x402scan's own indexing of facilitator settlements; trackers count differently. agenteconomy.to's monthly series gives about 5.09M transactions but only about $274,000 for October 2026."
+      "caveat": "x402scan's own indexing of facilitator settlements; trackers count differently. agenteconomy.to's monthly series gives about 5.09M transactions but only about $274,000 for October 2026, and 12.04M transactions and about $1.52M for November 2026 to the 28th."
     },
     {
       "id": "x402-agenteconomy-cumulative",
       "metric": "Cumulative x402 transactions settled on chain (agenteconomy.to)",
-      "value": "200.2M transactions and $43.0M",
+      "value": "208.0M transactions and $43.8M",
       "unit": "transactions and USD",
-      "asOf": "2026-11-14",
-      "definition": "200,193,219 transactions and $42,967,916 of stablecoin volume across 12 chains and 18 tracked facilitators, measured from public on-chain settlement data (read 2026-11-14).",
+      "asOf": "2026-11-28",
+      "definition": "207,997,570 transactions and $43,798,453 of stablecoin volume across 12 chains and 18 tracked facilitators, measured from public on-chain settlement data (data file updated 2026-11-28T05:26Z). It showed 200,193,219 and $42,967,916 on 2026-11-14.",
       "sources": [
         "src-x402-agenteconomy-stats"
       ],
-      "caveat": "Counts settlements from the facilitators it tracks, not proven commerce. Its October 2026 value (about $274,000) is far below x402scan's 30-day volume (about $1.89M to 2026-11-14); the methods differ.",
+      "caveat": "Counts settlements from the facilitators it tracks, not proven commerce. Its monthly series gives $274,220 for October 2026 and $1,520,646 for November 2026 to the 28th, while x402scan's 30-day volume to 2026-11-28 is about $2.05M; the methods differ.",
       "disputed": true,
       "disputeSources": [
+        "src-x402scan-stats-20261128",
         "src-x402scan-stats-20261114"
       ]
     },
@@ -489,7 +513,7 @@
       "sources": [
         "src-x402-cryptobriefing"
       ],
-      "caveat": "Trackers count differently: x402scan showed 234.69M all-time transactions on 2026-10-19, Chainalysis reported more than 138 million x402 transactions on Base by the end of its 2026 report period (2026-10-14), and agenteconomy.to counted about 200.2M cumulative transactions as of 2026-11-14.",
+      "caveat": "Trackers count differently: x402scan showed 234.69M all-time transactions on 2026-10-19, Chainalysis reported more than 138 million x402 transactions on Base by the end of its 2026 report period (2026-10-14), and agenteconomy.to counted about 208.0M cumulative transactions as of 2026-11-28 (200.2M on 2026-11-14).",
       "disputed": true,
       "disputeSources": [
         "src-x402scan-stats-20261019",
@@ -522,11 +546,40 @@
         "src-x402-breakpoint-decrypt",
         "src-x402-breakpoint-cryptobriefing"
       ],
-      "caveat": "Self-reported by an interested party and known only from press reports, with no method; about twice agenteconomy.to's cumulative count (about 200.2M transactions and $43.0M as of 2026-11-14).",
+      "caveat": "Self-reported by an interested party and known only from press reports, with no method; about twice agenteconomy.to's cumulative count (about 208.0M transactions and $43.8M as of 2026-11-28; 200.2M and $43.0M on 2026-11-14).",
       "disputed": true,
       "disputeSources": [
         "src-x402-agenteconomy-stats",
-        "src-x402scan-stats-20261114"
+        "src-x402scan-stats-20261128"
+      ]
+    },
+    {
+      "id": "x402-trm-agentic-share",
+      "metric": "Share of screened x402 commerce that looks agentic (TRM Labs)",
+      "value": "0.6 to 7.5 percent",
+      "unit": "percent of 25.62M USD",
+      "asOf": "2026-09-09",
+      "definition": "TRM Labs counted roughly $52.7M across 198.9M settlement transactions through known x402 facilitators on Base, Solana and Polygon since May 2025. After three screens (self-paying addresses, bulk flows from one or two payers, sellers with fewer than ten distinct buyers) $25.62M remained. A permissive and a strict test, both TRM's own, put the agentic share between 0.6 and 7.5 percent of it.",
+      "sources": [
+        "src-x402-trm-whos-paying"
+      ],
+      "caveat": "One analytics firm's method; no end date for the data and no published addresses or code. The strict test uses ERC-8004 registration as one signal, and TRM says its price-variation assumption may understate single-purpose agents."
+    },
+    {
+      "id": "x402-visa-weekly-agent-volume",
+      "metric": "On-chain agentic volume across x402 and MPP (Visa, spoken estimate, reported)",
+      "value": "about $50,000 a week",
+      "unit": "USD per week",
+      "asOf": "2026-11-24",
+      "definition": "Estimate attributed to Visa's crypto lead Cuy Sheffield in a Stabledash show summary published 2026-11-24: a weekly report puts it near $50,000 and says it has not grown meaningfully in six to eight months.",
+      "sources": [
+        "src-x402-stabledash-sheffield"
+      ],
+      "caveat": "A spoken estimate with no published method, chain list or split between x402 and MPP; the site read a show summary, not a transcript.",
+      "disputed": true,
+      "disputeSources": [
+        "src-x402-agenteconomy-stats",
+        "src-x402scan-stats-20261128"
       ]
     }
   ],
@@ -645,14 +698,16 @@
     },
     {
       "item": "AWS WAF AI traffic monetization",
-      "value": "No charge beyond standard AWS WAF pricing; AWS takes no fee on content revenue",
-      "whoPays": "The publisher pays standard AWS WAF charges",
-      "asOf": "2026-11-21",
+      "value": "No charge beyond standard AWS WAF pricing; with a Stripe connected account, standard Stripe processing fees also apply",
+      "whoPays": "The publisher pays standard AWS WAF charges and, with a connected account, Stripe processing fees",
+      "asOf": "2026-11-28",
       "confidence": "verified",
-      "caveat": "Settlement runs through Coinbase Developer Platform's x402 facilitator, and AWS's posts do not say whether facilitator fees apply. Payouts go to the publisher's own wallet.",
+      "caveat": "Settlement runs through Coinbase Developer Platform's x402 facilitator, and AWS's pages do not say whether facilitator fees apply, who converts USDC to local currency or what Stripe charges. AWS's launch posts of 2026-06-15 said it takes no fee on content revenue. Payouts go to wallet addresses the publisher configures or, since 2026-11-05, to a Stripe connected account with deposit addresses provisioned for it; AWS says it is not a party to the flow of funds.",
       "sources": [
         "src-x402-aws-waf-monetization",
-        "src-x402-aws-waf-monetization-blog"
+        "src-x402-aws-waf-monetization-blog",
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-payment-docs"
       ]
     },
     {

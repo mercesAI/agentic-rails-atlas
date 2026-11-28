@@ -76,7 +76,7 @@
     {
       "protocol": "stripe-mpp",
       "dimension": "latest-version-and-date",
-      "value": "draft-httpauth-payment-01 (posted 2026-09-09; repository text edited in place 2026-11-11); mppx 0.21.1 (2026-11-19)",
+      "value": "draft-httpauth-payment-01 (posted 2026-09-09; repository text edited in place 2026-11-11); mppx 0.22.1 (2026-11-25)",
       "sources": [
         "src-stripe-mpp-ietf-current",
         "src-stripe-mpp-ietf-ryan",
@@ -85,7 +85,7 @@
         "src-stripe-mpp-mppx-changelog"
       ],
       "confidence": "verified",
-      "detail": "Latest as of 2026-11-21. paymentauth.org serves the 2026-11-11 text under the same name, so it differs from the IETF copy. Old name draft-ryan-httpauth-payment expired 2026-09-18."
+      "detail": "Latest as of 2026-11-28. paymentauth.org renders the repository's -01 text, which differs from the IETF copy, under the build date 2026-11-24. Old name draft-ryan-httpauth-payment expired 2026-09-18."
     },
     {
       "protocol": "stripe-mpp",
@@ -221,10 +221,11 @@
       "sources": [
         "src-stripe-mpp-tempo-session",
         "src-stripe-mpp-stripe-charge",
-        "src-stripe-mpp-tempo-subscription"
+        "src-stripe-mpp-tempo-subscription",
+        "src-stripe-mpp-mppx-pr-1355"
       ],
       "confidence": "verified",
-      "detail": "Session deposit, SPT usage limits, Tempo access keys."
+      "detail": "Session deposit, SPT usage limits, Tempo access keys. The mppx client has had maxPayment and a Budget for charges since 0.22.0 (2026-11-24), an SDK feature."
     },
     {
       "protocol": "stripe-mpp",
@@ -362,15 +363,16 @@
         "src-stripe-mpp-ucp-repo",
         "src-stripe-mpp-discovery",
         "src-stripe-mpp-mppx-pr-1304",
-        "src-stripe-mpp-tempo-x402-facilitator"
+        "src-stripe-mpp-tempo-x402-facilitator",
+        "src-stripe-mpp-tempo-visa-cli-post"
       ],
       "confidence": "verified",
-      "detail": "AP2 complementary with no cross-reference. Mastercard AP4M is not a composition: Tempo said in Mastercard's 2026-06-10 release that it is working on MPP compatibility, and Mastercard's 2026-10-20 Early Access brief builds AP4M on x402 and names no MPP. The UCP and ERC-8004 repositories never mention MPP, and MPP's discovery draft only cites ERC-8004; since 2026-11-16 the mppx SDK ships an ERC-8004 identity provider that no MPP draft specifies. Tempo has also run an x402 facilitator since 2026-11-19."
+      "detail": "AP2 complementary with no cross-reference. Mastercard AP4M is not a composition: Tempo said in Mastercard's 2026-06-10 release that it is working on MPP compatibility, and Mastercard's 2026-10-20 Early Access brief builds AP4M on x402 and names no MPP. The UCP and ERC-8004 repositories never mention MPP, and MPP's discovery draft only cites ERC-8004; since 2026-11-16 the mppx SDK ships an ERC-8004 identity provider that no MPP draft specifies. Tempo has also run an x402 facilitator since 2026-11-19. Visa's agent wallet Visa CLI pays MPP Tempo charges and signs them with TAP since 5.0.0 (2026-11-22), by Visa's docs and Tempo's post."
     },
     {
       "protocol": "stripe-mpp",
       "dimension": "reference-implementations-and-sdks",
-      "value": "mppx 0.21.1 (TypeScript, 2026-11-19), pympp 0.26.0, Rust mpp 0.21.0, mpp-go v0.9.1, mpp-rb, Visa mpp-card",
+      "value": "mppx 0.22.1 (TypeScript, 2026-11-25), pympp 0.26.0, Rust mpp 0.22.0, mpp-go v0.10.1, mpp-rb 0.1.11, Visa mpp-card",
       "sources": [
         "src-stripe-mpp-npm-mppx",
         "src-stripe-mpp-sdk-registries",
@@ -391,12 +393,12 @@
         "src-stripe-mpp-directory-api"
       ],
       "confidence": "reported",
-      "detail": "MPPscan on 2026-10-21: 4,250,945 transactions and 437,665 USD all time, 8,620 USD in the previous 30 days. MPPscan on 2026-11-14 and again on 2026-11-21: 4,693,132 transactions and 445,223 USD all time, with no transaction indexed after 2026-11-11, so its recent windows lag. Directory: 142 services, 139 accepting Tempo (2026-11-21)."
+      "detail": "MPPscan on 2026-10-21: 4,250,945 transactions and 437,665 USD all time, 8,620 USD in the previous 30 days. MPPscan on 2026-11-14 and 2026-11-21: 4,693,132 transactions and 445,223 USD all time, with its indexer stalled after 2026-11-11. MPPscan on 2026-11-28: 4,966,328 transactions and 449,820 USD all time, 10,096 USD in 30 days, with the indexer running again. Directory: 142 services, 139 accepting Tempo (2026-11-28)."
     },
     {
       "protocol": "stripe-mpp",
       "dimension": "published-security-research",
-      "value": "Yes: one formal analysis, one SoK that includes MPP, and nine SDK advisories (unchanged on 2026-11-21)",
+      "value": "Yes: one formal analysis, one SoK that includes MPP, and nine SDK advisories (unchanged on 2026-11-28)",
       "sources": [
         "src-stripe-mpp-arxiv-2609-00060",
         "src-stripe-mpp-arxiv-2604-15367",
@@ -407,7 +409,7 @@
         "src-stripe-mpp-mppx-changelog"
       ],
       "confidence": "verified",
-      "detail": "Tamarin models in arXiv:2609.00060 (12 new and 9 known MPP cases); SoK arXiv:2604.15367. Advisories, all fixed: mppx GHSA-8x4m-qw58-3pcx, CVE-2026-34209, CVE-2026-34210, CVE-2026-63627 and CVE-2026-63628; Rust mpp GHSA-fxc9-7j2w-vx54 and GHSA-8xhq-x7vw-8rcw; pympp CVE-2026-63634 (low in its repository, medium in the GitHub Advisory Database since 2026-11-17) and GHSA-5r9p-36vq-j23h. mppx 0.20.0 and 0.21.0 (2026-11-16 and 2026-11-19) fixed further payment-boundary flaws with no advisory."
+      "detail": "Tamarin models in arXiv:2609.00060 (12 new and 9 known MPP cases); SoK arXiv:2604.15367. Advisories, all fixed: mppx GHSA-8x4m-qw58-3pcx, CVE-2026-34209, CVE-2026-34210, CVE-2026-63627 and CVE-2026-63628; Rust mpp GHSA-fxc9-7j2w-vx54 and GHSA-8xhq-x7vw-8rcw; pympp CVE-2026-63634 (low in its repository, medium in the GitHub Advisory Database since 2026-11-17) and GHSA-5r9p-36vq-j23h. mppx 0.20.0, 0.21.0 and 0.21.2 to 0.22.1 (2026-11-16 to 2026-11-25) fixed further flaws with no advisory."
     },
     {
       "protocol": "stripe-mpp",

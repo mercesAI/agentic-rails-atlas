@@ -75,6 +75,16 @@
       ]
     },
     {
+      "name": "Visa CLI (Visa Crypto Labs)",
+      "role": "Buyer side, by invitation. Visa's agent wallet, released as 5.0.0 on 2026-11-22, pays MPP tempo charges in OUSD from the owner's wallet rather than through the card method, refuses sessions, cannot pay by card yet, and signs each paid request with a TAP signature in its own profile. Tempo calls it the first live wallet to connect MPP to TAP; that is Tempo's claim, and no usage figure is published. Vendor documentation and a vendor post, so reported.",
+      "status": "beta",
+      "sources": [
+        "src-stripe-mpp-tempo-visa-cli-post",
+        "src-visa-tap-visa-cli-npm",
+        "src-visa-tap-visa-cli-docs"
+      ]
+    },
+    {
       "name": "Lightspark",
       "role": "Lightning method author. mpp.dev names @buildonspark/lightning-mpp-sdk (0.1.4, 2026-03-18), whose npm maintainers include Lightspark addresses, as the lightning implementation; session support is listed as coming soon (2026-10-21).",
       "status": "live",
@@ -156,12 +166,14 @@
     },
     {
       "name": "AWS WAF AI traffic monetization",
-      "role": "Answers AI bots and agents with x402 at the edge since 2026-06-15, settled through Coinbase's facilitator. AWS said MPP support was coming soon; the WAF developer guide read on 2026-11-21 still names only x402.",
+      "role": "Answers AI bots and agents with x402 at the edge since 2026-06-15, settled through Coinbase Developer Platform's facilitator. Since 2026-11-05 publishers can connect a Stripe account and be paid out through it alongside stablecoin wallets (AWS's What's New post; the guide's document history dates connected-account settlement the same day). AWS said in June that MPP support was coming soon; the WAF developer guide read on 2026-11-28 still names only x402.",
       "status": "announced",
       "sources": [
         "src-x402-aws-waf-monetization",
         "src-x402-aws-waf-monetization-blog",
-        "src-x402-aws-waf-docs"
+        "src-x402-aws-waf-docs",
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-doc-history"
       ]
     }
   ],
@@ -169,142 +181,142 @@
     {
       "registry": "npm",
       "name": "mppx",
-      "version": "0.21.1",
+      "version": "0.22.1",
       "url": "https://www.npmjs.com/package/mppx",
-      "note": "TypeScript SDK by wevm, MIT, and the reference SDK named in the shared AGENTS.md of mpp-specs; server, client, CLI, proxy; serves x402 exact offers since 0.6.29 (2026-06-02) and has dual MPP and x402 framework wrappers since 0.9.0 (2026-08-27). Since 0.16.0 (2026-10-28) it carries the per-route identity framework, with Poppy (0.19.1) and ERC-8004 (0.20.0) providers since 2026-11-16, and since 0.18.0 its Tempo server methods refuse to start in production without an explicitly configured store. 0.20.0 (2026-11-16) and 0.21.0 (2026-11-19) fixed payment-boundary flaws without an advisory and both need migration; 0.21.1 adds tempoX402() for Tempo's x402 facilitator. Version 0.21.1 of 2026-11-19, latest as of 2026-11-21."
+      "note": "TypeScript SDK by wevm, MIT, and the reference SDK named in the shared AGENTS.md of mpp-specs; server, client, CLI, proxy; serves x402 exact offers since 0.6.29 (2026-06-02) and has dual MPP and x402 framework wrappers since 0.9.0 (2026-08-27). Since 0.16.0 (2026-10-28) it carries the per-route identity framework, with Poppy (0.19.1) and ERC-8004 (0.20.0) providers since 2026-11-16, and since 0.18.0 its Tempo server methods refuse to start in production without an explicitly configured store. 0.20.0 (2026-11-16), 0.21.0 (2026-11-19) and 0.21.2 to 0.22.1 (2026-11-23 to 2026-11-25) fixed security-relevant flaws without an advisory, and 0.20.0, 0.21.0 and 0.21.4 need migration or configuration; 0.21.1 adds tempoX402() for Tempo's x402 facilitator. 0.22.0 (2026-11-24) answers a replayed Tempo charge credential with 402 and a fresh challenge instead of 403, applies the attribution memo rules, can bind ERC-8004 verification to an origin, and adds client-side payment limits for charge challenges. Version 0.22.1 of 2026-11-25, latest as of 2026-11-28."
     },
     {
       "registry": "pypi",
       "name": "pympp",
       "version": "0.26.0",
       "url": "https://pypi.org/project/pympp/",
-      "note": "Python SDK by tempoxyz. Version 0.26.0 of 2026-11-19, latest as of 2026-11-21 (0.22.0 on 2026-11-14; no 0.23.0 was published). 0.24.0 (2026-11-16) added identity primitives and a Tempo ID provider, 0.25.0 x402 Sign-In with X, and 0.26.0 Zone payments, x402_extra and facilitator_pay_to()."
+      "note": "Python SDK by tempoxyz. Version 0.26.0 of 2026-11-19, latest as of 2026-11-28 (0.22.0 on 2026-11-14; no 0.23.0 was published); its main branch holds a commit titled Release v0.27.0 (2026-11-23) and 13 commits after v0.26.0, but PyPI has no 0.27.0. 0.24.0 (2026-11-16) added identity primitives and a Tempo ID provider, 0.25.0 x402 Sign-In with X, and 0.26.0 Zone payments, x402_extra and facilitator_pay_to()."
     },
     {
       "registry": "crates",
       "name": "mpp",
-      "version": "0.21.0",
+      "version": "0.22.0",
       "url": "https://crates.io/crates/mpp",
-      "note": "Rust SDK (tempoxyz/mpp-rs). Version 0.21.0 of 2026-11-16, latest as of 2026-11-21 (0.20.0 on 2026-11-14): Tempo Wallet's MACH funding link, identity providers, and a replay fix in TempoChargeMethod::new with no advisory."
+      "note": "Rust SDK (tempoxyz/mpp-rs). Version 0.22.0 of 2026-11-23, latest as of 2026-11-28 (0.21.0 on 2026-11-16): Zone payments for the Tempo charge method, TIP-1166 configurable account vouchers, an MCP client that pays only the best-ranked offer, and a session open credential whose source is bound to the payer its transaction authenticates."
     },
     {
       "registry": "go",
       "name": "github.com/tempoxyz/mpp-go",
-      "version": "v0.9.1",
+      "version": "v0.10.1",
       "url": "https://pkg.go.dev/github.com/tempoxyz/mpp-go",
-      "note": "Go SDK. Version v0.9.1 of 2026-11-16, latest as of 2026-11-21 (v0.9.0 on 2026-11-14): prevents duplicate MCP payments and adds a database/sql replay store."
+      "note": "Go SDK. Version v0.10.1 of 2026-11-23, latest as of 2026-11-28 (v0.10.0 the same day, v0.9.1 on 2026-11-16): v0.10.0 adds Zone payments to the Tempo charge method; v0.10.1 reads quoted auth-params as quoted-pairs, tightens base64url and credential parsing, and prevents duplicate Zone payments."
     },
     {
       "registry": "rubygems",
       "name": "mpp-rb",
-      "version": "0.1.10",
+      "version": "0.1.11",
       "url": "https://rubygems.org/gems/mpp-rb",
-      "note": "Ruby SDK in stripe/mpp-rb. Version 0.1.10 of 2026-10-26, latest as of 2026-11-21."
+      "note": "Ruby SDK in stripe/mpp-rb. Version 0.1.11 of 2026-11-24, latest as of 2026-11-28 (0.1.10 on 2026-10-26): accepts only proof credentials for zero-amount Tempo charge challenges."
     },
     {
       "registry": "npm",
       "name": "mpp-card",
       "version": "0.1.8",
       "url": "https://www.npmjs.com/package/mpp-card",
-      "note": "Visa card method SDK; proprietary license; no TAP signing code. Version as of 2026-11-21, unchanged since 2026-03-18."
+      "note": "Visa card method SDK; proprietary license; no TAP signing code. Version as of 2026-11-28, unchanged since 2026-03-18."
     },
     {
       "registry": "npm",
       "name": "@solana/mpp",
       "version": "0.7.0",
       "url": "https://www.npmjs.com/package/@solana/mpp",
-      "note": "Solana method. Version as of 2026-11-21, unchanged since 2026-07-13."
+      "note": "Solana method. Version as of 2026-11-28, unchanged since 2026-07-13."
     },
     {
       "registry": "npm",
       "name": "@stellar/mpp",
       "version": "0.7.1",
       "url": "https://www.npmjs.com/package/@stellar/mpp",
-      "note": "Stellar method. Version as of 2026-11-21, unchanged since 2026-07-02."
+      "note": "Stellar method. Version as of 2026-11-28, unchanged since 2026-07-02."
     },
     {
       "registry": "npm",
       "name": "@buildonspark/lightning-mpp-sdk",
       "version": "0.1.4",
       "url": "https://www.npmjs.com/package/@buildonspark/lightning-mpp-sdk",
-      "note": "Lightning method SDK that extends mppx, in the Spark organization's repository (MIT), with Lightspark addresses among its npm maintainers; mpp.dev's lightning page lists session support as coming soon. Version 0.1.4 of 2026-03-18, latest as of 2026-11-21."
+      "note": "Lightning method SDK that extends mppx, in the Spark organization's repository (MIT), with Lightspark addresses among its npm maintainers; mpp.dev's lightning page lists session support as coming soon. Version 0.1.4 of 2026-03-18, latest as of 2026-11-28."
     }
   ],
   "metrics": [
     {
       "id": "stripe-mpp-mppscan-tx-all",
       "metric": "MPPscan transactions, all time",
-      "value": 4693132,
+      "value": 4966328,
       "unit": "transactions",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "definition": "MPPscan's count of MPP payments.",
       "sources": [
         "src-stripe-mpp-mppscan",
         "src-stripe-mpp-visa-groundup",
         "src-stripe-mpp-merit-glossary"
       ],
-      "caveat": "The indexer's own definition: MPPscan publishes no counting method and does not say whether test or wash payments are excluded, while Visa and Artemis exclude identified wash and test activity from their adjusted totals. A Merit Systems page dated 2026-06-24 shows the same live figures, so they are not June values. Read on 2026-11-14, the newest indexed transaction dated from 2026-11-11T17:14:56Z and the 1-day window read 0, so the indexer appears to have stopped then. The count was 4,250,945 on 2026-10-21. Read again on 2026-11-21 the value had not changed, because the indexer had added nothing since 2026-11-11.",
+      "caveat": "The indexer's own definition: MPPscan publishes no counting method and does not say whether test or wash payments are excluded, while Visa and Artemis exclude identified wash and test activity from their adjusted totals. A Merit Systems page dated 2026-06-24 shows the same live figures, so they are not June values. The count was 4,250,945 on 2026-10-21 and 4,693,132 on 2026-11-14 and 2026-11-21, when the indexer had added nothing since 2026-11-11. Read on 2026-11-28 it had risen by 273,196 in a week, more than the 7-day window holds, so the indexer is running again and the gap was backfilled; the day it resumed is unknown. Live counter, read once at about 06:38 UTC.",
       "disputed": false
     },
     {
       "id": "stripe-mpp-mppscan-vol-all",
       "metric": "MPPscan volume, all time",
-      "value": 445223,
+      "value": 449820,
       "unit": "USD",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "definition": "Sum of indexed payment values.",
       "sources": [
         "src-stripe-mpp-mppscan"
       ],
-      "caveat": "About 0.09 USD per transaction on average; indexed data ends on 2026-11-11. The total was 437,665 USD on 2026-10-21. Read again on 2026-11-21 the value had not changed, because the indexer had added nothing since 2026-11-11."
+      "caveat": "About 0.09 USD per transaction on average. The total was 437,665 USD on 2026-10-21 and 445,223 USD on 2026-11-14 and 2026-11-21, when the indexer had stopped; it has resumed and backfilled the gap. Live counter, read once on 2026-11-28."
     },
     {
       "id": "stripe-mpp-mppscan-senders",
       "metric": "MPPscan unique senders and recipients, all time",
-      "value": "225,341 / 6,223",
+      "value": "225,456 / 6,266",
       "unit": "addresses",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "definition": "Distinct sending and receiving addresses.",
       "sources": [
         "src-stripe-mpp-mppscan"
       ],
-      "caveat": "Addresses, not agents or businesses; indexed data ends on 2026-11-11. The figures were 224,823 / 6,138 on 2026-10-21. Read again on 2026-11-21 the value had not changed, because the indexer had added nothing since 2026-11-11."
+      "caveat": "Addresses, not agents or businesses. The figures were 224,823 / 6,138 on 2026-10-21 and 225,341 / 6,223 on 2026-11-14 and 2026-11-21."
     },
     {
       "id": "stripe-mpp-mppscan-30d",
       "metric": "MPPscan last 30 days",
-      "value": "536,607 transactions; 8,722 USD",
+      "value": "556,959 transactions; 10,096 USD",
       "unit": "transactions and USD",
-      "asOf": "2026-11-14",
+      "asOf": "2026-11-28",
       "definition": "Rolling 30-day window.",
       "sources": [
         "src-stripe-mpp-mppscan"
       ],
-      "caveat": "Not comparable with the earlier reading: indexed data ends on 2026-11-11, so the window holds about 26.6 indexed days. Per indexed day that is about 20,100 transactions and 327 USD, about 1.6 cents each. On 2026-10-21 the full window read 785,833 transactions and 8,620 USD, about 26,200 and 287 USD a day at about 1.1 cents each. Re-read on 2026-11-21 the window showed 417,898 transactions and 7,086 USD over only about 20 indexed days; the fall reflects the stalled indexer, not lower use."
+      "caveat": "About 1.8 cents per transaction, or about 18,600 transactions and 337 USD a day. On 2026-10-21 the window read 785,833 transactions and 8,620 USD, about 1.1 cents each, so the latest reading is 29 percent fewer transactions and 17 percent more volume. The readings of 2026-11-14 (536,607 transactions, 8,722 USD) and 2026-11-21 (417,898 transactions, 7,086 USD) held fewer indexed days than their name says, because the indexer had stopped; part of this window was filled by a backfill."
     },
     {
       "id": "stripe-mpp-mppscan-7d",
       "metric": "MPPscan last 7 days (homepage default)",
-      "value": "62,011 transactions; 1,797 USD",
+      "value": "111,229 transactions; 1,320 USD",
       "unit": "transactions and USD",
-      "asOf": "2026-11-14",
+      "asOf": "2026-11-28",
       "definition": "Rolling 7-day window shown by default on the homepage.",
       "sources": [
         "src-stripe-mpp-mppscan"
       ],
-      "caveat": "Holds only about 3.6 indexed days because indexed data ends on 2026-11-11, so do not read a decline into it. On 2026-10-21 the window read 120,727 transactions and 1,560 USD. Do not read the homepage numbers as all-time totals. Re-read on 2026-11-21 the window read 0, because nothing had been indexed since 2026-11-11."
+      "caveat": "About 1.2 cents per transaction. On 2026-10-21 the window read 120,727 transactions and 1,560 USD; on 2026-11-14 and 2026-11-21 it read 62,011 and 0 because the indexer had stopped. Do not read the homepage numbers as all-time totals."
     },
     {
       "id": "stripe-mpp-directory",
       "metric": "mpp.dev directory services",
       "value": 142,
       "unit": "services",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "definition": "Listings in mpp.dev/api/services; 139 accept tempo, 10 stripe, 1 evm; 22 carry the supportsMACH flag.",
       "sources": [
         "src-stripe-mpp-directory-api"
       ],
-      "caveat": "A listing, not usage. The directory had 139 listings on 2026-11-14 and 138 on 2026-10-21."
+      "caveat": "A listing, not usage. The directory had 142 listings on 2026-11-21, 139 on 2026-11-14 and 138 on 2026-10-21."
     },
     {
       "id": "stripe-mpp-directory-launch",
@@ -335,9 +347,9 @@
     {
       "id": "stripe-mpp-gh-stars",
       "metric": "GitHub stars",
-      "value": "mpp-specs 97; mppx 192",
+      "value": "mpp-specs 97; mppx 196",
       "unit": "stars",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "definition": "Stars on the two main repositories.",
       "sources": [
         "src-stripe-mpp-gh-specs-commits",

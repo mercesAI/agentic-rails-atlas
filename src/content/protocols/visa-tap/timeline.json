@@ -213,10 +213,11 @@
       "title": "Visa CLI release candidates sign TAP requests",
       "kind": "release",
       "sources": [
-        "src-visa-cli-npm"
+        "src-visa-cli-npm",
+        "src-visa-tap-visa-cli-npm"
       ],
       "confidence": "verified",
-      "detail": "@visa/cli 5.0.0-rc.335 on npm, from Visa Crypto Labs; the latest release, 4.0.1, has no TAP code."
+      "detail": "@visa/cli 5.0.0-rc.335 on npm, from Visa Crypto Labs, was the first release candidate with TAP code; the latest release at the time, 4.0.1, had none. 5.0.0 became the latest release on 2026-11-22."
     },
     {
       "date": "2026-10-20",
@@ -285,13 +286,14 @@
       "kind": "announce",
       "sources": [
         "src-visa-tap-agentic-ready-acceptance",
+        "src-visa-tap-agentic-ready-acceptance-corrected",
         "src-visa-tap-agentic-ready-acceptance-perspectives",
         "src-visa-tap-agentic-ready-program",
         "src-visa-tap-agentic-ready-europe",
         "src-visa-tap-agentic-ready-apac"
       ],
       "confidence": "verified",
-      "detail": "More than 140 initial participants test readiness, beside 175+ participating issuers in 45 markets; European (85+ participants) and Asia Pacific (50+) releases with overlapping lists followed on 2026-11-18. The framework asks merchants to recognize trusted agent traffic and register endpoints in the Agentic Directory. Visa names TAP only for Airwallex and, in its Perspectives copy, J.P. Morgan Payments, and gives no count of merchants that verify TAP."
+      "detail": "More than 140 initial participants test readiness, beside 175+ participating issuers in 45 markets; European (85+ participants) and Asia Pacific (50+) releases with overlapping lists followed on 2026-11-18. The framework asks merchants to recognize trusted agent traffic and register endpoints in the Agentic Directory. Visa's release names TAP for Airwallex and, in the version it corrected and replaced on 2026-11-19, for J.P. Morgan Payments, and gives no count of merchants that verify TAP."
     },
     {
       "date": "2026-11-17",
@@ -315,6 +317,71 @@
       ],
       "confidence": "verified",
       "detail": "An agent registered in the Agentic Directory gets an agent-specific tokenized credential through Intelligent Commerce Connect and makes a live office-supply purchase. The release does not mention TAP, and Visa announces no general availability."
+    },
+    {
+      "date": "2026-11-18",
+      "lane": "Visa TAP",
+      "title": "Visa CLI agent keys registered in the Visa Agent Directory (production)",
+      "kind": "launch",
+      "sources": [
+        "src-visa-tap-visa-cli-docs",
+        "src-visa-tap-directory-probe"
+      ],
+      "confidence": "reported",
+      "detail": "Per Visa Crypto Labs' docs, a newly connected Visa CLI agent's key is registered in the production Visa Agent Directory from this date, and agents connected earlier stay in the sandbox directory. The docs document a public per-key lookup on that directory; the date is the docs' own wording, and no Visa newsroom release announces it."
+    },
+    {
+      "date": "2026-11-19",
+      "lane": "Visa TAP",
+      "title": "Visa corrects its Agentic Ready release to add J.P. Morgan Payments",
+      "kind": "announce",
+      "sources": [
+        "src-visa-tap-agentic-ready-acceptance-corrected",
+        "src-visa-tap-agentic-ready-acceptance"
+      ],
+      "confidence": "verified",
+      "detail": "Visa's US newsroom replaced the 2026-11-17 release with a corrected version whose page was modified on 2026-11-19. It adds J.P. Morgan Payments to the subhead and a paragraph on testing how agentic network tokens and associated TAP signals move across merchant, acquiring and network systems; the counts are unchanged."
+    },
+    {
+      "date": "2026-11-22",
+      "lane": "Visa TAP",
+      "title": "Visa CLI 5.0.0 becomes the latest release",
+      "kind": "release",
+      "sources": [
+        "src-visa-tap-visa-cli-npm",
+        "src-visa-tap-visa-cli-docs",
+        "src-visa-tap-taskmarket-docs",
+        "src-stripe-mpp-tempo-visa-cli-post"
+      ],
+      "confidence": "verified",
+      "detail": "npm moved @visa/cli to 5.0.0 on 2026-11-22. Visa Crypto Labs' docs say its agents sign every request with TAP and pay Tempo charges over MPP, that access is by invitation, and that Visa CLI cannot pay by card yet. Tempo's post of 2026-11-24 calls it the first live wallet to connect MPP to TAP. The docs' profile of TAP is Visa CLI's own and, per the docs, does not interoperate with mppx's TAP signer. No newsroom release, usage figure or general availability is published."
+    },
+    {
+      "date": "2026-11-23",
+      "lane": "Visa TAP",
+      "title": "mppx requires a trusted host for signed identity requests",
+      "kind": "release",
+      "sources": [
+        "src-visa-tap-mppx-host-fix",
+        "src-visa-tap-mppx-changelog",
+        "src-visa-tap-mpp-identity-ext"
+      ],
+      "confidence": "verified",
+      "detail": "mppx 0.21.4 makes its Node and Express adapters answer 421 to requests with signed identity headers unless a host allowlist or fixed host is set; the TAP module itself is unchanged since 2026-11-13. The same day Tempo's MPP identity page began to show the key-pair form of the TAP client example."
+    },
+    {
+      "date": "2026-11-24",
+      "lane": "Visa TAP",
+      "title": "Pull requests propose fixes to the sample, including removal of key logging",
+      "kind": "security",
+      "sources": [
+        "src-visa-tap-gh-pr-33",
+        "src-visa-tap-gh-issue-29",
+        "src-visa-tap-gh-issue-34",
+        "src-visa-tap-gh-meta"
+      ],
+      "confidence": "verified",
+      "detail": "Four pull requests from a personal fork of a user whose profile names Visa (self-declared) propose a conformant verifier, a registry fix for deactivated agents, an agent gateway and the removal of key logging; two community issues of 2026-11-23 and 2026-11-25 list RFC 9421 gaps. Nothing is merged, reviewed or answered."
     }
   ]
 }

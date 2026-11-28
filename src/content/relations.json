@@ -40,23 +40,26 @@
     "from": "erc-8004",
     "to": "stripe-mpp",
     "type": "complements",
-    "note": "The MPP payment discovery draft cites ERC-8004 without specifying an integration. Since mppx 0.20.0 (2026-11-16), MPP's reference SDK ships an ERC-8004 identity provider: the server reads getAgentWallet from the Identity Registry (on Tempo mainnet by default) and accepts a request, or a tempo charge, signed by that wallet. It is an SDK feature, not part of ERC-8004 or of an MPP draft.",
+    "note": "The MPP payment discovery draft cites ERC-8004 without specifying an integration. Since mppx 0.20.0 (2026-11-16), MPP's reference SDK ships an ERC-8004 identity provider: the server reads getAgentWallet from the Identity Registry (on Tempo mainnet by default) and accepts a request, or a tempo charge, signed by that wallet. Since mppx 0.22.0 (2026-11-24) the provider can also be given a trusted origin, and since 0.21.4 the Node and Express adapters refuse signed identity requests until a host is configured. It is an SDK feature, not part of ERC-8004 or of an MPP draft.",
     "sources": [
       "src-mpp-discovery-draft",
       "src-stripe-mpp-mppx-pr-1304",
-      "src-stripe-mpp-mppx-changelog"
+      "src-stripe-mpp-mppx-changelog",
+      "src-erc-8004-mppx-pr-1332",
+      "src-erc-8004-mppx-npm"
     ]
   },
   {
     "from": "erc-8004",
     "to": "x402",
     "type": "complements",
-    "note": "Neither depends on the other. ERC-8004 publishes x402Support, uses agentWallet as the payee address, and lets feedback files carry proofOfPayment for an x402 payment; Erik Reppel co-authors ERC-8004 and sits on the x402 TSC.",
+    "note": "Neither depends on the other. ERC-8004 publishes x402Support, uses agentWallet as the payee address, and lets feedback files carry proofOfPayment for an x402 payment; Erik Reppel co-authors ERC-8004 and sits on the x402 TSC. ERC-8478 (a Draft merged 2026-11-27) proposes that a payer check an x402 payTo against the agent's ERC-8004 identity before signing.",
     "sources": [
       "src-erc-8004-spec",
       "src-erc-8004-bp-registration",
       "src-x402-spec-v2",
-      "src-x402-tsc"
+      "src-x402-tsc",
+      "src-erc-8004-erc-8478"
     ]
   },
   {
@@ -166,7 +169,7 @@
     "from": "openai-acp",
     "to": "ucp",
     "type": "competes-with",
-    "note": "Both define merchant-hosted agent checkout sessions; five status names match and both publish well-known discovery documents, but no bridge or mapping exists. Stripe co-maintains ACP and documents UCP for sellers who run their own checkout (its hub paired UCP or ACP until at least 2026-10-12). OpenAI's 2026-11-13 commerce plugin guide shows a reference checkout whose field names follow UCP's checkout schema rather than ACP's, without naming either, and Sierra's Personal Agent Protocol 1.0 carries commerce through UCP and does not mention ACP (2026-11-14).",
+    "note": "Both define merchant-hosted agent checkout sessions; five status names match and both publish well-known discovery documents, but no bridge or mapping exists. Stripe co-maintains ACP and documents UCP for sellers who run their own checkout (its hub paired UCP or ACP until at least 2026-10-12). OpenAI's 2026-11-13 commerce plugin guide shows a reference checkout whose field names follow UCP's checkout schema rather than ACP's, without naming either, and Sierra's Personal Agent Protocol 1.0 carries commerce through UCP and does not mention ACP (2026-11-14). Shopify's help center says ChatGPT's agent completes some purchases on its stores with agentic tools such as UCP and WebMCP (changelog of 2026-11-23) and names no ACP; no OpenAI page read on 2026-11-28 says ChatGPT implements UCP.",
     "sources": [
       "src-ucp-checkout-schema",
       "src-stripe-acp-protocol-page",
@@ -175,7 +178,10 @@
       "src-openai-acp-rfcs-dir",
       "src-openai-commerce-build-plugin",
       "src-openai-acp-ucp-message-error",
-      "src-openai-acp-sierra-pap-10"
+      "src-openai-acp-sierra-pap-10",
+      "src-ucp-shopify-agentic-checkout-changelog",
+      "src-ucp-shopify-help-selling-on-chatgpt",
+      "src-openai-acp-help-shopify-merchants"
     ]
   },
   {
@@ -204,11 +210,13 @@
     "from": "stripe-mpp",
     "to": "erc-8004",
     "type": "complements",
-    "note": "An SDK link, not a specification link: since mppx 0.20.0 (2026-11-16) MPP's reference SDK ships an ERC-8004 identity provider (mppx/extensions/identity/erc8004). The agent signs requests with its wallet and sends Agent-Id and Agent-Signature; the server checks that the wallet the Identity Registry names for the agent (on Tempo mainnet by default) signed the request or the agent's tempo charge. No MPP draft specifies this; draft-payment-discovery-01 only cites ERC-8004 as prior art.",
+    "note": "An SDK link, not a specification link: since mppx 0.20.0 (2026-11-16) MPP's reference SDK ships an ERC-8004 identity provider (mppx/extensions/identity/erc8004). The agent signs requests with its wallet and sends Agent-Id and Agent-Signature; the server checks that the wallet the Identity Registry names for the agent (on Tempo mainnet by default) signed the request or the agent's tempo charge. Since 0.22.0 (2026-11-24) the provider can also reject requests meant for another origin, and since 0.21.4 the Node and Express adapters need a trusted host for signed identity requests. No MPP draft specifies this; draft-payment-discovery-01 only cites ERC-8004 as prior art.",
     "sources": [
       "src-stripe-mpp-mppx-pr-1304",
       "src-stripe-mpp-mppx-changelog",
-      "src-stripe-mpp-discovery"
+      "src-stripe-mpp-discovery",
+      "src-stripe-mpp-mppx-pr-1332",
+      "src-stripe-mpp-mppx-pr-1353"
     ]
   },
   {
@@ -239,13 +247,15 @@
     "from": "stripe-mpp",
     "to": "visa-tap",
     "type": "embeds",
-    "note": "The Visa-authored card method lets a client add TAP signature headers (in the spec since 2026-03-18); Visa says the card spec and SDK are built on VIC and TAP; mppx checks TAP signatures outside the spec, as request attestation until 0.16.0 (2026-10-28) and as a per-route identity verifier and prover since.",
+    "note": "The Visa-authored card method lets a client add TAP signature headers (in the spec since 2026-03-18); Visa says the card spec and SDK are built on VIC and TAP; mppx checks TAP signatures outside the spec, as request attestation until 0.16.0 (2026-10-28) and as a per-route identity verifier and prover since. Visa's agent wallet Visa CLI (5.0.0, 2026-11-22) pays MPP tempo charges in OUSD, not through the card method, and signs each paid request with a TAP signature in its own profile; Tempo calls it the first live wallet to connect MPP to TAP, which is Tempo's claim, and Visa CLI's docs say mppx's TAP verifier refuses those signatures.",
     "sources": [
       "src-stripe-mpp-card-charge",
       "src-stripe-mpp-card-history",
       "src-stripe-mpp-visa-card",
       "src-stripe-mpp-blog-identity",
-      "src-stripe-mpp-mppx-changelog"
+      "src-stripe-mpp-mppx-changelog",
+      "src-stripe-mpp-tempo-visa-cli-post",
+      "src-visa-tap-visa-cli-docs"
     ]
   },
   {
@@ -312,14 +322,16 @@
     "from": "ucp",
     "to": "openai-acp",
     "type": "competes-with",
-    "note": "Both specify agent checkout with the merchant as merchant of record; no bridge or mapping is specified. Stripe co-develops ACP and sits on UCP councils. OpenAI's plugin guide of 2026-11-13 shows a reference checkout that follows UCP's field names and enums rather than ACP's, naming neither protocol.",
+    "note": "Both specify agent checkout with the merchant as merchant of record; no bridge or mapping is specified. Stripe co-develops ACP and sits on UCP councils. OpenAI's plugin guide of 2026-11-13 shows a reference checkout that follows UCP's field names and enums rather than ACP's, naming neither protocol. Shopify's help center names UCP and WebMCP as the agentic tools ChatGPT's agent uses for agentic checkout and names no ACP role (since 2026-11-23, Shopify's statement); OpenAI's help article of 2026-10-20 still says users check out on the merchant's store.",
     "sources": [
       "src-ucp-glossary",
       "src-openai-acp-readme",
       "src-stripe-acp-launch",
       "src-ucp-maintainers",
       "src-ucp-announcements",
-      "src-openai-commerce-build-plugin"
+      "src-openai-commerce-build-plugin",
+      "src-ucp-shopify-help-selling-on-chatgpt",
+      "src-ucp-openai-help-shopify-merchants"
     ]
   },
   {
@@ -366,12 +378,15 @@
     "from": "visa-tap",
     "to": "stripe-mpp",
     "type": "compatible-with",
-    "note": "Visa authored the MPP card method; draft-card-charge-00 lets a client add TAP signature headers, Visa says the card spec and mpp-card SDK are built on VIC and TAP, and mppx signs and verifies TAP signatures as per-route identity provers and verifiers (since 0.16.0, 2026-10-28).",
+    "note": "Visa authored the MPP card method; draft-card-charge-00 lets a client add TAP signature headers, Visa says the card spec and mpp-card SDK are built on VIC and TAP, and mppx signs and verifies TAP signatures as per-route identity provers and verifiers (since 0.16.0, 2026-10-28). Visa Crypto Labs' Visa CLI 5.0.0 (2026-11-22) pays Tempo charges over MPP with a TAP signature on every paid request; Tempo calls it the first live wallet to connect MPP to TAP (Tempo's claim), and the Visa CLI docs say its TAP profile does not interoperate with mppx's TAP signer.",
     "sources": [
       "src-mpp-card-draft",
       "src-visa-mpp-card",
       "src-mppx-tap",
-      "src-visa-tap-mppx-changelog"
+      "src-visa-tap-mppx-changelog",
+      "src-visa-tap-visa-cli-npm",
+      "src-visa-tap-visa-cli-docs",
+      "src-stripe-mpp-tempo-visa-cli-post"
     ]
   },
   {
@@ -389,21 +404,23 @@
     "from": "visa-tap",
     "to": "x402",
     "type": "complements",
-    "note": "TAP's browsingIOU answers an HTTP 402 with card-acquiring data but uses none of x402's headers or payloads; Visa is a Premier member of the x402 Foundation and said at launch it was working with Coinbase on interoperability.",
+    "note": "TAP's browsingIOU answers an HTTP 402 with card-acquiring data but uses none of x402's headers or payloads; Visa is a Premier member of the x402 Foundation and said at launch it was working with Coinbase on interoperability. Visa CLI's docs say it retired x402 and pays over MPP.",
     "sources": [
       "src-visa-tap-spec",
       "src-x402-lf-july",
-      "src-visa-tap-pr"
+      "src-visa-tap-pr",
+      "src-visa-tap-visa-cli-docs"
     ]
   },
   {
     "from": "x402",
     "to": "erc-8004",
     "type": "complements",
-    "note": "ERC-8004 registration files carry an x402Support flag, feedback files can carry proofOfPayment for an x402 payment, and best practices use agentWallet as the x402 receipt address.",
+    "note": "ERC-8004 registration files carry an x402Support flag, feedback files can carry proofOfPayment for an x402 payment, and best practices use agentWallet as the x402 receipt address. A Draft ERC merged on 2026-11-27, ERC-8478, proposes checking an x402 payTo against the agent wallet of the named ERC-8004 identity before signing; it shows no adoption.",
     "sources": [
       "src-x402-erc-8004",
-      "src-x402-erc8004-bp"
+      "src-x402-erc8004-bp",
+      "src-erc-8004-erc-8478"
     ]
   },
   {
@@ -446,11 +463,12 @@
     "from": "x402",
     "to": "visa-tap",
     "type": "complements",
-    "note": "The TAP specification defines a browsingIOU object an agent sends when a merchant answered with 402; TAP samples use non-standard X-Payment headers rather than the x402 wire format. Visa is a Premier member of the x402 Foundation.",
+    "note": "The TAP specification defines a browsingIOU object an agent sends when a merchant answered with 402; TAP samples use non-standard X-Payment headers rather than the x402 wire format. Visa is a Premier member of the x402 Foundation. Visa's own agent wallet, Visa CLI, retired x402 and pays over MPP, according to its documentation (updated 2026-11-18).",
     "sources": [
       "src-x402-visa-tap-spec-docs",
       "src-x402-visa-tap-repo",
-      "src-x402-lf-july"
+      "src-x402-lf-july",
+      "src-x402-visa-cli-docs-pay-with-mpp"
     ]
   }
 ]

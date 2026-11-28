@@ -51,7 +51,7 @@ All mandate steps belong to AP2 v0.2. Catalog and checkout calls belong to the s
 12. **Merchant verifies.** The supplier checks that the hash of its checkout JWT matches `checkout_hash` and evaluates every open constraint.<Cite ids="clm-ap2-201" /> A line item requirement must be matched without reusing an item.<Cite ids="clm-ap2-073" />
 13. **Initiate payment.** The supplier passes the token and both hashes to its processor.
 14. **Processor verifies; Payment Receipt.** The processor must verify that the credential is scoped to the checkout, for example by finding the closed Payment Mandate inside it.<Cite ids="clm-ap2-200" /> The Payment Receipt requires `status`, `iss`, `iat`, `reference` and `payment_id`, plus `psp_confirmation_id` and `network_confirmation_id` on success.<Cite ids="clm-ap2-079" />
-15. **Checkout Receipt.** It requires `status`, `iss`, `iat` and `reference`, plus `order_id` on success.<Cite ids="clm-ap2-080" /> A receipt's `reference` is the hash of the closed mandate, computed like `sd_hash`.<Cite ids="clm-ap2-081" />
+15. **Checkout Receipt.** It requires `status`, `iss`, `iat` and `reference`, plus `order_id` on success.<Cite ids="clm-ap2-080" /> The specification says a receipt's `reference` is the hash of the closed mandate, computed like `sd_hash`; the reference SDK hashes only the closed mandate's issuer-signed JWT, so a verifier that follows the specification text may not match the receipts the SDK produces (issue 405, open on 2026-11-28).<Cite ids="clm-ap2-081 clm-ap2-229" />
 16. **Store and narrow.** After a success receipt the agent stores the open mandate, closed mandate and receipt together and narrows the open mandate's scope.<Cite ids="clm-ap2-103" />
 
 ## Which protocol does what

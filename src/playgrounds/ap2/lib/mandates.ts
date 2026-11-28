@@ -157,7 +157,11 @@ export async function openCheckoutDigestOf(openCheckoutJwt: string): Promise<str
   return sha256Base64Url(openCheckoutJwt);
 }
 
-/** Receipt `reference`: hash of the final SD-JWT in the chain, computed like `sd_hash`. */
+/**
+ * Receipt `reference`: hash of the final SD-JWT in the chain, computed like `sd_hash`, as the
+ * specification says. The reference Python SDK hashes the issuer-signed JWT alone instead (AP2 issue
+ * 405, with a fix still open), so the two can disagree for the same mandate.
+ */
 export async function receiptReferenceOf(closedPresentation: string): Promise<string> {
   return sha256Base64Url(closedPresentation);
 }

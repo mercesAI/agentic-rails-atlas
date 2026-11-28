@@ -155,10 +155,12 @@
       "sources": [
         "src-x402-aws-waf-monetization",
         "src-x402-aws-waf-monetization-blog",
-        "src-x402-aws-waf-docs"
+        "src-x402-aws-waf-docs",
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-doc-history"
       ],
       "confidence": "verified",
-      "detail": "AWS WAF answers AI bots with x402, settled through Coinbase's facilitator, and AWS said Stripe direct-account payments and MPP support were coming soon. The WAF developer guide read on 2026-11-21 still names only x402."
+      "detail": "AWS WAF answers AI bots with x402, settled through Coinbase's facilitator, and AWS said Stripe direct-account payments and MPP support were coming soon. Stripe payouts followed on 2026-11-05; the WAF developer guide, read on 2026-11-28, still names only x402."
     },
     {
       "date": "2026-06-16",
@@ -349,7 +351,7 @@
         "src-stripe-mpp-docs-http-402"
       ],
       "confidence": "verified",
-      "detail": "SDK behavior, not in the draft: no new challenge, so automatic clients do not pay again; mpp.dev documented it on 2026-10-19."
+      "detail": "SDK behavior, not in the draft: no new challenge, so automatic clients do not pay again; mpp.dev documented it on 2026-10-19. Replaced by a 402 answer in mppx 0.22.0 on 2026-11-24."
     },
     {
       "date": "2026-10-20",
@@ -421,6 +423,20 @@
       ],
       "confidence": "verified",
       "detail": "Ships the Zones prover and an OUSD fee fallback; required node release tempo/v1.17.0 (2026-10-26); testnet activation 2026-10-29."
+    },
+    {
+      "date": "2026-11-05",
+      "lane": "Stripe MPP",
+      "title": "AWS WAF adds Stripe payouts to its x402 AI traffic monetization; its guide still names only x402",
+      "kind": "launch",
+      "sources": [
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-doc-history",
+        "src-x402-aws-waf-monetization",
+        "src-x402-aws-waf-docs"
+      ],
+      "confidence": "verified",
+      "detail": "Agents still pay in stablecoin over x402. A publisher that connects a Stripe account is paid out through it, alongside wallet payouts, and settlement still runs through Coinbase Developer Platform's facilitator. AWS said in June that MPP support was coming soon, and the guide, read on 2026-11-28, still names only x402."
     },
     {
       "date": "2026-11-07",
@@ -581,6 +597,145 @@
       ],
       "confidence": "verified",
       "detail": "draft-nottingham-httpbis-402-00 would define only the meaning of 402. A show of hands on adoption interest gave 15 yes, 3 no and 18 no opinion, with 75 present. The MPP core draft had no new revision."
+    },
+    {
+      "date": "2026-11-22",
+      "lane": "Stripe MPP",
+      "title": "Visa CLI 5.0.0 pays MPP charges on Tempo and signs paid requests with TAP",
+      "kind": "release",
+      "sources": [
+        "src-visa-tap-visa-cli-npm",
+        "src-visa-tap-visa-cli-docs",
+        "src-stripe-mpp-tempo-visa-cli-post"
+      ],
+      "confidence": "reported",
+      "detail": "By Visa's docs the wallet, built by Visa Crypto Labs, pays Tempo charges in OUSD from the owner's wallet rather than through the card method, refuses sessions, cannot pay by card yet, and is open by invitation. Tempo's post of 2026-11-24 calls it the first live wallet to connect MPP to TAP, which is Tempo's claim. Visa CLI's docs say mppx's TAP verifier refuses its signatures, while Tempo's post shows mppx's verifier checking Visa's registry. No usage figure is published."
+    },
+    {
+      "date": "2026-11-23",
+      "lane": "Stripe MPP",
+      "title": "mppx 0.21.2 to 0.21.4 fix high-s signature verification and require a trusted host for signed identity requests",
+      "kind": "security",
+      "sources": [
+        "src-stripe-mpp-mppx-changelog",
+        "src-stripe-mpp-mppx-pr-1345",
+        "src-stripe-mpp-mppx-pr-1353",
+        "src-stripe-mpp-npm-mppx",
+        "src-stripe-mpp-mppx-pr-1307"
+      ],
+      "confidence": "verified",
+      "detail": "No advisory. Verification of Tempo session vouchers, close authorizations and subscription key authorizations accepted signatures that Tempo rejects on chain, and the Node and Express adapters now answer 421 to signed identity requests unless a host is configured, because a URL rebuilt from the Host header could let a relay present another service's signed request. 0.21.2 also released TIP-1166 voucher support, off by default, and 0.21.3 limits method ids to a to z."
+    },
+    {
+      "date": "2026-11-23",
+      "lane": "Stripe MPP",
+      "title": "Other MPP SDKs release: Rust mpp 0.22.0, mpp-go v0.10.0 and v0.10.1, mpp-rb 0.1.11; pympp stays at 0.26.0",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-sdk-registries",
+        "src-stripe-mpp-mpp-rs-releases",
+        "src-stripe-mpp-mpp-go-repo",
+        "src-stripe-mpp-pympp-releases"
+      ],
+      "confidence": "verified",
+      "detail": "Zone payments for the Tempo charge method in the crate and in mpp-go, TIP-1166 voucher support and session payer binding in the crate, and stricter parsing in mpp-go and mpp-rb. pympp's main branch holds a Release v0.27.0 commit and 13 later commits, but PyPI has no 0.27.0. No spec change."
+    },
+    {
+      "date": "2026-11-23",
+      "lane": "Stripe MPP",
+      "title": "mpp.dev synchronizes its docs with mppx 0.21 and documents ERC-8004, Poppy, Tempo ID and World ID",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-gh-mpp-pr-1278",
+        "src-stripe-mpp-docs-identity"
+      ],
+      "confidence": "verified",
+      "detail": "The identity page gains sections for the four providers, and its Web Bot Auth and TAP client examples pass key pairs. Its HTTP 402 page still documents the 403 replay answer that mppx 0.22.0 replaced. These are SDK docs, not specifications."
+    },
+    {
+      "date": "2026-11-24",
+      "lane": "Stripe MPP",
+      "title": "Tempo charge draft edited in place: a challenge-bound attribution memo is required for push charges",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-gh-pr-403",
+        "src-stripe-mpp-tempo-charge-aeaeb83"
+      ],
+      "confidence": "verified",
+      "detail": "mpp-specs PR #403 keeps the draft's name and revision (-00) but changes what a conforming client and server must do: a hash credential needs the expected memo, a server-set memo rules out push, and servers keep one accepted-transfer record for push and pull. mppx 0.22.0 applies the rules; the other SDKs are not confirmed to."
+    },
+    {
+      "date": "2026-11-24",
+      "lane": "Stripe MPP",
+      "title": "mpp-specs makes in-place edits its rule, and the pull request for a core -02 closes unmerged",
+      "kind": "governance",
+      "sources": [
+        "src-stripe-mpp-gh-pr-406",
+        "src-stripe-mpp-style-md-622bd3f",
+        "src-stripe-mpp-gh-pr-398",
+        "src-stripe-mpp-paymentauth-01-txt",
+        "src-stripe-mpp-ietf-current"
+      ],
+      "confidence": "verified",
+      "detail": "Revision numbers are not protocol versions; only the core gets a new revision, when it is submitted to the IETF. PR #398, which would have moved the core to -02, closed without a stated reason. paymentauth.org was rebuilt the same day, so every rendered draft shows 24 November 2026 and an expiry of 28 May 2027, while the core text last changed on 2026-11-11."
+    },
+    {
+      "date": "2026-11-24",
+      "lane": "Stripe MPP",
+      "title": "NEAR Intents session draft merges, the seventh method to define session",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-gh-pr-395",
+        "src-stripe-mpp-nearintents-session",
+        "src-stripe-mpp-gh-pr-394",
+        "src-stripe-mpp-gh-pr-412"
+      ],
+      "confidence": "verified",
+      "detail": "The merchant holds the unspent balance, and the draft says nothing but the merchant's obligation enforces the refund. The draft cites a session intent draft that is not in the repository, since PR #394 is still open. On 2026-11-27 the draft's author proposed a rewrite (PR #412, open) for a flaw that, he says, let a copy of the challenge open a session with another key."
+    },
+    {
+      "date": "2026-11-24",
+      "lane": "Stripe MPP",
+      "title": "mppx 0.22.0 answers replays with 402, binds ERC-8004 to an origin and adds client spending limits",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-mppx-changelog",
+        "src-stripe-mpp-mppx-pr-1273",
+        "src-stripe-mpp-mppx-pr-1332",
+        "src-stripe-mpp-mppx-pr-1355",
+        "src-stripe-mpp-mppx-pr-1348",
+        "src-stripe-mpp-mppx-pr-1344",
+        "src-stripe-mpp-mppx-pr-1328",
+        "src-stripe-mpp-npm-mppx"
+      ],
+      "confidence": "verified",
+      "detail": "Replayed credentials get 402, a fresh challenge and invalid-challenge, where 0.13.5 to 0.21.4 sent 403; mpp.dev's HTTP 402 page still documents the 403. The release also applies the attribution memo rules, takes an optional origin for ERC-8004 verification, adds maxPayment and Budget for charge challenges, offers solana/charge beside Solana exact on x402 routes, resends a paid request once after a 401, and needs replay stores with owner-aware cleanup. No advisory."
+    },
+    {
+      "date": "2026-11-24",
+      "lane": "Stripe MPP",
+      "title": "Tempo's T14 upgrade is active on the Moderato testnet",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-tempo-t14",
+        "src-stripe-mpp-tempo-releases",
+        "src-stripe-mpp-tempo-t15"
+      ],
+      "confidence": "verified",
+      "detail": "Mainnet is scheduled for 2026-12-08 at 15:00 UTC. T15, which carries TIP-1166 voucher signers, has target dates of 2026-12-08 on the testnet and 2026-12-15 on mainnet. Tempo's docs say it; the chain was not queried."
+    },
+    {
+      "date": "2026-11-25",
+      "lane": "Stripe MPP",
+      "title": "mppx 0.22.1 keeps the macOS CLI key out of process arguments and strips more proxy headers",
+      "kind": "security",
+      "sources": [
+        "src-stripe-mpp-mppx-changelog",
+        "src-stripe-mpp-mppx-pr-1360",
+        "src-stripe-mpp-npm-mppx"
+      ],
+      "confidence": "verified",
+      "detail": "No advisory. The CLI's macOS account storage sends the keychain command on stdin instead of passing the private key as an argument, and proxies strip client-IP and identity headers."
     }
   ]
 }

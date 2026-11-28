@@ -129,8 +129,8 @@
       "publisher": "Stripe",
       "type": "docs",
       "primary": true,
-      "notes": "Labeled Frontier; minimum 0.50 USD for SPT card payments and 0.01 USDC for stablecoins; networkId from Stripe profile; crypto deposit addresses with network=tempo; hostedFeePayer with mppx 0.9.2 or later, live mode, not with Connect; Stripe-Version 2026-07-29.preview. Unchanged on 2026-10-21. Re-read 2026-11-21 (HTTP 200): still labeled Frontier, with Stripe-Version 2026-07-29.preview in the examples, the same minimums, and hostedFeePayer with mppx 0.9.2 or later in live mode and not with Connect.",
-      "accessed": "2026-11-21"
+      "notes": "Labeled Frontier; minimum 0.50 USD for SPT card payments and 0.01 USDC for stablecoins; networkId from Stripe profile; crypto deposit addresses with network=tempo; hostedFeePayer with mppx 0.9.2 or later, live mode, not with Connect; Stripe-Version 2026-07-29.preview. Unchanged on 2026-10-21. Re-read 2026-11-21 (HTTP 200): still labeled Frontier, with Stripe-Version 2026-07-29.preview in the examples, the same minimums, and hostedFeePayer with mppx 0.9.2 or later in live mode and not with Connect. Re-read 2026-11-28 (HTTP 200): still labeled Frontier, with Stripe-Version 2026-07-29.preview in the examples, the same minimums (0.50 USD for SPT card payments, 0.01 USDC for stablecoins) and hostedFeePayer with mppx 0.9.2 or later.",
+      "accessed": "2026-11-28"
     },
     {
       "id": "src-stripe-mpp-stripe-stablecoin",
@@ -194,8 +194,8 @@
       "publisher": "Google",
       "type": "docs",
       "primary": true,
-      "accessed": "2026-11-21",
-      "notes": "Read 2026-10-20 (page last updated 2026-10-16) and again 2026-11-14 through the .md twin (last updated 2026-11-03 UTC; the 2026-10-30 version differed only by an MCP question). Still says: merchant is MoR, PSP must process Google tokens, PAN_ONLY, Google-UCP-Prober/1.0 health checks, order data retained until the user requests deletion. Changed between 2026-10-20 and 2026-10-30: checkout requests carry UCP-Agent and a User-Agent of Google-Shopping-Merchant-Integration, Google/UCP* or Google-UCP-Prober/1.0; discovery and OAuth client_credentials requests carry no UCP-Agent; Account Linking uses OpenAuth or Google-AccountLinking-Fetcher/1.0; headers alone must not authenticate. Verification methods are now mutual TLS against Google's UCP Root CAs, ES256 RFC 9421 signatures checked against the keys at https://ucp.goog/.well-known/ucp.json (24-hour cache, refetch on an unknown kid) and source-ASN rules (AS15169; AS396982 for Account Linking). The earlier wording (the User-Agent begins with Google/UCP; verify by reverse DNS or published IP range files) has been replaced. Read again through the .md twin on 2026-11-21 (still last updated 2026-11-03): unchanged on the points above; at launch a UCP integration powers AI Mode in Google Search and the Gemini web and mobile apps; AP2 can be used as a specialized payment layer within UCP; no fee text."
+      "accessed": "2026-11-28",
+      "notes": "Read 2026-10-20 (page last updated 2026-10-16) and again 2026-11-14 through the .md twin (last updated 2026-11-03 UTC; the 2026-10-30 version differed only by an MCP question). Still says: merchant is MoR, PSP must process Google tokens, PAN_ONLY, Google-UCP-Prober/1.0 health checks, order data retained until the user requests deletion. Changed between 2026-10-20 and 2026-10-30: checkout requests carry UCP-Agent and a User-Agent of Google-Shopping-Merchant-Integration, Google/UCP* or Google-UCP-Prober/1.0; discovery and OAuth client_credentials requests carry no UCP-Agent; Account Linking uses OpenAuth or Google-AccountLinking-Fetcher/1.0; headers alone must not authenticate. Verification methods are now mutual TLS against Google's UCP Root CAs, ES256 RFC 9421 signatures checked against the keys at https://ucp.goog/.well-known/ucp.json (24-hour cache, refetch on an unknown kid) and source-ASN rules (AS15169; AS396982 for Account Linking). The earlier wording (the User-Agent begins with Google/UCP; verify by reverse DNS or published IP range files) has been replaced. Read again through the .md twin on 2026-11-21 (still last updated 2026-11-03): unchanged on the points above; at launch a UCP integration powers AI Mode in Google Search and the Gemini web and mobile apps; AP2 can be used as a specialized payment layer within UCP; no fee text. Re-read 2026-11-28 (HTTP 200): still last updated 2026-11-03, still PAN_ONLY on AI surfaces and still no fee text."
     },
     {
       "id": "src-nevermined-vic",
@@ -376,13 +376,16 @@
     },
     {
       "protocol": "x402",
-      "fact": "AWS WAF AI traffic monetization: No charge beyond standard AWS WAF pricing; AWS takes no fee on content revenue.",
-      "asOf": "2026-11-21",
+      "fact": "AWS WAF AI traffic monetization: no charge beyond standard AWS WAF pricing, and AWS takes no fee on content revenue; for the Stripe payout option (available since 2026-11-05), AWS says standard AWS WAF and Stripe processing fees apply.",
+      "asOf": "2026-11-28",
       "confidence": "verified",
-      "caveat": "Settlement runs through Coinbase Developer Platform's x402 facilitator, and AWS's posts do not say whether facilitator fees apply. Payouts go to the publisher's own wallet.",
+      "caveat": "A publisher chooses between payouts to its own wallet and a connected Stripe account (since 2026-11-05). AWS's guide says settlement runs through Coinbase Developer Platform's x402 facilitator and that AWS is not a party to the flow of funds, and AWS's posts do not say whether facilitator fees apply or what Stripe charges for these payouts.",
       "sources": [
         "src-x402-aws-waf-monetization",
-        "src-x402-aws-waf-monetization-blog"
+        "src-x402-aws-waf-monetization-blog",
+        "src-x402-aws-waf-stripe-payouts",
+        "src-x402-aws-waf-doc-history",
+        "src-x402-aws-waf-payment-docs"
       ]
     },
     {
@@ -445,7 +448,7 @@
       "fact": "History (reported 2026-01-21): Shopify merchants were to pay 4 percent on sales through checkout inside ChatGPT (Instant Checkout), on top of Shopify fees (The Information, via a Shopify spokesperson).",
       "asOf": "2026-01-21",
       "confidence": "reported",
-      "caveat": "Historical secondary report about Instant Checkout; never published by OpenAI or in Shopify terms read here. On 2026-11-14 Shopify's ChatGPT channel is discovery-only, buyers pay in the store's own checkout, and Shopify says there are no fees beyond standard payment processing (see the current Shopify row).",
+      "caveat": "Historical secondary report about Instant Checkout; never published by OpenAI or in Shopify terms read here. On 2026-11-14 Shopify's ChatGPT channel was described as discovery-only with payment in the store's own checkout; since 2026-11-23 Shopify offers agentic checkout there too, and Shopify says there are no fees beyond standard payment processing (see the current Shopify row).",
       "sources": [
         "src-pymnts-4pct"
       ]
@@ -465,11 +468,13 @@
     },
     {
       "protocol": "openai-acp",
-      "fact": "Shopify: no fees for selling in ChatGPT beyond standard payment processing fees. The ChatGPT channel is a discovery-focused referrer for stores selling to US customers; buyers complete the purchase in the store's own checkout, so there is no ChatGPT direct checkout setting.",
-      "asOf": "2026-11-14",
+      "fact": "Shopify: no fees for selling in ChatGPT beyond standard payment processing fees. Shopify's help center, as read 2026-11-28, says its agentic checkout setting for ChatGPT lets ChatGPT's agent complete some purchases using agentic tools such as UCP and WebMCP, and that it is active by default for eligible stores; Shopify's changelog post of 2026-11-23 says the setting is now available for ChatGPT.",
+      "asOf": "2026-11-28",
       "confidence": "verified",
-      "caveat": "Shopify Help Center, read directly on 2026-11-14 after earlier 403 answers. Replaces the 4 percent Instant Checkout report as Shopify's current position.",
+      "caveat": "Shopify Help Center, undated page, read directly on 2026-11-28. The no-fee statement was unchanged from the reading of 2026-11-14, which described the ChatGPT channel as a discovery-focused referrer with no direct checkout setting; that part is replaced. Replaces the 4 percent Instant Checkout report as Shopify's current position. Fees on purchases made through other ChatGPT checkout paths are not stated here.",
       "sources": [
+        "src-ucp-shopify-help-selling-on-chatgpt",
+        "src-ucp-shopify-agentic-checkout-changelog",
         "src-openai-acp-shopify-help-chatgpt"
       ]
     },
@@ -508,7 +513,7 @@
     },
     {
       "protocol": "ucp",
-      "fact": "Shopify says its merchants pay no fees beyond standard payment processing for Google AI Mode and Gemini direct checkout, which on 2026-11-14 serves customers in the US, Canada and Australia from stores based in any country.",
+      "fact": "Shopify says its merchants pay no fees beyond standard payment processing for Google AI Mode and Gemini agentic checkout (called direct checkout until 2026-11-23), which on 2026-11-14 served customers in the US, Canada and Australia from stores based in any country.",
       "asOf": "2026-11-14",
       "confidence": "verified",
       "caveat": "Shopify's statement about its own channel; Google publishes no fee schedule. Shopify's Agentic Storefronts terms (2026-10-06) let Shopify assess a fee for certain participating channels, rate and channels unstated. Secondary coverage of 2026-01-21 reported no additional fees for now. Until 2026-11-14 this row also carried Microsoft's no-commission statement, now a separate history row.",

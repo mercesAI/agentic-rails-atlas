@@ -41,13 +41,15 @@
     "from": "stripe-mpp",
     "to": "visa-tap",
     "type": "embeds",
-    "note": "The Visa-authored card method lets a client add TAP signature headers (in the spec since 2026-03-18); Visa says the card spec and SDK are built on VIC and TAP; mppx checks TAP signatures outside the spec, as request attestation until 0.16.0 (2026-10-28) and as a per-route identity verifier and prover since.",
+    "note": "The Visa-authored card method lets a client add TAP signature headers (in the spec since 2026-03-18); Visa says the card spec and SDK are built on VIC and TAP; mppx checks TAP signatures outside the spec, as request attestation until 0.16.0 (2026-10-28) and as a per-route identity verifier and prover since. Visa's agent wallet Visa CLI (5.0.0, 2026-11-22) pays MPP tempo charges in OUSD, not through the card method, and signs each paid request with a TAP signature in its own profile; Tempo calls it the first live wallet to connect MPP to TAP, which is Tempo's claim, and Visa CLI's docs say mppx's TAP verifier refuses those signatures.",
     "sources": [
       "src-stripe-mpp-card-charge",
       "src-stripe-mpp-card-history",
       "src-stripe-mpp-visa-card",
       "src-stripe-mpp-blog-identity",
-      "src-stripe-mpp-mppx-changelog"
+      "src-stripe-mpp-mppx-changelog",
+      "src-stripe-mpp-tempo-visa-cli-post",
+      "src-visa-tap-visa-cli-docs"
     ]
   },
   {
@@ -75,11 +77,13 @@
     "from": "stripe-mpp",
     "to": "erc-8004",
     "type": "complements",
-    "note": "An SDK link, not a specification link: since mppx 0.20.0 (2026-11-16) MPP's reference SDK ships an ERC-8004 identity provider (mppx/extensions/identity/erc8004). The agent signs requests with its wallet and sends Agent-Id and Agent-Signature; the server checks that the wallet the Identity Registry names for the agent (on Tempo mainnet by default) signed the request or the agent's tempo charge. No MPP draft specifies this; draft-payment-discovery-01 only cites ERC-8004 as prior art.",
+    "note": "An SDK link, not a specification link: since mppx 0.20.0 (2026-11-16) MPP's reference SDK ships an ERC-8004 identity provider (mppx/extensions/identity/erc8004). The agent signs requests with its wallet and sends Agent-Id and Agent-Signature; the server checks that the wallet the Identity Registry names for the agent (on Tempo mainnet by default) signed the request or the agent's tempo charge. Since 0.22.0 (2026-11-24) the provider can also reject requests meant for another origin, and since 0.21.4 the Node and Express adapters need a trusted host for signed identity requests. No MPP draft specifies this; draft-payment-discovery-01 only cites ERC-8004 as prior art.",
     "sources": [
       "src-stripe-mpp-mppx-pr-1304",
       "src-stripe-mpp-mppx-changelog",
-      "src-stripe-mpp-discovery"
+      "src-stripe-mpp-discovery",
+      "src-stripe-mpp-mppx-pr-1332",
+      "src-stripe-mpp-mppx-pr-1353"
     ]
   }
 ]

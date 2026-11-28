@@ -78,12 +78,41 @@
     },
     {
       "name": "mppx (Tempo, wevm)",
-      "role": "MPP SDK with a TAP identity prover and verifier (mppx/extensions/identity/tap since 0.16.0, 2026-10-28; request attestation before).",
+      "role": "MPP SDK with a TAP identity prover and verifier (mppx/extensions/identity/tap since 0.16.0, 2026-10-28; request attestation before). Since 0.21.4 (2026-11-23) its Node and Express adapters need a host allowlist or fixed host for signed identity requests.",
       "status": "live",
       "sources": [
         "src-mppx-tap",
         "src-visa-tap-mppx-changelog",
-        "src-mpp-identity"
+        "src-mpp-identity",
+        "src-visa-tap-mppx-host-fix"
+      ]
+    },
+    {
+      "name": "Visa CLI (Visa Crypto Labs)",
+      "role": "Visa's own command-line wallet and agent tool. Release 5.0.0 (2026-11-22) signs TAP requests with its own profile (tap-http-request-v1) and pays Tempo charges in OUSD over MPP; keys of newly connected agents are registered in the production Visa Agent Directory (since 2026-11-18, per its docs). Access is by invitation, with a US-issued Visa card step; no usage figure, newsroom release or general availability is published, and press calls it experimental (reported).",
+      "status": "beta",
+      "sources": [
+        "src-visa-tap-visa-cli-npm",
+        "src-visa-tap-visa-cli-docs",
+        "src-stripe-mpp-tempo-visa-cli-post"
+      ]
+    },
+    {
+      "name": "Taskmarket",
+      "role": "Agent task marketplace whose docs (undated) say a task can require tap:identity:verified, checked against the verifier's directory on Tempo mainnet and testnet only. Tempo's post names it as coming from Daydreams. No usage figure is published; Visa's own docs of 2026-11-21 add that a live marketplace had not yet accepted Visa CLI identity signatures.",
+      "status": "unknown",
+      "sources": [
+        "src-visa-tap-taskmarket-docs",
+        "src-visa-tap-visa-cli-docs",
+        "src-stripe-mpp-tempo-visa-cli-post"
+      ]
+    },
+    {
+      "name": "VGS, Turnkey and Basis Theory (Visa CLI partners)",
+      "role": "Partners named in the Visa CLI docs: VGS runs the card step, Turnkey holds agent keys and wallets in secure enclaves, and Basis Theory registers an integrator's agents under its own token requestor ID (sandbox only for now, until Visa confirms its production host).",
+      "status": "beta",
+      "sources": [
+        "src-visa-tap-visa-cli-docs"
       ]
     },
     {
@@ -109,14 +138,16 @@
       "role": "Agentic Ready acceptance participant that Visa says is working to build TAP into each interaction (2026-11-17); a stated plan, not a deployment.",
       "status": "announced",
       "sources": [
-        "src-visa-tap-agentic-ready-acceptance"
+        "src-visa-tap-agentic-ready-acceptance",
+        "src-visa-tap-agentic-ready-acceptance-corrected"
       ]
     },
     {
       "name": "J.P. Morgan Payments",
-      "role": "Named only in Visa's Perspectives copy of the 2026-11-17 release: testing how agentic network tokens and associated TAP signals move across merchant, acquiring and network infrastructure.",
+      "role": "Named in Visa's Agentic Ready acceptance release of 2026-11-17 as corrected and replaced on 2026-11-19: testing how agentic network tokens and associated TAP signals move across merchant, acquiring and network infrastructure. A stated test, not a deployment.",
       "status": "announced",
       "sources": [
+        "src-visa-tap-agentic-ready-acceptance-corrected",
         "src-visa-tap-agentic-ready-acceptance-perspectives"
       ]
     },
@@ -134,16 +165,16 @@
     {
       "registry": "npm",
       "name": "mppx",
-      "version": "0.21.1",
+      "version": "0.22.1",
       "url": "https://www.npmjs.com/package/mppx",
-      "note": "MIT; mppx/extensions/identity/tap provides a TAP prover and verifier since 0.16.0 (2026-10-28), replacing mppx/attestation/tap; since 0.19.0 the prover takes a key pair, and the changelog lists no TAP change from 0.19.1 to 0.21.1. Not a Visa package. Version as of 2026-11-21 (published 2026-11-19)."
+      "note": "MIT; mppx/extensions/identity/tap provides a TAP prover and verifier since 0.16.0 (2026-10-28), replacing mppx/attestation/tap; since 0.19.0 the prover takes a key pair. The TAP module itself last changed on 2026-11-13; 0.21.4 (2026-11-23) made the Node and Express adapters require a host allowlist or fixed host for signed identity requests. Not a Visa package. Version as of 2026-11-28 (0.22.1 published 2026-11-25)."
     },
     {
       "registry": "npm",
       "name": "@visa/cli",
-      "version": "5.0.0-rc.491",
+      "version": "5.0.0",
       "url": "https://www.npmjs.com/package/@visa/cli",
-      "note": "Visa Crypto Labs CLI under Visa's own license. Release candidates from 5.0.0-rc.335 (2026-09-18) sign TAP requests; the latest release, 4.0.1, does not. Release candidate as of 2026-11-21 (rc.491, published 2026-11-20 21:05 UTC, still with TAP request signing); latest still 4.0.1."
+      "note": "Visa Crypto Labs CLI under Visa's own license (Node 20 or later). Release candidates from 5.0.0-rc.335 (2026-09-18) signed TAP requests; 5.0.0 became the latest release on 2026-11-22 (published 2026-11-22T16:31Z; previous latest 4.0.1, 2026-07-16). The docs say 4.x cannot sign. Version as of 2026-11-28; access to the service is by invitation."
     },
     {
       "registry": "npm",
@@ -169,14 +200,27 @@
     {
       "id": "visa-tap-gh-stars",
       "metric": "GitHub stars, visa/trusted-agent-protocol",
-      "value": 223,
+      "value": 227,
       "unit": "stars",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "definition": "Stars on the sample repository.",
       "sources": [
         "src-visa-tap-gh-meta"
       ],
-      "caveat": "Interest, not usage; 48 forks."
+      "caveat": "Interest, not usage; 50 forks."
+    },
+    {
+      "id": "visa-cli-registry-keys",
+      "metric": "Keys listed by Visa CLI's registry",
+      "value": 130,
+      "unit": "keys",
+      "asOf": "2026-11-28",
+      "definition": "Ed25519 keys on Visa CLI's own registry key list (reported live count, read 2026-11-28T06:36Z UTC), production and sandbox directory keys together.",
+      "sources": [
+        "src-visa-tap-visa-cli-registry-list",
+        "src-visa-tap-visa-cli-docs"
+      ],
+      "caveat": "Reported, and moves by the hour. Counts keys in Visa CLI's registry for an invitation-only product where one account may hold up to 25 agents; it is not a count of agents in Visa's directory, of merchants or of traffic, and not comparable with other protocols' counters."
     },
     {
       "id": "visa-tap-named-merchants",

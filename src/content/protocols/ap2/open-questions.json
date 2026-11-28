@@ -3,7 +3,7 @@
   "items": [
     {
       "question": "Will FIDO publish AP2 as a standard, and when?",
-      "context": "FIDO gave no deliverable or date when the work began on 2026-04-28. On 2026-09-08 its Payments Technical Working Group presented targets: harmonized AP2 and Verifiable Intent specifications by the end of 2026 and a first consolidated version in mid-2027. No public FIDO draft or repository for AP2 was found on 2026-11-21, and the GitHub repository has not changed since 2026-04-29.",
+      "context": "FIDO gave no deliverable or date when the work began on 2026-04-28. On 2026-09-08 its Payments Technical Working Group presented targets: harmonized AP2 and Verifiable Intent specifications by the end of 2026 and a first consolidated version in mid-2027. No public FIDO draft or repository for AP2 was found on 2026-11-28, and the GitHub repository has not changed since 2026-04-29.",
       "sources": [
         "src-ap2-fido-pr",
         "src-ap2-fido-w3c-deck",
@@ -23,11 +23,22 @@
     },
     {
       "question": "Will the reference SDK bind checkout_hash and transaction_id by default?",
-      "context": "Issue 399 and fix PR 400 (2026-11-17) target the checkout chain verifier, which compares checkout_hash only when the caller passes the expected hash; the payment chain verifier treats transaction_id the same way. Both were open on 2026-11-21, and no commit has reached main since 2026-04-29.",
+      "context": "Issue 399 and fix PR 400 (2026-11-17) target the checkout chain verifier, which compares checkout_hash only when the caller passes the expected hash; the payment chain verifier treats transaction_id the same way. Both were open on 2026-11-28, and no commit has reached main since 2026-04-29.",
       "sources": [
         "src-ap2-issue-399",
         "src-ap2-pr-400",
         "src-ap2-sdk-payment-mandate-chain",
+        "src-ap2-gh-commits"
+      ]
+    },
+    {
+      "question": "Which rule computes the receipt reference: the specification's or the SDK's?",
+      "context": "The specification says a receipt reference must match the hash of the closed mandate, calculated like sd_hash. The Python SDK, and the processor, Credential Provider and merchant samples that use it, hash only the closed mandate's issuer-signed JWT, without disclosures. Issue 405 (2026-11-23) reports the mismatch and PR 406 (2026-11-24) proposes to change the specification text to the SDK's rule; both were open on 2026-11-28 with no maintainer response seen, and main has not changed since 2026-04-29. Specification work now sits with FIDO, so who decides is also open.",
+      "sources": [
+        "src-ap2-issue-405",
+        "src-ap2-pr-406",
+        "src-ap2-spec-v02",
+        "src-ap2-sdk-mandate-py",
         "src-ap2-gh-commits"
       ]
     },

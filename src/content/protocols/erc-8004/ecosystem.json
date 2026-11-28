@@ -28,7 +28,7 @@
   "implementers": [
     {
       "name": "Identity and Reputation registries listed on 25 mainnets",
-      "role": "Same proxy addresses on every mainnet in the contracts README (25 since 2026-08-15). A read-only probe on 2026-10-18 found version 2.0.0 on 24 of them; on Soneium the proxies still run the 1.0.0 placeholder, where registration reverts. The README was unchanged on 2026-11-21, while pull requests to list Neo X (opened 2026-11-20) and Flow EVM (opened 2026-02-26) were open.",
+      "role": "Same proxy addresses on every mainnet in the contracts README (25 since 2026-08-15). A read-only probe on 2026-10-18 found version 2.0.0 on 24 of them; on Soneium the proxies still run the 1.0.0 placeholder, where registration reverts (the Identity proxy still pointed to the placeholder on 2026-11-28). The README was unchanged on 2026-11-28 (master still at the commit of 2026-08-15) and the pull request to list Neo X (opened 2026-11-20) was still open; the pull request to list Flow EVM (opened 2026-02-26) was open on 2026-11-21.",
       "status": "live",
       "sources": [
         "src-erc-8004-contracts-readme",
@@ -36,23 +36,29 @@
         "src-erc-8004-chain-probe-2026-10-18",
         "src-erc-8004-contracts-pr-106",
         "src-erc-8004-contracts-pr-58",
-        "src-erc-8004-chain-probe-2026-11-21"
+        "src-erc-8004-chain-probe-2026-11-21",
+        "src-erc-8004-soneium-proxy-20261128"
       ]
     },
     {
       "name": "Validation Registry",
-      "role": "Specified, not officially deployed by the ERC-8004 maintainers: the contracts README lists no address and they have announced none. A proxy at the scripted address 0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58 answers with version 2.0.0 on 24 of the 25 listed mainnets and with the 1.0.0 placeholder on Soneium (read-only probe, 2026-10-18), and Circle's Arc documentation lists that address as Arc Mainnet's ValidationRegistry (read 2026-11-14).",
+      "role": "Specified, not officially deployed by the ERC-8004 maintainers: the contracts README lists no address and they have announced none. A proxy at the scripted address 0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58 answers with version 2.0.0 on 24 of the 25 listed mainnets and with the 1.0.0 placeholder on Soneium (read-only probe, 2026-10-18), and Circle's Arc documentation lists that address as Arc Mainnet's ValidationRegistry (read 2026-11-14). Neo X's documentation also lists the address as its ValidationRegistry for mainnet and the T4 testnet (read 2026-11-28; Neo News Today reports the listing was added on 2026-11-24). A validator operator reports answers on Celo's proxy since 2026-11-26, and the Celo explorer shows validation calls there that day (49 transactions in all). A community publisher counted 18 validation requests on Base, 16 naming the requester's own owner or agent wallet as validator, and none on Ethereum or BNB Chain (2026-11-25 and 2026-11-27). None of this is an official deployment.",
       "status": "unknown",
       "sources": [
         "src-erc-8004-contracts-readme",
         "src-erc-8004-onchain-probe",
         "src-erc-8004-chain-probe-2026-10-18",
-        "src-erc-8004-arc-contract-addresses"
+        "src-erc-8004-arc-contract-addresses",
+        "src-erc-8004-neox-docs",
+        "src-erc-8004-neox-press-20261126",
+        "src-erc-8004-celo-validation-proxy",
+        "src-erc-8004-contracts-issue-109",
+        "src-erc-8004-magicians-aao-validation"
       ]
     },
     {
       "name": "8004scan (AltLayer)",
-      "role": "Multi-chain explorer (reachable on 2026-11-21).",
+      "role": "Multi-chain explorer (reachable on 2026-11-28).",
       "status": "live",
       "sources": [
         "src-8004scan"
@@ -145,18 +151,20 @@
     {
       "id": "erc-8004-8004scan-agents",
       "metric": "Registered agents (8004scan)",
-      "value": 2137737,
+      "value": 2228787,
       "unit": "agent ids",
-      "asOf": "2026-11-21",
-      "definition": "total_agents in 8004scan's statistics API (mainnet view), read 2026-11-21T07:04:55Z UTC: agent ids across the chains the explorer indexes, including a separate Solana registry and excluding 0G; method not published. It was 2,062,896 on 2026-11-14, 699,098 on 2026-10-18 and 561,576 on 2026-10-11.",
+      "asOf": "2026-11-28",
+      "definition": "total_agents in 8004scan's statistics API (mainnet view), read 2026-11-28T06:36Z UTC: agent ids across the chains the explorer indexes, including a separate Solana registry and excluding 0G; method not published. It was 2,137,737 on 2026-11-21, 2,062,896 on 2026-11-14, 699,098 on 2026-10-18 and 561,576 on 2026-10-11.",
       "sources": [
         "src-8004scan-stats-api",
         "src-8004scan",
         "src-erc-8004-chain-probe-2026-11-14",
         "src-erc-8004-centralcity",
-        "src-erc-8004-chain-probe-2026-11-21"
+        "src-erc-8004-chain-probe-2026-11-21",
+        "src-erc-8004-8004scan-daily",
+        "src-erc-8004-0g-chainscan"
       ],
-      "caveat": "Count is not quality: ids cost only gas to mint and include placeholders. Almost all of the growth since 2026-10-18 came from Central City batch registrations: two large waves on Base (2026-10-20 to 2026-10-23) and on the unlisted Arc Mainnet (2026-11-01 to 2026-11-06), then a third, smaller one on Optimism (2026-11-14 and 2026-11-15, UTC), while registrations on Base and Arc continued. Every sampled id in these waves points to centralcity.ai, sampled ids each have a different owner, and Central City claims about 1.55 million agents (vendor claim, 2026-11-21). 0G, which 8004scan does not index, holds about 3.94 million more ids, mostly from one platform by sample, so on-chain registrations exceed 6 million. Compare with the census and arXiv:2606.26028 below.",
+      "caveat": "Count is not quality: ids cost only gas to mint and include placeholders. Almost all of the growth since 2026-10-18 came from Central City batch registrations: two large waves on Base (2026-10-20 to 2026-10-23) and on the unlisted Arc Mainnet (2026-11-01 to 2026-11-06), then a third, smaller one on Optimism (2026-11-14 and 2026-11-15, UTC). The week to 2026-11-28 was again concentrated: Arc Mainnet added 64,183 of the 91,050 new agents, and the daily series shows 59,752 new agents on 2026-11-23, the largest day since 2026-11-04, then 12,604 on 2026-11-24 and only 1,299, 1,459 and 2,920 on the next three days. Every sampled id in these waves points to centralcity.ai, sampled ids each have a different owner, and Central City claims about 1.64 million agents (vendor claim, 2026-11-28). 0G, which 8004scan does not index, holds about 3.94 million more ids, mostly from one platform by sample, so registrations exceed 6 million. Compare with the census, the Agent Audit Office report of 2026-11-25 and arXiv:2606.26028 below.",
       "disputed": true,
       "disputeSources": [
         "src-csoai-census",
@@ -168,27 +176,29 @@
     {
       "id": "erc-8004-8004scan-feedback",
       "metric": "Feedback entries (8004scan)",
-      "value": 898568,
+      "value": 905574,
       "unit": "entries",
-      "asOf": "2026-11-21",
-      "definition": "total_feedbacks in 8004scan's statistics API (mainnet view), read 2026-11-21T07:04:55Z UTC: feedback submissions the explorer counts.",
+      "asOf": "2026-11-28",
+      "definition": "total_feedbacks in 8004scan's statistics API (mainnet view), read 2026-11-28T06:36Z UTC: feedback submissions the explorer counts.",
       "sources": [
         "src-8004scan-stats-api",
-        "src-8004scan"
+        "src-8004scan",
+        "src-erc-8004-aao-report-2"
       ],
-      "caveat": "Includes Sybil feedback; arXiv:2606.26028 found 59.2% to 90.6% of reviewers coordinated on three chains (data to 2026-05-13). The count was 885,869 on 2026-11-14, 720,771 on 2026-10-18 and 682,170 on 2026-10-11, so feedback keeps growing more slowly than registrations: 1.4% against 3.6% for agents in the week to 2026-11-21.",
+      "caveat": "Includes Sybil feedback; arXiv:2606.26028 found 59.2% to 90.6% of reviewers coordinated on three chains (data to 2026-05-13), and Agent Audit Office excluded 94.0% of 686,544 Base feedback records as contaminated (reference time 2026-11-24, the publisher's method). The count was 898,568 on 2026-11-21, 885,869 on 2026-11-14, 720,771 on 2026-10-18 and 682,170 on 2026-10-11, so feedback keeps growing more slowly than registrations: 0.8% against 4.3% for agents in the week to 2026-11-28.",
       "disputed": true,
       "disputeSources": [
-        "src-pub-2606-26028"
+        "src-pub-2606-26028",
+        "src-erc-8004-aao-report-2"
       ]
     },
     {
       "id": "erc-8004-8004scan-wallets",
       "metric": "Unique wallets (8004scan)",
-      "value": 3486574,
+      "value": 3661461,
       "unit": "wallets",
-      "asOf": "2026-11-21",
-      "definition": "total_users in 8004scan's statistics API, shown as Unique Wallets on its home page, read 2026-11-21T07:04:55Z UTC: distinct addresses the explorer counts; method not published.",
+      "asOf": "2026-11-28",
+      "definition": "total_users in 8004scan's statistics API, shown as Unique Wallets on its home page, read 2026-11-28T06:36Z UTC: distinct addresses the explorer counts; method not published.",
       "sources": [
         "src-8004scan-stats-api",
         "src-8004scan",
@@ -196,14 +206,14 @@
         "src-erc-8004-chain-probe-2026-11-14",
         "src-erc-8004-chain-probe-2026-11-21"
       ],
-      "caveat": "Wallets are not people or operators. The count was 496,805 on 2026-10-11, 755,027 on 2026-10-18 and 3,341,787 on 2026-11-14; on 2026-11-21 it was about 1.6 times the agent count, and sampled Central City registrations each come from a different owner address."
+      "caveat": "Wallets are not people or operators. The count was 496,805 on 2026-10-11, 755,027 on 2026-10-18, 3,341,787 on 2026-11-14 and 3,486,574 on 2026-11-21; on 2026-11-28 it was about 1.64 times the agent count, and sampled Central City registrations each come from a different owner address."
     },
     {
       "id": "erc-8004-networks",
       "metric": "Networks (8004scan) versus listed mainnets (README)",
       "value": "29 versus 25",
       "unit": "networks",
-      "asOf": "2026-11-21",
+      "asOf": "2026-11-28",
       "definition": "Networks on the 8004scan home page against mainnets in the official contracts README.",
       "sources": [
         "src-8004scan",
@@ -212,9 +222,10 @@
         "src-erc-8004-chain-probe-2026-10-18",
         "src-erc-8004-chain-probe-2026-11-14",
         "src-erc-8004-chain-probe-2026-11-21",
-        "src-erc-8004-neox-explorer"
+        "src-erc-8004-neox-explorer",
+        "src-erc-8004-neox-docs"
       ],
-      "caveat": "8004scan's statistics API listed 31 mainnet chains on 2026-10-18 (30 with a registry; Plasma has none), including six that the README does not list (Solana, LUKSO, Shape, Gate Layer, Tempo and Arc), and it left out 0G, which the README lists. On 2026-11-21 it listed 30 mainnet chains (29 with a registry), the home page still showed 29 networks, and 0G, whose registry held about 3.94 million ids, was still missing. The same 2.0.0 registries answer under the same owner account as on Ethereum on Arc, Shape, Tempo, LUKSO and Gate Layer (read-only probe, 2026-10-18) and on Flow EVM and Neo X (2026-11-21), and 8004scan indexes neither of the last two. The home page showed 30 networks on 2026-10-11.",
+      "caveat": "8004scan's statistics API listed 31 mainnet chains on 2026-10-18 (30 with a registry; Plasma has none), including six that the README does not list (Solana, LUKSO, Shape, Gate Layer, Tempo and Arc), and it left out 0G, which the README lists. On 2026-11-21 it listed 30 mainnet chains (29 with a registry), the home page still showed 29 networks, and 0G, whose registry held about 3.94 million ids, was still missing. The same 2.0.0 registries answer under the same owner account as on Ethereum on Arc, Shape, Tempo, LUKSO and Gate Layer (read-only probe, 2026-10-18) and on Flow EVM and Neo X (2026-11-21), and 8004scan indexes neither of the last two. The home page showed 30 networks on 2026-10-11. On 2026-11-28 the API still listed 30 mainnet chains (29 with a registry), the home page showed 29 networks, and 0G, Neo X and Flow EVM were still missing; Neo X's own documentation now lists the three registries.",
       "disputed": true,
       "disputeSources": [
         "src-erc-8004-contracts-readme"
@@ -223,16 +234,17 @@
     {
       "id": "erc-8004-0g-ids",
       "metric": "Agent ids on 0G (on-chain read)",
-      "value": 3941278,
+      "value": 3941511,
       "unit": "highest agentId",
-      "asOf": "2026-11-21",
-      "definition": "Highest agentId in the Identity Registry on 0G (chain 16661, a README mainnet since 2026-06-11), from read-only ownerOf calls and the 0G explorer's token count on 2026-11-21; the registry has no burn, so ids up to it exist. It was 251,776 on 2026-07-01, 3,853,858 on 2026-10-11 and 3,941,206 on 2026-11-14.",
+      "asOf": "2026-11-28",
+      "definition": "Highest agentId in the Identity Registry on 0G (chain 16661, a README mainnet since 2026-06-11), taken from the 0G explorer's total supply of 3,941,512 minus one on 2026-11-28 (about 06:36Z UTC); the registry has no burn, so ids up to it exist. It was 251,776 on 2026-07-01, 3,853,858 on 2026-10-11, 3,941,206 on 2026-11-14 and 3,941,278 on 2026-11-21.",
       "sources": [
         "src-erc-8004-chain-probe-2026-11-21",
         "src-erc-8004-chain-probe-2026-11-14",
-        "src-erc-8004-contracts-readme"
+        "src-erc-8004-contracts-readme",
+        "src-erc-8004-0g-chainscan"
       ],
-      "caveat": "Not in 8004scan's count. A random sample of 30 ids points to one platform's metadata host (metadata.evoevo.ai), so this is mostly one platform's batch, not independent agents. Growth has nearly stopped: 72 new ids in the week to 2026-11-21."
+      "caveat": "Not in 8004scan's count. A random sample of 30 ids on 2026-11-21 pointed to one platform's metadata host (metadata.evoevo.ai), so this is mostly one platform's batch, not independent agents. Growth has nearly stopped: 233 new ids in the week to 2026-11-28."
     },
     {
       "id": "erc-8004-census-ids",
@@ -257,6 +269,34 @@
         "src-csoai-census"
       ],
       "caveat": "Declared, not live: of 2,113 MCP endpoints probed, 580 responded."
+    },
+    {
+      "id": "erc-8004-aao-feedback-excluded",
+      "metric": "Base feedback records excluded as contaminated (Agent Audit Office)",
+      "value": "94.0% of 686,544",
+      "unit": "share of feedback records",
+      "asOf": "2026-11-24",
+      "definition": "Records on Base that the publisher's rules drop, among them tags miner-vouch or botcoin (56.9% of all records), senders with 10 or more records in one hour, mutual rating and self-rating; 41,440 records (6.0%) were kept. Report #2 of 2026-11-25, reference time 2026-11-24 12:00 UTC.",
+      "sources": [
+        "src-erc-8004-aao-report-2"
+      ],
+      "caveat": "Self-published, not peer reviewed; the rules and the registry data (the Agent0 subgraph) are the publisher's own. It also reports 14 agents graded A, 30 B and 3,167 C among 1,229,453 registered agents on Base, and 3,214 of 10,138 judged agents alive in its latest run. The lcas report of 2026-11-08 reads the same chain differently: 58% of Base reviews from 36 wallets.",
+      "disputed": true,
+      "disputeSources": [
+        "src-erc-8004-lcas-report-2026-11"
+      ]
+    },
+    {
+      "id": "erc-8004-validation-requests",
+      "metric": "Validation requests found on Base (Agent Audit Office)",
+      "value": "18, of which 16 name the requester's own owner or agent wallet as validator",
+      "unit": "requests from 7 agents",
+      "asOf": "2026-11-27",
+      "definition": "Direct reads of the Validation Registry address 0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58 on Base, posted on the Ethereum Magicians thread on 2026-11-25; the same read found none on Ethereum (block 26,506,759) or BNB Chain (block 136,044,420), posted on 2026-11-27.",
+      "sources": [
+        "src-erc-8004-magicians-aao-validation"
+      ],
+      "caveat": "A community publisher's counts, not reproduced. The registry is not officially deployed. A separate report says a validator operator has answered on Celo's proxy since 2026-11-26."
     },
     {
       "id": "erc-8004-live-share",
@@ -429,10 +469,14 @@
           {
             "date": "2026-11-21",
             "value": 25
+          },
+          {
+            "date": "2026-11-28",
+            "value": 25
           }
         ]
       }
     ],
-    "sourceLine": "README listing dates from the first-parent commit history of the master branch of erc-8004-contracts, read 2026-10-18; master unchanged on 2026-11-21. Mantle counts from 2026-02-12, when it was listed as work in progress. Listing dates, not deployment dates."
+    "sourceLine": "README listing dates from the first-parent commit history of the master branch of erc-8004-contracts, read 2026-10-18; master unchanged on 2026-11-28. Mantle counts from 2026-02-12, when it was listed as work in progress. Listing dates, not deployment dates."
   }
 }

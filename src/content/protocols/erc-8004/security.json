@@ -199,6 +199,25 @@
         "src-erc-8004-spec",
         "src-csoai-census"
       ]
+    },
+    {
+      "id": "erc-8004-t13",
+      "stride": "S",
+      "title": "Relayed identity signature at another service (mppx provider)",
+      "description": "An agent signs a request for one service. A relay forwards it to another service that rebuilds the request URL from an attacker-controlled Host header, so the signature verifies there too. The pull request's author describes this case; no exploitation or advisory is reported.",
+      "preconditions": [
+        "A server uses the mppx ERC-8004 identity provider",
+        "The server takes its URL from the Host header and has no trusted origin or host configured"
+      ],
+      "impact": "A signature meant for one service authenticates the agent at another.",
+      "mitigatedBySpec": "no",
+      "implementerNotes": "This is an mppx SDK concern, not part of ERC-8004. Set the provider's origin (optional since mppx 0.22.0) and a host allowlist or fixed Node host (required for signed identity headers since 0.21.4, which answers 421 otherwise), or enforce trusted hosts at ingress; origin alone does not protect an unconfigured server.",
+      "sources": [
+        "src-erc-8004-mppx-pr-1332",
+        "src-erc-8004-mppx-pr-1353",
+        "src-erc-8004-mppx-npm",
+        "src-erc-8004-mppx-advisories"
+      ]
     }
   ],
   "scenarios": [

@@ -71,7 +71,7 @@
       "protocol": "openai-acp",
       "dimension": "latest-version-and-date",
       "value": "2026-04-17 (dated folder)",
-      "detail": "No GitHub release or tag; folder edited after release (2026-05-01, 2026-06-15); last commit 2026-07-18, none through 2026-11-21.",
+      "detail": "No GitHub release or tag; folder edited after release (2026-05-01, 2026-06-15); last commit 2026-07-18, none through 2026-11-28.",
       "sources": [
         "src-openai-acp-changelog-20260417",
         "src-openai-acp-gh-commits",
@@ -83,7 +83,7 @@
       "protocol": "openai-acp",
       "dimension": "maturity",
       "value": "Beta spec, Draft RFCs; deployed for feeds in ChatGPT",
-      "detail": "2025 in-chat checkout scaled back in March 2026; external checkout from ChatGPT plugins generally available; payment sheet in private beta. OpenAI's developer docs, rewritten on 2026-11-13, no longer describe ACP, and ChatGPT Wallet (2026-11-13) pays on merchant checkouts outside ACP; no commit since 2026-07-18 (as of 2026-11-21).",
+      "detail": "2025 in-chat checkout scaled back in March 2026; external checkout from ChatGPT plugins generally available; payment sheet in private beta. OpenAI's developer docs, rewritten on 2026-11-13, no longer describe ACP, and ChatGPT Wallet (2026-11-13) pays on merchant checkouts outside ACP; no commit since 2026-07-18 (as of 2026-11-28).",
       "sources": [
         "src-openai-acp-readme",
         "src-openai-product-discovery",
@@ -110,11 +110,12 @@
       "protocol": "openai-acp",
       "dimension": "settlement-rails",
       "value": "Cards (FPAN or network token) through the merchant's PSP; seller-backed gift cards, points, store credit",
-      "detail": "SPTs can carry Link, wallets, Klarna and Affirm on Stripe.",
+      "detail": "Stripe says its SPTs can carry Link, wallets, Klarna and Affirm (Klarna and Affirm support announced 2026-03-03).",
       "sources": [
         "src-openai-acp-schema-delegate-payment-20260417",
         "src-openai-acp-rfc-seller-backed",
-        "src-fee-stripe-spt-docs"
+        "src-fee-stripe-spt-docs",
+        "src-mcap-stripe-spt-2026"
       ],
       "confidence": "verified"
     },
@@ -226,11 +227,12 @@
       "protocol": "openai-acp",
       "dimension": "refunds-and-disputes",
       "value": "Merchant handles refunds and chargebacks; order adjustments report refund, return, dispute",
-      "detail": "No dispute protocol; a community dispute-resolution SEP (PR 316) awaits a sponsor (2026-11-21).",
+      "detail": "No dispute protocol; a community dispute-resolution SEP (PR 316) awaits a sponsor (2026-11-28). Shopify says that since 2026-11-25 it adds a payment authorization record (the customer's spending limit for the assistant, the approval recorded at checkout, the assistant's name when known) to chargeback responses for orders that AI shopping assistants place; the post names no protocol or assistant.",
       "sources": [
         "src-openai-acp-schema-checkout-20260417",
         "src-openai-commerce-docs",
-        "src-openai-acp-gh-pr-316"
+        "src-openai-acp-gh-pr-316",
+        "src-openai-acp-shopify-chargeback-evidence"
       ],
       "confidence": "verified"
     },
@@ -295,7 +297,7 @@
       "protocol": "openai-acp",
       "dimension": "fees-and-who-pays-them",
       "value": "No protocol fee; OpenAI says no fees on purchases completed on the merchant's site or app (2026-11-14) and publishes no in-chat rate; the 2025 \"small fee\" and reported 4 percent are history",
-      "detail": "Merchant PSP fees unchanged; Stripe's US pricing page lists 0.15 USD per SPT issued (listed since at least 2026-04-23) without naming the party billed; Shopify may charge per-channel Agentic Storefronts fees set in Shopify Admin, but says selling in ChatGPT carries no fees beyond payment processing (2026-11-14). OpenAI states no fee for ChatGPT Wallet, which is not an ACP path; CNBC reports no cut to start (reported).",
+      "detail": "Merchant PSP fees unchanged; Stripe's US pricing page lists 0.15 USD per SPT issued (listed since at least 2026-04-23) without naming the party billed; Shopify may charge per-channel Agentic Storefronts fees set in Shopify Admin, but says selling in ChatGPT carries no fees beyond payment processing (as read 2026-11-28). OpenAI states no fee for ChatGPT Wallet, which is not an ACP path; CNBC reports no cut to start (reported).",
       "sources": [
         "src-chatgpt-merchants",
         "src-openai-buy-it",
@@ -386,13 +388,14 @@
       "protocol": "openai-acp",
       "dimension": "published-security-research",
       "value": "Little: one formal model covering ACP among four protocols",
-      "detail": "No CVEs or advisories (GitHub repository advisory API 2026-11-21; NVD keyword search 2026-10-20); an audit-trail critique; a community security review of request signing filed as issue 331 (2026-11-20), not an advisory.",
+      "detail": "No CVEs or advisories (GitHub repository advisory API 2026-11-28; NVD keyword search 2026-10-20 and 2026-11-28); an audit-trail critique; a community security review of request signing filed as issue 331 (2026-11-20), not an advisory; issue 335 (2026-11-23) reports that ACP's Signature header name collides with the RFC 9421 field.",
       "sources": [
         "src-arxiv-2609-00060",
         "src-openai-acp-gh-advisories",
         "src-nvd-acp-search",
         "src-arxiv-2607-19436",
-        "src-openai-acp-gh-issue-331"
+        "src-openai-acp-gh-issue-331",
+        "src-openai-acp-gh-issue-335"
       ],
       "confidence": "verified"
     },
@@ -413,14 +416,16 @@
       "protocol": "openai-acp",
       "dimension": "biggest-open-question",
       "value": "Does ACP checkout still run anywhere besides ChatGPT's marketplace payment sheet, and who else runs it in production?",
-      "detail": "No source answers it as of 2026-11-21: OpenAI's merchant page says ChatGPT shopping is built on ACP, but its rewritten commerce docs and ChatGPT Wallet do not mention ACP, and no 2026 source says whether the Instacart checkout that OpenAI said on 2025-12-08 was powered by ACP still runs.",
+      "detail": "No source answers it as of 2026-11-21: OpenAI's merchant page says ChatGPT shopping is built on ACP, but its rewritten commerce docs and ChatGPT Wallet do not mention ACP, and no 2026 source says whether the Instacart checkout that OpenAI said on 2025-12-08 was powered by ACP still runs. Shopify's account of ChatGPT checkout on its stores (2026-11-23) names UCP and WebMCP, not ACP.",
       "sources": [
         "src-openai-product-discovery",
         "src-ms-agentic-commerce",
         "src-chatgpt-merchants",
         "src-openai-commerce-playbook",
         "src-openai-chatgpt-wallet",
-        "src-openai-acp-instacart-post"
+        "src-openai-acp-instacart-post",
+        "src-ucp-shopify-agentic-checkout-changelog",
+        "src-ucp-shopify-help-selling-on-chatgpt"
       ],
       "confidence": "verified"
     }
@@ -450,7 +455,7 @@
       "protocol": "openai-acp",
       "axis": "maturity",
       "value": 2,
-      "justification": "Beta and Draft labels, mutable releases, examples that do not validate, and a quiet repository since 2026-07-18 (no maintainer comment, review, merge or commit between 2026-07-18 and 2026-11-21; the one maintainer action was closing SEP PR 178 unmerged on 2026-08-09).",
+      "justification": "Beta and Draft labels, mutable releases, examples that do not validate, and a quiet repository since 2026-07-18 (no maintainer comment, review, merge or commit between 2026-07-18 and 2026-11-27; the one maintainer action was closing SEP PR 178 unmerged on 2026-08-09).",
       "sources": [
         "src-openai-acp-readme",
         "src-openai-acp-gh-commits",

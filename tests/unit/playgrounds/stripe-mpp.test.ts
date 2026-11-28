@@ -247,7 +247,9 @@ describe('intents and methods', () => {
     expect(isValidMethodId('Tempo')).toBe(false);
     expect(supports('tempo', 'session')).toBe(true);
     expect(supports('card', 'session')).toBe(false);
-    expect(methodsFor('subscription')).toEqual(['tempo', 'stripe']);
+    expect(supports('nearintents', 'session')).toBe(true);
+    expect(methodsFor('session')).toEqual(['tempo', 'lightning', 'evm', 'solana', 'hedera', 'nearintents', 'xrpl']);
+    expect(methodsFor('subscription')).toEqual(['tempo', 'stripe', 'solana']);
     expect(INTENT_SPEC.session).toMatch(/per method|each method/i);
   });
 });
