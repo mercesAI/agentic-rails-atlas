@@ -74,7 +74,13 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
   const open = useCallback((next: Mode) => {
     setMode(next);
     const d = dialogRef.current;
-    if (d && !d.open) d.showModal();
+    if (d && !d.open) {
+      // A fresh field on every open. Resetting here rather than on close keeps the results in place while the
+      // dialog fades out.
+      setQuery('');
+      setActive(0);
+      d.showModal();
+    }
     if (next === 'search') {
       if (items === null) void loadIndex(indexUrl).then(setItems);
       requestAnimationFrame(() => inputRef.current?.focus());
@@ -208,10 +214,6 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
       onClick={(e) => {
         if (e.target === dialogRef.current) close();
       }}
-      onClose={() => {
-        setQuery('');
-        setActive(0);
-      }}
     >
       {mode === 'help' ? (
         <div className="palette__body">
@@ -265,7 +267,6 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
               <button
                 type="button"
                 className="btn btn--ghost btn--sm palette__clear"
-                style={{ flex: 'none', marginInlineEnd: '0.6rem', paddingInline: '0.5rem' }}
                 aria-label="Clear the search"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={clear}

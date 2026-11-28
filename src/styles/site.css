@@ -423,7 +423,7 @@ dialog.palette, dialog.drawer {
 }
 dialog.palette::backdrop, dialog.drawer::backdrop { background: rgb(4 6 12 / 0.5); backdrop-filter: blur(3px); }
 
-/* Command palette */
+/* Command palette: it enters and leaves with the dialog motion above, so it has no keyframe of its own. */
 dialog.palette {
   width: min(42rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100dvh - 4rem));
   margin: 10vh auto auto; border-radius: var(--radius-lg);
@@ -436,17 +436,9 @@ dialog.palette {
   width: 100%; padding: 1.05rem 1.1rem 1.05rem 3rem; font: inherit; font-size: 1.0625rem; color: var(--fg);
   background: transparent; border: 0;
 }
-/* The field's clear button, drawn in the field's colors instead of the browser's cross: a 24 px target that appears
-   once the field holds text. */
-.palette__input::-webkit-search-cancel-button {
-  appearance: none; -webkit-appearance: none; flex: none;
-  width: 1.5rem; height: 1.5rem; margin-left: 0.5rem; border-radius: 50%; cursor: pointer;
-  background: var(--fg-muted);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7 7 17' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / 1rem no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7 7 17' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / 1rem no-repeat;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-.palette__input::-webkit-search-cancel-button:hover { background: var(--fg); }
+/* The field's own clear button (a ghost button, .btn .btn--ghost .btn--sm): it appears once the field holds text,
+   keeps its size beside the field and is a 32 px target. */
+.palette__clear { flex: none; min-width: 2rem; margin-inline-end: 0.6rem; padding-inline: 0.5rem; }
 .palette__input::placeholder { color: var(--fg-subtle); }
 .palette__input:focus-visible { outline: none; }
 .palette__field:focus-within { box-shadow: inset 0 -2px 0 var(--focus); }

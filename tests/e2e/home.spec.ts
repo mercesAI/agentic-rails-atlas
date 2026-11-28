@@ -300,6 +300,12 @@ test.describe('command palette', () => {
     await field.fill('x402');
     await page.keyboard.press('Escape');
     await expect(field).toBeHidden();
+    // The next open starts with an empty field (the old results stay in place while the dialog fades out).
+    await page.keyboard.press('/');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(field).toBeHidden();
     await page.keyboard.press('?');
     await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
     await page.keyboard.press('Escape');
