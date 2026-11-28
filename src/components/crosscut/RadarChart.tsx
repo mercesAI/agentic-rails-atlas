@@ -7,7 +7,7 @@
 import { C_RADAR_AXES } from './lib/constants';
 import { axisAngle, gridRings, pathFrom, polar, RADAR_AXIS_LABELS, RADAR_MAX, radarPoints, type RadarEntry } from './lib/radar';
 import type { ProtocolInfo } from './lib/protocols';
-import { InProgressTag, MonoTile } from './parts';
+import { Brk, InProgressTag, MonoTile } from './parts';
 
 export interface RadarChartProps {
   protocols: ProtocolInfo[];
@@ -96,7 +96,7 @@ function Card({ p, entries }: { p: ProtocolInfo; entries: RadarEntry[] }) {
               <strong>
                 {RADAR_AXIS_LABELS[pt.axis]}, {pt.entry ? `${pt.entry.value} of ${RADAR_MAX}` : 'not rated'}.
               </strong>{' '}
-              {pt.entry?.justification ?? ''}
+              {pt.entry && <Brk text={pt.entry.justification} />}
             </p>
           </div>
         ))}

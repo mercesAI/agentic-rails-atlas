@@ -15,6 +15,8 @@ import Chip from '../../components/ui/Chip.astro';
 import ExternalLink from '../../components/ui/ExternalLink.astro';
 import BreakableCode from '../../components/ui/BreakableCode.astro';
 import Breakable from '../../components/ui/Breakable.astro';
+import DatedText from '../../components/ui/DatedText.astro';
+import PolishedBody from '../../components/ui/PolishedBody.astro';
 import SourceList from '../../components/protocol/SourceList.astro';
 import { stackOrder } from '../../components/site/protocol-groups';
 import { getClaimsMap, getOrbitEntries, getProtocols, getSourcesMap, scanCiteIds } from '../../lib/content';
@@ -46,7 +48,7 @@ setPageSources(order, { page, sources, claims });
 const withPage = items.filter((i) => i.starred).length;
 const relationCount = items.reduce((n, i) => n + i.relations.length, 0);
 const verified = dateSpan(items.map((i) => i.lastVerified));
-// Inline code in the notes may wrap between the parts of a long identifier.
+// Inline code in the notes may wrap between the parts of a long identifier, and dates in them stay whole (PolishedBody).
 const components = { Cite, Callout, Mode, code: BreakableCode };
 ---
 <Page
@@ -120,11 +122,11 @@ const components = { Cite, Callout, Mode, code: BreakableCode };
                       </h3>
                       {i.starred && <span class="hub-page-mark" aria-hidden="true">Page<span class="hub-page-mark__arrow">&rarr;</span></span>}
                     </header>
-                    <p class="card__text orbit-card__line">{i.oneLiner}</p>
+                    <p class="card__text orbit-card__line"><DatedText text={i.oneLiner} breaks /></p>
                     <dl class="orbit-card__facts">
                       <div class="orbit-card__status">
                         <dt class="sr-only">Status</dt>
-                        <dd><span class="hub-dot" data-tone={status.tone} aria-hidden="true"></span><span class="hub-clamp"><strong>{status.head}</strong><Breakable text={status.tail} /></span></dd>
+                        <dd><span class="hub-dot" data-tone={status.tone} aria-hidden="true"></span><span class="hub-clamp"><strong><DatedText text={status.head} /></strong><Breakable text={status.tail} /></span></dd>
                       </div>
                       <div>
                         <dt>Steward</dt>
@@ -165,7 +167,7 @@ const components = { Cite, Callout, Mode, code: BreakableCode };
                     {Content && (
                       <details class="disclosure orbit-card__more">
                         <summary><span>Read the note<span class="sr-only"> on {i.name}</span> <span class="orbit-card__words">({i.words} words)</span></span></summary>
-                        <div class="orbit-card__body"><Content components={components} /></div>
+                        <div class="orbit-card__body"><PolishedBody><Content components={components} /></PolishedBody></div>
                       </details>
                     )}
                     {link?.external && (
