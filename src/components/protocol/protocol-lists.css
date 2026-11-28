@@ -1,55 +1,278 @@
 /* Protocol page lists: personas, resources, publications and the dated timeline. */
 
-/* ---------------------------------------------------------------- personas */
-.persona-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-@media (min-width: 900px) { .persona-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.persona-card { padding: 1rem 1.1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; align-content: start; }
-.persona-card h3 { margin: 0 !important; font-size: 1.05rem !important; }
-.persona-card h4 { font-size: 0.75rem !important; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-subtle); margin: 0.6rem 0 0.2rem !important; font-family: var(--font-mono); }
-.persona-card__role { color: var(--fg-muted); font-size: 0.9375rem; }
-.persona-card__cols { display: grid; gap: 0.2rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); font-size: 0.875rem; }
-.persona-card ul, .persona-card ol { padding-left: 1.1rem; font-size: 0.875rem; }
-.persona-card ul { list-style: disc; }
-.persona-card ol { list-style: decimal; }
-.persona-card__more summary { cursor: pointer; color: var(--link); font-size: 0.875rem; }
-.persona-card__story { font-size: 0.9375rem; font-style: italic; color: var(--fg-muted); }
-.persona-card__link { font-size: 0.875rem; }
-.resp-table td { text-align: center; font-size: 0.875rem; }
-.resp-table td[data-mark='owns'] { font-weight: 700; color: var(--fg); }
-.resp-table td[data-mark='implements'] { font-weight: 600; }
+/* ---------------------------------------------------------------- personas (section E) */
+/* One full-width row per persona (the list is a wide block): monogram, name and role, then the four attributes as
+   columns once the row is 60rem wide (two from 34rem, one on phones), aligned to the top. Each row is a raised
+   plate; nothing inside it draws a box. */
+.persona-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+/* The rows are list items in a wide block: they keep its full width (not the 46rem text measure). */
+.persona-row { max-width: none; }
+.psec .persona-row + .persona-row { margin-top: 0; }
+.persona-card {
+  container-type: inline-size;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-3);
+  border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--elev-1);
+}
+.persona-card__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2) var(--space-4); }
+.persona-mono {
+  display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md);
+  font-family: var(--font-mono); font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1;
+  color: var(--family-ink, var(--fg)); background: var(--family-block-strong, var(--surface));
+}
+.persona-mono--sm { width: 2rem; height: 2rem; font-size: 0.8125rem; border-radius: var(--radius-sm); }
+.persona-card__id { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
+.psec .persona-card h3 { margin: 0.35rem 0 0; font-size: var(--text-lg); line-height: 1.25; letter-spacing: -0.01em; }
+.persona-card__role { max-width: 72ch; font-size: 0.9375rem; line-height: 1.55; color: var(--fg-muted); }
+.persona-card__seat { align-self: center; font-size: var(--text-sm); white-space: nowrap; }
+.persona-card__cols, .persona-card__more-body {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5) var(--space-7); align-items: start;
+}
+.persona-attr { min-width: 0; }
+.psec .persona-attr__label {
+  display: flex; align-items: center; gap: 0.5rem; margin: 0 0 var(--space-2);
+  font-family: var(--font-body); font-size: 0.875rem; font-weight: 650; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--fg);
+}
+/* A short tick in the family hue before each label, as on the section rules. */
+.persona-attr__label::before { content: ''; flex: none; width: 0.75rem; height: 2px; border-radius: 1px; background: var(--family-fill, var(--border-strong)); }
+.persona-attr :is(ul, ol) { margin: 0; padding-left: 1.05rem; font-size: 0.9375rem; line-height: 1.5; color: var(--fg); }
+.persona-attr ul { list-style: disc; }
+.persona-attr ol { list-style: decimal; }
+.persona-attr li::marker { color: var(--fg-subtle); }
+.psec .persona-attr li + li { margin-top: 0.4rem; }
+.persona-card__more { margin-inline: calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2) 0; border-top: 1px solid var(--border); }
+.persona-card__more > summary { min-height: 2.75rem; font-size: var(--text-sm); }
+.persona-card__more-body { padding: var(--space-3) 0 var(--space-4); }
+.persona-attr--story { grid-column: 1 / -1; }
+.persona-card__story { max-width: 72ch; font-size: 0.9375rem; line-height: 1.6; font-style: italic; color: var(--fg-muted); }
+@container (min-width: 34rem) {
+  .persona-card__cols, .persona-card__more-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 60rem) {
+  .persona-card__cols { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .persona-card__more-body { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 39.99rem) {
+  .persona-card__head { grid-template-columns: auto minmax(0, 1fr); }
+  .persona-card__seat { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 559.98px) {
+  .persona-card { gap: var(--space-4); padding: var(--space-4) var(--space-4) var(--space-1); }
+  .persona-card__cols, .persona-card__more-body { gap: var(--space-4); }
+  .persona-mono { width: 2.25rem; height: 2.25rem; font-size: 0.875rem; }
+  /* The monogram sits beside the name; the role and the link take the full width under them. */
+  .persona-card__head { grid-template-columns: auto minmax(0, 1fr); align-items: center; row-gap: var(--space-2); }
+  .persona-card__id { display: contents; }
+  .psec .persona-card h3 { margin: 0; }
+  .persona-card__role, .persona-card .persona-card__seat { grid-column: 1 / -1; }
+  .persona-attr :is(ul, ol) { font-size: 0.875rem; line-height: 1.5; }
+  .psec .persona-attr li + li { margin-top: 0.25rem; }
+  .persona-attr__label { margin-bottom: var(--space-1); }
+}
+
+/* Responsibility matrix: persona monograms as column heads (the key above names them), the step column stays put
+   while the table scrolls sideways, and "Owns" stands out on a family chip (the word, not only the color). */
+.resp-key {
+  list-style: none; margin: var(--space-3) 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-sm); line-height: 1.35; color: var(--fg-muted);
+}
+.resp-key li { display: inline-flex; align-items: center; gap: 0.5rem; }
+.psec .resp-key li + li { margin-top: 0; }
+.resp-table th.resp-table__persona { text-align: center; padding-inline: var(--space-2); }
+.resp-table .resp-table__step { position: sticky; left: 0; z-index: 1; min-width: 11rem; background: var(--bg-elevated); }
+.resp-table thead .resp-table__step { background: var(--bg-sunken); vertical-align: middle; }
+.resp-table tbody tr:hover > .resp-table__step { background: var(--surface-hover); }
+.resp-table td { text-align: center; vertical-align: middle; font-size: 0.875rem; white-space: nowrap; }
+.resp-table td[data-mark='owns'] .resp-mark {
+  display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 0.6rem; border-radius: var(--radius-pill);
+  font-weight: 700; color: var(--family-ink, var(--fg)); background: var(--family-soft, var(--surface));
+}
+.resp-table td[data-mark='implements'] { font-weight: 600; color: var(--fg); }
+.resp-table td[data-mark='verifies'] { color: var(--fg); }
 .resp-table td[data-mark='observes'], .resp-table td[data-mark='relies-on'] { color: var(--fg-muted); }
+@media (max-width: 559.98px) {
+  .resp-table .resp-table__step { min-width: 9rem; max-width: 11rem; }
+  /* Phones: the key in two columns of small tiles. */
+  .resp-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); font-size: 0.875rem; }
+  .resp-key li { align-items: flex-start; }
+  .resp-key .persona-mono--sm { width: 1.75rem; height: 1.75rem; font-size: 0.75rem; }
+}
 
-/* ---------------------------------------------------------------- resources and publications */
-.resource-list, .pub-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.resource, .pub { padding: 0.75rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.resource__title, .pub__title { font-weight: 500; }
-.resource__star { display: inline-grid; place-items: center; width: 1.2rem; margin-right: 0.3rem; color: var(--family-ink, var(--accent)); font-weight: 700; }
-.resource__meta, .pub__meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.875rem; color: var(--fg-muted); }
-.resource__badge { padding: 0 0.45rem; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--fg); }
-.resource__badge[data-badge='official'] { border-style: solid; border-width: 2px; }
-.resource__badge[data-badge='community'] { border-style: dashed; }
-.resource__badge[data-badge='academic'] { border-style: double; border-width: 3px; }
-.resource__note, .pub__summary { font-size: 0.9375rem; }
-.resource__gh, .pub__verified { font-size: 0.875rem; color: var(--fg-muted); }
-.pub-none { padding: 0.75rem 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.pub__flag { font-size: 0.8125rem; }
-.pub__why { font-size: 0.9375rem; color: var(--fg-muted); }
-.pub__bib { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
-.pub__bib details { flex: 1 1 100%; }
-.pub__bib summary { cursor: pointer; font-size: 0.875rem; color: var(--link); }
-.pub__bib pre { margin-top: 0.4rem; font-size: 0.8125rem; white-space: pre-wrap; }
-.pub__bib pre code { font-size: 1em; }
+/* ---------------------------------------------------------------- group counts (sections F and G) */
+.list-count {
+  display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.5rem; margin-left: 0.6rem; padding: 0 0.45rem; vertical-align: 0.2em;
+  font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; line-height: 1;
+  color: var(--family-ink, var(--fg-muted)); background: var(--family-soft, var(--surface)); border-radius: var(--radius-pill);
+}
 
-.timeline { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
-.timeline__item { position: relative; }
-.timeline__dot { position: absolute; left: calc(-1.25rem - 6px); top: 0.4rem; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 2px solid var(--family-fill, var(--accent)); }
-.timeline__item[data-kind='security'] .timeline__dot { border-style: dashed; }
-.timeline__item[data-kind='release'] .timeline__dot, .timeline__item[data-kind='launch'] .timeline__dot { background: var(--family-fill, var(--accent)); }
-.timeline__head { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.875rem; color: var(--fg-muted); }
-.timeline__date { font-family: var(--font-mono); color: var(--fg); }
-.timeline__kind { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; }
-.timeline__title { font-weight: 500; margin-top: 0.15rem; }
-.timeline__detail { font-size: 0.9375rem; color: var(--fg-muted); }
+/* ---------------------------------------------------------------- resources (section F) */
+/* Badges in the ring language of the site, the word always beside the glyph: solid for official, thin for partner,
+   dashed for community, double for academic. */
+.resource__badge { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 560; color: var(--fg); }
+.resource__badge::before {
+  content: ''; flex: none; width: 0.8rem; height: 0.8rem; box-sizing: border-box; border-radius: 50%;
+  border: 2.5px solid var(--family-ink, var(--fg-muted));
+}
+.resource__badge[data-badge='partner']::before { border-width: 1.5px; }
+.resource__badge[data-badge='community']::before { border-width: 1.5px; border-style: dashed; }
+.resource__badge[data-badge='academic']::before { border-width: 3.5px; border-style: double; }
+.resource__kind, .resource__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.75rem; font-size: var(--text-sm); line-height: 1.45; color: var(--fg-muted); }
+.resource__note { font-size: 0.9375rem; line-height: 1.55; color: var(--fg); }
+/* GitHub facts: one small line of short phrases, the snapshot date last. */
+.resource__gh { font-size: var(--text-sm); line-height: 1.5; color: var(--fg-muted); }
+.resource__gh-k { margin-right: 0.2rem; font-weight: 600; color: var(--fg); }
+.resource__gh-as-of { color: var(--fg-subtle); }
+.resource__gh code { font-size: 0.875rem; }
+/* The places to start: three raised cards in a row where the section is wide; the title link covers the card (its
+   ::before, as ::after is the external-link glyph). */
+.resource-cards {
+  list-style: none; margin: var(--space-4) 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-4); align-items: stretch;
+}
+.resource-card {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-2); max-width: none;
+  padding: var(--space-5) var(--space-5) var(--space-5); border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--elev-1);
+  transition: var(--tr-ui);
+}
+.psec .resource-card + .resource-card { margin-top: 0; }
+.resource-card:hover { box-shadow: var(--elev-2), var(--family-glow, none); translate: 0 -2px; }
+.resource-card:active { translate: 0 0; scale: 0.995; box-shadow: var(--elev-1); transition-duration: 60ms; }
+.resource-card__title { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 620; line-height: 1.3; letter-spacing: -0.01em; }
+.resource-card__title a { color: var(--fg); text-decoration: none; transition: color var(--dur-fast) var(--ease-out); }
+.resource-card__title a::before { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.resource-card:hover .resource-card__title a { color: var(--family-ink, var(--link)); }
+.resource-card .resource__gh { margin-top: var(--space-1); }
+/* The other resources: entries on hairlines, two columns where the section is wide. */
+.resource-list {
+  list-style: none; margin: var(--space-3) 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 var(--space-7); align-items: start;
+}
+.resource { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-1); max-width: none; padding: var(--space-4) 0 var(--space-4); border-top: 1px solid var(--border); }
+.psec .resource + .resource { margin-top: 0; }
+.resource__title { font-weight: 560; font-size: 1.0625rem; line-height: 1.4; }
+@media (max-width: 559.98px) {
+  .psec .resource-group__h { margin-top: var(--space-8); }
+}
+
+/* ---------------------------------------------------------------- publications (section G) */
+/* Each group shows its first papers on hairlines and keeps the rest in one disclosure; a paper's summary, metadata
+   note and BibTeX wait in its own. A deep link (#pub-...) opens both and marks the paper. */
+.pub-none {
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  background: var(--bg-elevated); box-shadow: var(--elev-1), inset 3px 0 0 var(--status-mixed);
+}
+.pub-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--border); }
+.pub {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2);
+  padding: var(--space-4) 0 var(--space-2); border-bottom: 1px solid var(--border);
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.psec .pub + .pub { margin-top: 0; }
+.pub:target {
+  margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-3);
+  background: color-mix(in srgb, var(--family-fill, var(--link)) 7%, transparent); box-shadow: inset 3px 0 0 var(--family-fill, var(--link));
+}
+.pub__title { font-size: 1.0625rem; font-weight: 560; line-height: 1.4; }
+.pub__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.85rem; font-size: var(--text-sm); line-height: 1.45; color: var(--fg-muted); }
+.pub__cite { min-width: 0; }
+/* Peer review in the ring language: a filled dot for reviewed, a dashed ring for not reviewed; the words stay. */
+.pub__flag { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--fg); }
+.pub__flag::before { content: ''; flex: none; width: 0.75rem; height: 0.75rem; box-sizing: border-box; border-radius: 50%; }
+.pub__flag[data-reviewed='yes']::before { background: var(--fg-muted); }
+.pub__flag[data-reviewed='no']::before { border: 1.5px dashed var(--fg-subtle); }
+/* arXiv and DOI links: 24 px tall targets that take no extra line height. */
+.pub__id { display: inline-flex; align-items: center; min-height: 24px; }
+.pub__why { font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); }
+.pub__why strong { font-weight: 600; color: var(--fg); }
+.pub__more > summary { min-height: 2.25rem; font-size: var(--text-sm); }
+.pub__more-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-1) 0 var(--space-3); }
+.pub__summary { font-size: 0.9375rem; line-height: 1.6; }
+.pub__verified { font-size: var(--text-sm); color: var(--fg-muted); }
+.pub__bib { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-2); margin-top: var(--space-1); }
+/* The BibTeX wraps at spaces; a token longer than the column (a long URL) scrolls inside this box, never mid-word. */
+.pub__bib-code { max-width: 100%; overflow-x: auto; border-radius: var(--radius-md); background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--border); }
+.pub__bib-code:focus-visible { outline-offset: 1px; }
+.psec .pub__bib-code pre {
+  margin: 0; padding: var(--space-3) var(--space-4); max-width: none;
+  font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: normal; word-break: normal;
+  overflow: visible; background: none; box-shadow: none; border-radius: 0;
+}
+.pub__bib-code pre code { font-size: 1em; }
+.pub-group__more > summary { min-height: 3rem; padding-inline: var(--space-1); font-size: 0.9375rem; border-bottom: 1px solid var(--border); }
+.pub-group__more:not([open]) .pub-group__when-open,
+.pub-group__more[open] .pub-group__when-closed { display: none; }
+.pub-group__more .pub-list { margin-top: 0; border-top: 0; }
+@media print {
+  .pub__bib { display: none; }
+  .pub:target { background: none; box-shadow: none; }
+}
+
+/* ---------------------------------------------------------------- timeline (section M) */
+/* Oldest first under year headings (and month headings in busy years); the date in a column of its own, a rail line
+   with one dot per event (filled for releases and launches, dashed for security, hollow for the rest), the kind and
+   the confidence on the first line of the entry. */
+.tl { --tl-date: 7.5rem; --tl-gap: 2.25rem; }
+.tl__summary { font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); }
+.tl__latest { font-weight: 560; }
+.tl__latest-k { font-weight: 650; }
+.tl__legend { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); line-height: 1.45; color: var(--fg-muted); }
+.tl__legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem var(--space-4); }
+.tl__legend-k { min-width: 7.5rem; font-weight: 600; color: var(--fg); }
+.tl__legend-item { display: inline-flex; align-items: center; gap: 0.45rem; }
+.tl__legend-note { color: var(--fg-muted); }
+.tl__filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.tl__filters[hidden] { display: none; }
+/* Confidence words at the 14 px text floor (the badge's own size is smaller). */
+.tl .conf-badge { font-size: var(--text-sm); }
+.tl-dot {
+  display: inline-block; flex: none; width: 0.7rem; height: 0.7rem; box-sizing: border-box; border-radius: 50%;
+  background: var(--bg); border: 2px solid var(--family-fill, var(--accent));
+}
+.tl-dot:is([data-kind='release'], [data-kind='launch']) { background: var(--family-fill, var(--accent)); }
+.tl-dot[data-kind='security'] { border-style: dashed; }
+.psec .tl-month__h {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem var(--space-3); margin: var(--space-7) 0 0;
+  font-size: var(--text-base); line-height: 1.3;
+}
+.tl-month__key { font-family: var(--font-mono); font-weight: 650; letter-spacing: 0.02em; color: var(--fg); }
+.tl-month__count { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 400; color: var(--fg-muted); }
+.timeline {
+  position: relative; list-style: none; margin: var(--space-4) 0 0; padding: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4);
+}
+.timeline::before {
+  content: ''; position: absolute; top: 0.55rem; bottom: 0.55rem; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 1px);
+  width: 2px; border-radius: 1px; background: var(--border);
+}
+.timeline__item {
+  position: relative; display: grid; grid-template-columns: var(--tl-date) minmax(0, 1fr); column-gap: var(--tl-gap);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+.psec .timeline__item + .timeline__item { margin-top: 0; }
+.timeline__dot { position: absolute; top: 0.4rem; left: calc(var(--tl-date) + var(--tl-gap) / 2 - 0.35rem); }
+/* The left column: the date, then the kind and the confidence (the mark alone for verified events). */
+.timeline__meta { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 0.1rem 0.5rem; min-width: 0; line-height: 1.4; }
+.timeline__date { width: 100%; padding-top: 0.1rem; font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--fg); }
+.timeline__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-width: 0; }
+.timeline__kind { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); }
+.timeline__title { font-weight: 560; line-height: 1.45; }
+.timeline__detail { font-size: 0.9375rem; line-height: 1.55; color: var(--fg-muted); }
+.timeline__item:target { border-radius: var(--radius-sm); background: color-mix(in srgb, var(--family-fill, var(--link)) 8%, transparent); }
+/* Filtered out (lib/timeline-filter.ts): on screens only, so print keeps every event. */
+@media screen {
+  .tl [data-tl-out] { display: none; }
+}
+/* Phones: the date over the entry, the rail at the left. */
+@media (max-width: 559.98px) {
+  .timeline { padding-left: 1.5rem; gap: var(--space-4); }
+  .timeline::before { left: calc(0.35rem - 1px); }
+  .timeline__item { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
+  .timeline__dot { top: 0.35rem; left: -1.5rem; }
+  .timeline__meta { column-gap: 0.75rem; }
+  .timeline__date { width: auto; }
+  .psec .tl-month__h { margin-top: var(--space-6); }
+  .tl__legend-k { min-width: 0; width: 100%; }
+}
 
 /* ---------------------------------------------------------------- print */
 @media print { .persona-card { break-inside: avoid; } }

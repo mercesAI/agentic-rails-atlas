@@ -1,22 +1,27 @@
 ---
 /**
- * The only reading-mode control on the site. It sits between section A and the
- * explanation it changes (section B, or section D in STE mode), so the effect is
- * visible right below the switch. It is not part of section B, so it stays
- * visible in STE mode when section B is hidden. Each option has a one-word caption
- * under it; the banner at the top of section B says what the chosen mode shows.
+ * The only reading-mode control on the site, in one bar: the label, the four-way switch and one line that says what
+ * the chosen mode shows (ModeBanner; in Spec-deep it links to the first block the mode adds). It sits between section
+ * A and the explanation it changes (section B, or section D in STE mode), so the effect is visible right below it,
+ * and it is not part of section B, so it stays visible in STE mode when B is hidden. Section B ends with a small
+ * docked link back to this bar (SectionB.astro), so the switch is in reach anywhere in the explanation.
+ * The spec-block count is read from the MDX source of the page's protocol (the blocks <Mode spec> adds before the
+ * Compare and compose heading), the same blocks section B renders.
  */
+import { getCollection } from 'astro:content';
 import ReadingModeSwitch from '../islands/ReadingModeSwitch';
+import ModeBanner from './ModeBanner.astro';
+import { splitBodySource } from './lib/split-body';
+import { FIRST_SPEC_ID, specBlockCount } from './lib/body-html';
+
+const slug = Astro.url.pathname.split('/').filter(Boolean)[1] ?? '';
+const entry = (await getCollection('protocols')).find((e) => e.data.slug === slug);
+const specCount = specBlockCount(splitBodySource(entry?.body).before);
 ---
-<div class="reading-bar no-print" role="group" aria-labelledby="reading-bar-label" aria-describedby="reading-bar-hint">
-  <div class="reading-bar__text">
-    <p class="reading-bar__label" id="reading-bar-label">How to read this explanation</p>
-    <p class="reading-bar__hint" id="reading-bar-hint">ELI5 is a short plain-language version. Practitioner is the full text. Spec-deep adds field tables and wire examples. STE shows the Simplified Technical English version instead.</p>
-  </div>
-  <div class="reading-bar__control">
+<div class="reading-bar no-print" id="reading-bar" data-print="hide">
+  <div class="reading-bar__row">
+    <p class="reading-bar__label" id="reading-bar-label">Reading mode</p>
     <ReadingModeSwitch client:load />
-    <p class="reading-bar__captions" aria-hidden="true">
-      <span>Plain</span><span>Full text</span><span>With fields</span><span>Simplified</span>
-    </p>
   </div>
+  <ModeBanner specCount={specCount} firstSpecId={specCount > 0 ? FIRST_SPEC_ID : undefined} />
 </div>

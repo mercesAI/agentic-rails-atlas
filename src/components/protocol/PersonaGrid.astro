@@ -1,7 +1,14 @@
 ---
-/** Section E: persona cards (role, goals, pains, implements, must trust, questions, first steps, metrics, story). */
+/**
+ * Section E: one full-width row per persona (a wide block): the monogram, name and role with its sources, then
+ * Goals, Pains, Implements and Must trust as four columns once the row is 60rem wide (two columns below that, one
+ * on phones), aligned to the top. Questions, first steps, metrics and the day in the life wait in a disclosure.
+ * The monograms are the ones the responsibility matrix uses for its columns (labels.ts).
+ */
 import Cite from '../ui/Cite.astro';
+import RichText from './RichText.astro';
 import type { Persona, PersonasFile } from '../../lib/schemas';
+import { personaMonogram } from './labels';
 
 export interface Props {
   personas: PersonasFile['personas'];
@@ -9,34 +16,57 @@ export interface Props {
 }
 const { personas, catalogue } = Astro.props;
 ---
-<div class="persona-grid">
+<ol class="persona-list" data-wide>
   {personas.map((p) => {
     const global = catalogue.get(p.persona);
+    const attributes = [
+      { label: 'Goals', items: p.goals },
+      { label: 'Pains', items: p.pains },
+      { label: 'Implements', items: p.implements },
+      { label: 'Must trust', items: p.mustTrust },
+    ];
     return (
-      <article class="persona-card" aria-labelledby={`persona-${p.persona}`}>
-        <header class="persona-card__head">
-          <h3 id={`persona-${p.persona}`}>{global?.name ?? p.persona}</h3>
-          <p class="persona-card__role">{p.role} <Cite ids={p.sources.join(' ')} /></p>
-        </header>
-        <div class="persona-card__cols">
-          <div><h4>Goals</h4><ul>{p.goals.map((g) => <li>{g}</li>)}</ul></div>
-          <div><h4>Pains</h4><ul>{p.pains.map((g) => <li>{g}</li>)}</ul></div>
-          <div><h4>Implements</h4><ul>{p.implements.map((g) => <li>{g}</li>)}</ul></div>
-          <div><h4>Must trust</h4><ul>{p.mustTrust.map((g) => <li>{g}</li>)}</ul></div>
-        </div>
-        <details class="persona-card__more">
-          <summary>Questions, first steps, metrics and a day in the life</summary>
-          <h4>Questions they ask</h4>
-          <ul>{p.questions.map((g) => <li>{g}</li>)}</ul>
-          <h4>First three steps</h4>
-          <ol>{p.firstSteps.map((g) => <li>{g}</li>)}</ol>
-          <h4>Metrics they care about</h4>
-          <ul>{p.metrics.map((g) => <li>{g}</li>)}</ul>
-          <h4>A day in the life</h4>
-          <p class="persona-card__story">{p.story}</p>
-        </details>
-        <p class="persona-card__link"><a href={`/personas/${p.persona}/`}>All protocols from this seat</a></p>
-      </article>
+      <li class="persona-row">
+        <article class="persona-card" aria-labelledby={`persona-${p.persona}`}>
+          <header class="persona-card__head">
+            <span class="persona-mono" aria-hidden="true">{personaMonogram(p.persona)}</span>
+            <div class="persona-card__id">
+              <h3 id={`persona-${p.persona}`}>{global?.name ?? p.persona}</h3>
+              <p class="persona-card__role"><RichText text={p.role} /> <Cite ids={p.sources.join(' ')} /></p>
+            </div>
+            <a class="persona-card__seat more-link" href={`/personas/${p.persona}/`}>All protocols from this seat</a>
+          </header>
+          <div class="persona-card__cols">
+            {attributes.map((a) => (
+              <div class="persona-attr">
+                <h4 class="persona-attr__label">{a.label}</h4>
+                <ul>{a.items.map((g) => <li><RichText text={g} /></li>)}</ul>
+              </div>
+            ))}
+          </div>
+          <details class="disclosure persona-card__more" data-print-open>
+            <summary>Questions, first steps, metrics and a day in the life</summary>
+            <div class="persona-card__more-body">
+              <div class="persona-attr">
+                <h4 class="persona-attr__label">Questions they ask</h4>
+                <ul>{p.questions.map((g) => <li><RichText text={g} /></li>)}</ul>
+              </div>
+              <div class="persona-attr">
+                <h4 class="persona-attr__label">First three steps</h4>
+                <ol>{p.firstSteps.map((g) => <li><RichText text={g} /></li>)}</ol>
+              </div>
+              <div class="persona-attr">
+                <h4 class="persona-attr__label">Metrics they care about</h4>
+                <ul>{p.metrics.map((g) => <li><RichText text={g} /></li>)}</ul>
+              </div>
+              <div class="persona-attr persona-attr--story">
+                <h4 class="persona-attr__label">A day in the life</h4>
+                <p class="persona-card__story"><RichText text={p.story} /></p>
+              </div>
+            </div>
+          </details>
+        </article>
+      </li>
     );
   })}
-</div>
+</ol>

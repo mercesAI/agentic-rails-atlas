@@ -172,7 +172,91 @@ test.describe('reading modes on /p/x402/', () => {
     await page.getByRole('radiogroup', { name: 'Reading mode' }).getByRole('radio', { name: 'ELI5', exact: true }).click();
     await expect(page.locator('#mode-live')).toHaveText('ELI5 applied to section B');
     await expect(page.locator('#mode-toast')).toBeHidden();
-    await expect(page.locator('#b-explanation .mode-banner__line:visible').first()).toContainText('ELI5 mode');
+    // The line that says what the mode shows is part of the bar, right above the explanation.
+    await expect(page.locator('.reading-bar .mode-banner__line:visible').first()).toContainText('ELI5 mode');
+  });
+
+  test('in Spec-deep the bar links to the first block the mode adds', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('atlas:reading-mode', 'spec'));
+    await page.goto('/p/x402/');
+    const go = page.locator('.reading-bar').getByRole('link', { name: 'Go to the first spec block' });
+    await expect(go).toBeVisible();
+    await go.click();
+    await expect(page).toHaveURL(/#b-spec-first$/);
+    await expect(page.locator('#b-spec-first')).toBeInViewport();
+    await expect(page.locator('#b-spec-first')).toHaveAttribute('data-modes', 'spec');
+  });
+
+  test('the dock at the end of the explanation leads back to the switch and focuses the selected mode', async ({ page }) => {
+    await page.goto('/p/x402/');
+    const dock = page.locator('[data-mode-dock] a');
+    // While the bar is on screen the dock steps aside.
+    await page.locator('.reading-bar').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-mode-dock]')).toHaveAttribute('data-bar-shown', '');
+    // Deep in section B it sticks to the bottom of the screen and names the mode.
+    await page.locator('#b-explanation h3').nth(4).scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-mode-dock]')).not.toHaveAttribute('data-bar-shown', '');
+    await expect(dock).toBeInViewport();
+    await expect(dock).toContainText('Practitioner');
+    await dock.click();
+    await expect(page.locator('.reading-bar')).toBeInViewport();
+    await expect(page.getByRole('radiogroup', { name: 'Reading mode' }).getByRole('radio', { name: 'Practitioner' })).toBeFocused();
+  });
+});
+
+test.describe('folded lists on /p/x402/', () => {
+  test.skip(!slugs.includes('x402'), 'x402 content missing');
+
+  test('what changed recently shows the five newest and folds the rest', async ({ page }) => {
+    await page.goto('/p/x402/');
+    const block = page.locator('[data-changed]');
+    await expect(block.locator(':scope > .changed-list > li')).toHaveCount(5);
+    const more = block.locator('details.changed__more');
+    const hidden = await more.locator('.changed-list > li').count();
+    await expect(more.locator('summary')).toContainText(`Show all ${hidden + 5} changes since`);
+    await more.locator('summary').click();
+    await expect(more.locator('.changed-list > li').first()).toBeVisible();
+    await expect(more.locator('summary')).toContainText('Show only the five newest');
+  });
+
+  test('a deep link to a folded paper opens its group and its details', async ({ page }) => {
+    await page.goto('/p/x402/');
+    const id = await page.locator('#g-publications details.pub-group__more li.pub').first().getAttribute('id');
+    expect(id).toMatch(/^pub-/);
+    // A fresh load with the fragment (not a same-page hash change).
+    await page.goto('about:blank');
+    await page.goto(`/p/x402/#${id}`);
+    const paper = page.locator(`[id="${id}"]`);
+    await expect(paper).toBeInViewport();
+    await expect(paper.locator('xpath=ancestor::details[1]')).toHaveAttribute('open', '');
+    await expect(paper.locator(':scope > details.pub__more')).toHaveAttribute('open', '');
+    await expect(paper.locator('.pub__summary')).toBeVisible();
+  });
+
+  test('the BibTeX copy button copies and says so', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/p/x402/');
+    const paper = page.locator('#g-publications li.pub').first();
+    await paper.locator('summary').click();
+    const button = paper.getByRole('button', { name: /^Copy BibTeX/ });
+    await button.click();
+    await expect(button).toHaveAttribute('data-copied', '');
+    await expect(page.locator('#proto-live')).toHaveText('BibTeX copied.');
+  });
+
+  test('timeline kind filters show one kind and count what is shown', async ({ page }) => {
+    await page.goto('/p/x402/');
+    const filters = page.getByRole('group', { name: 'Show events of one kind' });
+    await expect(filters).toBeVisible();
+    const security = filters.getByRole('button', { name: /^Security/ });
+    const n = Number((await security.locator('.toggle-chip__count').innerText()).trim());
+    await security.click();
+    await expect(security).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#m-timeline .timeline__item:visible')).toHaveCount(n);
+    await expect(page.locator('#m-timeline [data-tl-status]')).toContainText(`Showing ${n} of`);
+    await filters.getByRole('button', { name: /^All/ }).click();
+    const total = Number((await filters.getByRole('button', { name: /^All/ }).locator('.toggle-chip__count').innerText()).trim());
+    await expect(page.locator('#m-timeline .timeline__item:visible')).toHaveCount(total);
   });
 });
 

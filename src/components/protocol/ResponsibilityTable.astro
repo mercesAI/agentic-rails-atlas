@@ -1,30 +1,51 @@
 ---
-/** Section E: responsibility table. Rows are steps or objects, columns are personas; marks are words, not colors. */
+/**
+ * Section E: responsibility matrix. Rows are steps or objects, columns are personas; marks are words, not colors.
+ * The column heads are the persona monograms of the rows above (the full name is the header cell's text for
+ * screen readers and its tooltip), with a key above the table; the step column stays in place while the table
+ * scrolls sideways.
+ */
 import type { Persona, PersonasFile } from '../../lib/schemas';
-import { PERSONA_MARK_LABELS } from './labels';
+import RichText from './RichText.astro';
+import { PERSONA_MARK_LABELS, personaMonogram } from './labels';
 
 export interface Props {
   table: PersonasFile['responsibilities'];
   catalogue: Map<string, Persona>;
 }
 const { table, catalogue } = Astro.props;
+const columns = table.columns.map((c) => ({ id: c, name: catalogue.get(c)?.name ?? c, mono: personaMonogram(c) }));
 ---
+<ul class="resp-key" aria-label="Column key">
+  {columns.map((c) => (
+    <li><span class="persona-mono persona-mono--sm" aria-hidden="true">{c.mono}</span>{c.name}</li>
+  ))}
+</ul>
 <div class="table-wrap resp-table" role="region" aria-labelledby="resp-caption" tabindex="0">
   <table>
     <caption id="resp-caption">Who does what</caption>
     <thead>
       <tr>
-        <th scope="col">Step or object</th>
-        {table.columns.map((c) => <th scope="col">{catalogue.get(c)?.name ?? c}</th>)}
+        <th scope="col" class="resp-table__step">Step or object</th>
+        {columns.map((c) => (
+          <th scope="col" class="resp-table__persona" title={c.name}>
+            <span class="persona-mono persona-mono--sm" aria-hidden="true">{c.mono}</span>
+            <span class="sr-only">{c.name}</span>
+          </th>
+        ))}
       </tr>
     </thead>
     <tbody>
       {table.rows.map((r) => (
         <tr>
-          <th scope="row">{r.step}</th>
+          <th scope="row" class="resp-table__step"><RichText text={r.step} /></th>
           {table.columns.map((c) => {
             const mark = r.marks[c] ?? '';
-            return <td data-mark={mark || undefined}>{mark ? PERSONA_MARK_LABELS[mark] ?? mark : <span class="sr-only">No role</span>}</td>;
+            return (
+              <td data-mark={mark || undefined}>
+                {mark ? <span class="resp-mark">{PERSONA_MARK_LABELS[mark] ?? mark}</span> : <span class="sr-only">No role</span>}
+              </td>
+            );
           })}
         </tr>
       ))}
