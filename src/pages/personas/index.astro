@@ -1,83 +1,128 @@
 ---
-/** /personas/: the 19 personas and a persona by protocol relevance heatmap (text values, not color alone). */
+/**
+ * /personas/: the personas as linked cards (each with a signature of the eight protocols, filled where the persona
+ * is a main one), then a persona by protocol dot matrix. Every cell carries its level as text, so the matrix never
+ * relies on color or shape alone, and the legend lists only the levels the data contains.
+ */
 import Page from '../../layouts/Page.astro';
+import Monogram from '../../components/ui/Monogram.astro';
 import { breadcrumbLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
+import { stackOrder } from '../../components/site/protocol-groups';
 import { loadPersonaData, personaMonogram } from '../../components/hub/lib/persona-data';
-import { RELEVANCE_HELP, RELEVANCE_LABELS, type Relevance } from '../../components/hub/lib/personas';
-import { BUILD_DATE } from '../../lib/constants';
+import { levelsIn, RELEVANCE_HELP, RELEVANCE_LABELS } from '../../components/hub/lib/personas';
+import { chipSuffix } from '../../components/hub/lib/orbit';
+import { dateSpan } from '../../components/hub/lib/dates';
 import '../../components/hub/hub.css';
 
-const { personas, protocols, files, matrix, score } = await loadPersonaData();
-const LEVELS: Relevance[] = ['high', 'medium', 'low', 'none', 'unknown'];
+const { personas, protocols: byOrder, files, matrix, score } = await loadPersonaData();
+const protocols = stackOrder(byOrder);
 const missing = protocols.filter((p) => !files.get(p.slug)).map((p) => p.name);
-const mainCount = (id: string) => [...(matrix.get(id)?.values() ?? [])].filter((l) => l === 'high').length;
+const mainOn = (id: string) => protocols.filter((p) => matrix.get(id)?.get(p.slug) === 'high');
+const seats = personas.reduce((n, p) => n + mainOn(p.id).length, 0);
+const levels = levelsIn([...matrix.values()].map((row) => row.values()));
+const verified = dateSpan(protocols.map((p) => p.lastVerified));
+const rows = [...personas].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0));
 ---
 <Page
   title="Personas"
+  header="hub"
   seoTitle={`Personas: agent payment protocols from the seat of consumers, merchants, PSPs, issuers and agents | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: 'Personas', path: '/personas/' }])]}
-  eyebrow="Cross-cutting"
-  lede="Nineteen seats at the table, from the delegating consumer to the agent itself. Open a persona to read every protocol from that seat, or scan the heatmap to see who each protocol matters to."
-  lastVerified={BUILD_DATE}
+  lede="Nineteen seats at the table, from the delegating consumer to the agent itself. Open a persona to read every protocol from that seat, or scan the matrix to see who each protocol matters to."
   prose={false}
-  wide
 >
-  <div class="hub">
-    <section class="hub-section" aria-labelledby="personas-h">
-      <h2 id="personas-h">The personas</h2>
-      <ul class="persona-hub">
-        {personas.map((p) => (
-          <li>
-            <a class="persona-hub__card" href={`/personas/${p.id}/`}>
-              <span class="persona-mono" aria-hidden="true">{personaMonogram(p.name)}</span>
-              <span class="persona-hub__name">{p.name}</span>
-              <span class="persona-hub__line">{p.oneLine}</span>
-              <span class="persona-hub__meta">Main persona on {mainCount(p.id)} of {protocols.length} protocol pages</span>
-            </a>
-          </li>
-        ))}
+  <div slot="aside" class="hub-glance">
+    <p class="page-glance__title">Personas at a glance</p>
+    <dl class="page-glance__figures" data-count="3">
+      <div><dt>Personas</dt><dd>{personas.length}</dd></div>
+      <div><dt>Main persona cards</dt><dd>{seats}</dd></div>
+      <div><dt>Protocol pages</dt><dd>{protocols.length}</dd></div>
+    </dl>
+    {verified && (
+      <p class="hub-glance__foot">
+        Protocol pages verified <time datetime={verified.from}>{verified.from}</time>{verified.to !== verified.from && <> to <time datetime={verified.to}>{verified.to}</time></>}
+      </p>
+    )}
+  </div>
+
+  <div class="hub-body personas">
+    <section class="hub-group" aria-labelledby="personas-h">
+      <header class="hub-group__head">
+        <h2 id="personas-h">The personas</h2>
+        <p class="hub-group__count">Dots: the {protocols.length} protocols, filled where a persona has its own card</p>
+      </header>
+      <ul class="persona-grid" data-no-copy-link>
+        {personas.map((p) => {
+          const on = mainOn(p.id);
+          return (
+            <li data-reveal>
+              <article class="card card--link hub-card persona-card" aria-labelledby={`persona-${p.id}-h`}>
+                <div class="persona-card__head">
+                  <span class="persona-mono" aria-hidden="true">{personaMonogram(p.id, p.name)}</span>
+                  <h3 class="card__title persona-card__name" id={`persona-${p.id}-h`}><a class="card__link" href={`/personas/${p.id}/`}>{p.name}</a></h3>
+                </div>
+                <p class="card__text persona-card__line">{p.oneLine}</p>
+                <p class="persona-card__seats">
+                  <span class="seat-sig" aria-hidden="true">
+                    {protocols.map((q) => <span class="seat-sig__dot" data-family={q.family} data-on={on.includes(q) || undefined}></span>)}
+                  </span>
+                  <span>Main persona on {on.length} of {protocols.length}<span class="sr-only"> protocols</span></span>
+                </p>
+              </article>
+            </li>
+          );
+        })}
       </ul>
     </section>
 
-    <section class="hub-section" aria-labelledby="heatmap-h">
-      <h2 id="heatmap-h">Persona by protocol relevance</h2>
-      <p>
-        Each cell is computed from the protocol page's persona section: <strong>High</strong> when the persona has its own card there,
-        <strong>Medium</strong> when it owns, implements or verifies a step in the responsibility table, <strong>Low</strong> when it only
-        relies on or observes a step. Rows are sorted by total relevance.
-        {missing.length > 0 && <> Persona sections for {missing.join(' and ')} are still being written, so their column reads "No data yet".</>}
-      </p>
-      <ul class="heatmap-legend">
-        {LEVELS.map((l) => <li><strong>{RELEVANCE_LABELS[l]}</strong>: {RELEVANCE_HELP[l]}</li>)}
-      </ul>
-      <div class="table-wrap heatmap" role="region" aria-labelledby="heatmap-caption" tabindex="0">
-        <table>
+    <section class="hub-group" aria-labelledby="heatmap-h">
+      <header class="hub-group__head">
+        <h2 id="heatmap-h">Persona by protocol relevance</h2>
+        <p class="hub-group__count">Rows sorted by total relevance</p>
+      </header>
+      <div class="hm-intro">
+        <p>
+          Each cell is computed from the protocol page's persona section.
+          {missing.length > 0 && <> Persona sections for {missing.join(' and ')} are still being written, so their column reads "No data yet".</>}
+        </p>
+        <ul class="hm-legend" aria-label="Levels">
+          {levels.map((l) => (
+            <li><span class="hm-mark" data-level={l} aria-hidden="true"></span><strong>{RELEVANCE_LABELS[l]}</strong> <span class="hm-legend__help">{RELEVANCE_HELP[l]}</span></li>
+          ))}
+        </ul>
+      </div>
+      <div class="table-wrap heatmap" role="region" aria-labelledby="heatmap-caption" tabindex="0" data-no-copy-link>
+        <table class="hm">
           <caption id="heatmap-caption">Relevance of each protocol to each persona</caption>
+          <colgroup><col class="hm__namecol" />{protocols.map(() => <col />)}</colgroup>
           <thead>
             <tr>
-              <th scope="col">Persona</th>
-              {protocols.map((p) => <th scope="col"><a href={`/p/${p.slug}/#e-personas`}>{p.name}</a></th>)}
+              <th scope="col" class="hm__corner">Persona</th>
+              {protocols.map((p) => (
+                <th scope="col" class="hm__col" data-family={p.family}>
+                  <a href={`/p/${p.slug}/#e-personas`}>
+                    <Monogram label={p.monogram} family={p.family} size="sm" />
+                    <span class="sr-only">{p.monogram}{chipSuffix(p.monogram, p.name)}</span>
+                  </a>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {[...personas]
-              .sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0))
-              .map((persona) => (
-                <tr>
-                  <th scope="row"><a href={`/personas/${persona.id}/`}>{persona.name}</a></th>
-                  {protocols.map((p) => {
-                    const level = matrix.get(persona.id)?.get(p.slug) ?? 'unknown';
-                    return (
-                      <td data-level={level}>
-                        <a href={`/personas/${persona.id}/#seat-${p.slug}`} title={`${persona.name} and ${p.name}: ${RELEVANCE_HELP[level]}`}>
-                          {RELEVANCE_LABELS[level]}
-                        </a>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+            {rows.map((persona) => (
+              <tr>
+                <th scope="row"><a href={`/personas/${persona.id}/`}>{persona.name}</a></th>
+                {protocols.map((p) => {
+                  const level = matrix.get(persona.id)?.get(p.slug) ?? 'unknown';
+                  return (
+                    <td data-level={level} data-family={p.family}>
+                      <a href={`/personas/${persona.id}/#seat-${p.slug}`}><span class="hm-mark" data-level={level} aria-hidden="true"></span><span class="sr-only">{RELEVANCE_LABELS[level]}</span></a>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
