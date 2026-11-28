@@ -601,7 +601,7 @@ function ViResult({ view }: { view: ViView }) {
                 <tr key={l.id}>
                   <th scope="row">{l.id}</th>
                   <td>
-                    <code>{String(l.ins.header.typ)}</code>
+                    <Code>{String(l.ins.header.typ)}</Code>
                   </td>
                   <td>{meta.signer}</td>
                   <td>
@@ -621,7 +621,7 @@ function ViResult({ view }: { view: ViView }) {
           <ul>
             {constraints.map((c, i) => (
               <li key={i}>
-                <code>{c.type}</code>
+                <Code>{c.type}</Code>
               </li>
             ))}
           </ul>
@@ -632,10 +632,10 @@ function ViResult({ view }: { view: ViView }) {
         <h4>checkout_hash link</h4>
         {art.mode === 'autonomous' ? (
           <p className="mcpg__note">
-            L3a <code>transaction_id</code>: <code>{ellipsize(String(hashA ?? ''), 10)}</code>. L3b <code>checkout_hash</code>: <code>{ellipsize(String(hashB ?? ''), 10)}</code>. {hashA && hashA === hashB ? 'Equal.' : 'Not equal or not readable.'}
+            L3a <Code>transaction_id</Code>: <Code>{ellipsize(String(hashA ?? ''), 10)}</Code>. L3b <Code>checkout_hash</Code>: <Code>{ellipsize(String(hashB ?? ''), 10)}</Code>. {hashA && hashA === hashB ? 'Equal.' : 'Not equal or not readable.'}
           </p>
         ) : (
-          <p className="mcpg__note">In Immediate mode the same pair of values sits inside L2: the payment mandate <code>transaction_id</code> must equal the checkout mandate <code>checkout_hash</code>.</p>
+          <p className="mcpg__note">In Immediate mode the same pair of values sits inside L2: the payment mandate <Code>transaction_id</Code> must equal the checkout mandate <Code>checkout_hash</Code>.</p>
         )}
       </div>
 
@@ -665,7 +665,7 @@ function ViResult({ view }: { view: ViView }) {
                   <Prose>{c.detail}</Prose>
                 </td>
                 <td>
-                  <code>{c.spec}</code>
+                  <Code>{c.spec}</Code>
                 </td>
               </tr>
             ))}

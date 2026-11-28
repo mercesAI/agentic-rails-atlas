@@ -21,7 +21,8 @@ export function useBench(): BenchState {
 function useNarrow(ref: RefObject<HTMLElement | null>): boolean {
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   useLayoutEffect(() => {
-    const el = ref.current;
+    // The frame is the size container kit.css queries, so the panes and this answer change at the same width.
+    const el = ref.current?.closest<HTMLElement>('.pg') ?? ref.current;
     if (!el) return;
     const measure = () => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

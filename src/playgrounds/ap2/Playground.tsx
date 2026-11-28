@@ -91,7 +91,7 @@ function ConstraintTable({ results, caption }: { results: ConstraintResult[]; ca
           {results.map((r, i) => (
             <tr key={`${r.type}-${i}`}>
               <td>
-                <code>{r.type}</code>
+                <Code>{r.type}</Code>
                 {!r.known && <div className="ap2pg__note">Unrecognized</div>}
               </td>
               <td>
@@ -119,7 +119,7 @@ function VerifierCard({ result }: { result: VerifyResult }) {
   return (
     <div className="ap2pg__section">
       <h4>
-        {ROLE_NAME[result.role]}: {result.error ? <code>{result.error}</code> : 'accepted'}
+        {ROLE_NAME[result.role]}: {result.error ? <Code>{result.error}</Code> : 'accepted'}
       </h4>
       <ScrollRegion label={`${ROLE_NAME[result.role]} checks table`}>
         <table>
@@ -137,13 +137,13 @@ function VerifierCard({ result }: { result: VerifyResult }) {
               <tr key={c.id}>
                 <td>{c.label}</td>
                 <td>
-                  <code>{c.binding}</code>
+                  <Code>{c.binding}</Code>
                 </td>
                 <td>
                   <Res ok={c.ok} />
                 </td>
                 <td>
-                  <code>{c.code}</code>
+                  <Code>{c.code}</Code>
                 </td>
                 <td className="ap2pg__detail">
                   <Prose>{c.detail}</Prose>
@@ -156,7 +156,7 @@ function VerifierCard({ result }: { result: VerifyResult }) {
       <ConstraintTable results={result.constraints} caption={`Constraints evaluated by the ${ROLE_NAME[result.role]}`} />
       {result.deferred.map((d) => (
         <Note kind="quirk" key={d.type}>
-          <code>{d.type}</code> deferred: {d.reason}
+          <Code>{d.type}</Code> deferred: {d.reason}
         </Note>
       ))}
     </div>
@@ -507,8 +507,8 @@ function V02Results({ run, dispute }: { run: V02Run; dispute: DisputeCheck[] }) 
         </pre>
       </details>
       <Note kind="quirk">
-        The JSON Schemas name the field <code>status</code> with values <code>Success</code> and <code>Error</code>; the Mandate Receipt prose in agent_authorization.md names it <code>result</code> with{' '}
-        <code>success</code> and <code>error</code> (issue #374). Both forms are shown; neither is chosen as correct.
+        The JSON Schemas name the field <Code>status</Code> with values <Code>Success</Code> and <Code>Error</Code>; the Mandate Receipt prose in agent_authorization.md names it <Code>result</Code> with{' '}
+        <Code>success</Code> and <Code>error</Code> (issue #374). Both forms are shown; neither is chosen as correct.
       </Note>
     </div>
   );

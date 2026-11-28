@@ -2,9 +2,12 @@ import { Fragment, type ReactNode } from 'react';
 import { breakParts } from '@/lib/break-points';
 import { cx } from './cx';
 
-/** Words in `text`: a word with a hyphen stays whole (a hyphen is a line-break opportunity in the browser). */
+/** Hyphenated words up to this length stay whole; a longer one may still wrap at its hyphens (as ui/Breakable.astro). */
+const KEEP_MAX = 20;
+
+/** Words in `text`: a short word with a hyphen stays whole (a hyphen is a line-break opportunity in the browser). */
 function words(text: string): ReactNode[] {
-  return text.split(/(\s+)/).map((w, i) => (w.includes('-') && !/^\s+$/.test(w) ? <span key={i} className="pg-nb">{w}</span> : w));
+  return text.split(/(\s+)/).map((w, i) => (w.includes('-') && w.length <= KEEP_MAX && !/^\s+$/.test(w) ? <span key={i} className="pg-nb">{w}</span> : w));
 }
 
 /**
