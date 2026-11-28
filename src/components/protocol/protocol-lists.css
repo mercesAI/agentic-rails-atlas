@@ -1,23 +1,102 @@
 /* Protocol page lists: personas, resources, publications and the dated timeline. */
 
-/* ---------------------------------------------------------------- personas */
-.persona-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-@media (min-width: 900px) { .persona-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.persona-card { padding: 1rem 1.1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; align-content: start; }
-.persona-card h3 { margin: 0 !important; font-size: 1.05rem !important; }
-.persona-card h4 { font-size: 0.75rem !important; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-subtle); margin: 0.6rem 0 0.2rem !important; font-family: var(--font-mono); }
-.persona-card__role { color: var(--fg-muted); font-size: 0.9375rem; }
-.persona-card__cols { display: grid; gap: 0.2rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); font-size: 0.875rem; }
-.persona-card ul, .persona-card ol { padding-left: 1.1rem; font-size: 0.875rem; }
-.persona-card ul { list-style: disc; }
-.persona-card ol { list-style: decimal; }
-.persona-card__more summary { cursor: pointer; color: var(--link); font-size: 0.875rem; }
-.persona-card__story { font-size: 0.9375rem; font-style: italic; color: var(--fg-muted); }
-.persona-card__link { font-size: 0.875rem; }
-.resp-table td { text-align: center; font-size: 0.875rem; }
-.resp-table td[data-mark='owns'] { font-weight: 700; color: var(--fg); }
-.resp-table td[data-mark='implements'] { font-weight: 600; }
+/* ---------------------------------------------------------------- personas (section E) */
+/* One full-width row per persona (the list is a wide block): monogram, name and role, then the four attributes as
+   columns once the row is 60rem wide (two from 34rem, one on phones), aligned to the top. Each row is a raised
+   plate; nothing inside it draws a box. */
+.persona-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+/* The rows are list items in a wide block: they keep its full width (not the 46rem text measure). */
+.persona-row { max-width: none; }
+.psec .persona-row + .persona-row { margin-top: 0; }
+.persona-card {
+  container-type: inline-size;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-3);
+  border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--elev-1);
+}
+.persona-card__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2) var(--space-4); }
+.persona-mono {
+  display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md);
+  font-family: var(--font-mono); font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1;
+  color: var(--family-ink, var(--fg)); background: var(--family-block-strong, var(--surface));
+}
+.persona-mono--sm { width: 2rem; height: 2rem; font-size: 0.8125rem; border-radius: var(--radius-sm); }
+.persona-card__id { display: grid; gap: var(--space-1); min-width: 0; }
+.psec .persona-card h3 { margin: 0.35rem 0 0; font-size: var(--text-lg); line-height: 1.25; letter-spacing: -0.01em; }
+.persona-card__role { max-width: 72ch; font-size: 0.9375rem; line-height: 1.55; color: var(--fg-muted); }
+.persona-card__seat { align-self: center; font-size: var(--text-sm); white-space: nowrap; }
+.persona-card__cols, .persona-card__more-body {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5) var(--space-7); align-items: start;
+}
+.persona-attr { min-width: 0; }
+.psec .persona-attr__label {
+  display: flex; align-items: center; gap: 0.5rem; margin: 0 0 var(--space-2);
+  font-family: var(--font-body); font-size: 0.875rem; font-weight: 650; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--fg);
+}
+/* A short tick in the family hue before each label, as on the section rules. */
+.persona-attr__label::before { content: ''; flex: none; width: 0.75rem; height: 2px; border-radius: 1px; background: var(--family-fill, var(--border-strong)); }
+.persona-attr :is(ul, ol) { margin: 0; padding-left: 1.05rem; font-size: 0.9375rem; line-height: 1.5; color: var(--fg); }
+.persona-attr ul { list-style: disc; }
+.persona-attr ol { list-style: decimal; }
+.persona-attr li::marker { color: var(--fg-subtle); }
+.psec .persona-attr li + li { margin-top: 0.4rem; }
+.persona-card__more { margin-inline: calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2) 0; border-top: 1px solid var(--border); }
+.persona-card__more > summary { min-height: 2.75rem; font-size: var(--text-sm); }
+.persona-card__more-body { padding: var(--space-3) 0 var(--space-4); }
+.persona-attr--story { grid-column: 1 / -1; }
+.persona-card__story { max-width: 72ch; font-size: 0.9375rem; line-height: 1.6; font-style: italic; color: var(--fg-muted); }
+@container (min-width: 34rem) {
+  .persona-card__cols, .persona-card__more-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 60rem) {
+  .persona-card__cols { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .persona-card__more-body { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 39.99rem) {
+  .persona-card__head { grid-template-columns: auto minmax(0, 1fr); }
+  .persona-card__seat { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 559.98px) {
+  .persona-card { gap: var(--space-4); padding: var(--space-4) var(--space-4) var(--space-1); }
+  .persona-card__cols, .persona-card__more-body { gap: var(--space-4); }
+  .persona-mono { width: 2.25rem; height: 2.25rem; font-size: 0.875rem; }
+  /* The monogram sits beside the name; the role and the link take the full width under them. */
+  .persona-card__head { grid-template-columns: auto minmax(0, 1fr); align-items: center; row-gap: var(--space-2); }
+  .persona-card__id { display: contents; }
+  .psec .persona-card h3 { margin: 0; }
+  .persona-card__role, .persona-card .persona-card__seat { grid-column: 1 / -1; }
+  .persona-attr :is(ul, ol) { font-size: 0.875rem; line-height: 1.5; }
+  .psec .persona-attr li + li { margin-top: 0.25rem; }
+  .persona-attr__label { margin-bottom: var(--space-1); }
+}
+
+/* Responsibility matrix: persona monograms as column heads (the key above names them), the step column stays put
+   while the table scrolls sideways, and "Owns" stands out on a family chip (the word, not only the color). */
+.resp-key {
+  list-style: none; margin: var(--space-3) 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-sm); line-height: 1.35; color: var(--fg-muted);
+}
+.resp-key li { display: inline-flex; align-items: center; gap: 0.5rem; }
+.psec .resp-key li + li { margin-top: 0; }
+.resp-table th.resp-table__persona { text-align: center; padding-inline: var(--space-2); }
+.resp-table .resp-table__step { position: sticky; left: 0; z-index: 1; min-width: 11rem; background: var(--bg-elevated); }
+.resp-table thead .resp-table__step { background: var(--bg-sunken); vertical-align: middle; }
+.resp-table tbody tr:hover > .resp-table__step { background: var(--surface-hover); }
+.resp-table td { text-align: center; vertical-align: middle; font-size: 0.875rem; white-space: nowrap; }
+.resp-table td[data-mark='owns'] .resp-mark {
+  display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 0.6rem; border-radius: var(--radius-pill);
+  font-weight: 700; color: var(--family-ink, var(--fg)); background: var(--family-soft, var(--surface));
+}
+.resp-table td[data-mark='implements'] { font-weight: 600; color: var(--fg); }
+.resp-table td[data-mark='verifies'] { color: var(--fg); }
 .resp-table td[data-mark='observes'], .resp-table td[data-mark='relies-on'] { color: var(--fg-muted); }
+@media (max-width: 559.98px) {
+  .resp-table .resp-table__step { min-width: 9rem; max-width: 11rem; }
+  /* Phones: the key in two columns of small tiles. */
+  .resp-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); font-size: 0.875rem; }
+  .resp-key li { align-items: flex-start; }
+  .resp-key .persona-mono--sm { width: 1.75rem; height: 1.75rem; font-size: 0.75rem; }
+}
 
 /* ---------------------------------------------------------------- resources and publications */
 .resource-list, .pub-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }

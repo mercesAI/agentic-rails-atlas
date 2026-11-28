@@ -38,6 +38,37 @@ export const CONTROL_POINT_LABELS: Record<string, string> = {
   'after-the-fact': 'After the fact',
 };
 
+/**
+ * Two-letter monograms for the personas (section E rows and the columns of the responsibility matrix). Picked by
+ * hand so that no two personas share one anywhere on the site (a unit test checks every persona id).
+ */
+export const PERSONA_MONOGRAMS: Record<string, string> = {
+  consumer: 'DC',
+  'agent-dev': 'AD',
+  'ai-platform': 'AI',
+  'merchant-smb': 'SM',
+  'merchant-enterprise': 'EC',
+  'api-seller': 'AS',
+  psp: 'PA',
+  issuer: 'CI',
+  network: 'CN',
+  'wallet-cp': 'WC',
+  facilitator: 'PF',
+  validator: 'VA',
+  'cdn-security': 'CB',
+  'fraud-risk': 'FR',
+  compliance: 'CO',
+  'security-researcher': 'SR',
+  'controls-builder': 'AC',
+  'autonomous-agent': 'EA',
+  researcher: 'AR',
+};
+
+/** The monogram of a persona id; an unknown id falls back to its first two letters. */
+export function personaMonogram(id: string): string {
+  return PERSONA_MONOGRAMS[id] ?? id.replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase();
+}
+
 export const PERSONA_MARK_LABELS: Record<string, string> = {
   owns: 'Owns',
   implements: 'Implements',
