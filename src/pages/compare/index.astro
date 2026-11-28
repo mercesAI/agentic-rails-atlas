@@ -1,20 +1,22 @@
 ---
 /**
- * /compare/: the compare matrix (Appendix A dimensions plus "Who pays"), a
- * pick-two diff and a six-axis radar with an accessible table. Renders with
- * any subset of protocols; protocols without cells read "in progress".
+ * /compare/: the compare matrix (the compare dimensions plus "Who pays"), a pick-two comparison and a six-axis
+ * radar with an accessible table. Renders with any subset of protocols; protocols without cells read
+ * "in progress". The matrix and the pick-two table are static HTML; the two islands only hold their controls.
  */
-import { protocolsWithCells } from '../../components/crosscut/lib/compare';
+import { diffProtocols, diffSummary, groupOf, groupsFor, indexCells, protocolsWithCells } from '../../components/crosscut/lib/compare';
 import Page from '../../layouts/Page.astro';
 import { breadcrumbLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import SourceList from '../../components/protocol/SourceList.astro';
 import Cite from '../../components/ui/Cite.astro';
+import ConfidenceBadge from '../../components/ui/ConfidenceBadge.astro';
 import CompareMatrix from '../../components/crosscut/CompareMatrix';
+import MatrixTable from '../../components/crosscut/MatrixTable';
+import DiffTable from '../../components/crosscut/DiffTable';
 import PickTwoDiff from '../../components/crosscut/PickTwoDiff';
 import RadarChart from '../../components/crosscut/RadarChart';
 import { loadCompare, loadProtocolInfos, registerSources } from '../../components/crosscut/lib/load';
-import { compareCellsFile } from '../../components/crosscut/lib/data-files';
 import { RADAR_AXIS_LABELS, RADAR_MAX, type RadarEntry } from '../../components/crosscut/lib/radar';
 import { C_RADAR_AXES } from '../../components/crosscut/lib/constants';
 import '../../components/crosscut/crosscut.css';
@@ -29,10 +31,10 @@ const numbers = await registerSources(page, [
 ]);
 const covered = protocolsWithCells(compare.cells);
 const inProgress = protocols.filter((p) => !covered.has(p.slug));
-/** The pick-two diff gets the default pair's cells only; the matrix already carries all of them. */
 const coveredSlugs = protocols.filter((p) => covered.has(p.slug)).map((p) => p.slug);
-const pairCells = compare.cells.filter((c) => coveredSlugs.slice(0, 2).includes(c.protocol));
-const cellsFile = await compareCellsFile();
+const groups = groupsFor(compare.dimensions).map((g) => ({ ...g, count: compare.dimensions.filter((d) => groupOf(d).id === g.id).length }));
+const [pairA, pairB] = [protocols.find((p) => p.slug === coveredSlugs[0]), protocols.find((p) => p.slug === coveredSlugs[1])];
+const pairSummary = pairA && pairB ? diffSummary(diffProtocols(compare.dimensions, indexCells(compare.cells), pairA.slug, pairB.slug)) : { same: 0, different: 0, missing: 0 };
 const radarBy = (slug: string, axis: string) => radar.find((r) => r.protocol === slug && r.axis === axis);
 const radarProtocols = protocols.filter((p) => radar.some((r) => r.protocol === p.slug));
 const counts = { verified: 0, reported: 0, unverified: 0 };
@@ -40,46 +42,75 @@ for (const c of compare.cells) counts[c.confidence] += 1;
 ---
 <Page
   title="Compare"
+  header="tool"
   seoTitle={`Compare agent payment protocols: ERC-8004, x402, TAP, ACP, UCP, MPP, AP2, Agent Pay side by side | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: 'Compare', path: '/compare/' }])]}
-  eyebrow="Cross-cutting"
   lede="The eight protocols side by side on the same dimensions. Every cell carries a value, a confidence and its sources. A cell may read “not published” when the source shows that nothing is public."
   prose={false}
   wide
 >
-  <p class="cc-intro">
-    {compare.dimensions.length} dimensions, {compare.cells.length} filled cells ({counts.verified} verified, {counts.reported} reported, {counts.unverified} unverified).
-    {inProgress.length > 0 && <> In progress: {inProgress.map((p) => p.short).join(', ')}. Their columns read “in progress” until their pages are merged.</>}
-    {' '}Select a citation marker to open the source details.
-  </p>
+  <Fragment slot="stats">
+    <span class="cc-stat"><b>{compare.dimensions.length}</b> dimensions</span>
+    <span class="cc-stat"><b>{protocols.length}</b> protocols</span>
+    <span class="cc-stat"><b>{compare.cells.length}</b> filled cells</span>
+    <span class="cc-stat cc-stat--conf">
+      <span><ConfidenceBadge confidence="verified" compact /> <b>{counts.verified}</b> verified</span>
+      <span><ConfidenceBadge confidence="reported" compact /> <b>{counts.reported}</b> reported</span>
+      <span><ConfidenceBadge confidence="unverified" compact /> <b>{counts.unverified}</b> unverified</span>
+    </span>
+    <nav class="cc-jump" aria-label="On this page">
+      <a href="#matrix-h">Matrix</a>
+      <a href="#diff-h">Pick two</a>
+      <a href="#radar-h">Radar</a>
+      <a href="#sources">Sources</a>
+    </nav>
+  </Fragment>
+  {inProgress.length > 0 && (
+    <p slot="meta" class="cc-meta">In progress: {inProgress.map((p) => p.short).join(', ')}. Their columns read “in progress” until their pages are merged.</p>
+  )}
 
-  <section class="cc-section" aria-labelledby="matrix-h">
-    <h2 id="matrix-h">Matrix</h2>
-    <CompareMatrix client:visible protocols={protocols} dimensions={compare.dimensions} cells={compare.cells} numbers={numbers} />
+  <section class="cc-section cc-section--lead cc-bleed cc-docked" data-breakout aria-labelledby="matrix-h">
+    <header class="cc-head">
+      <span class="cc-no" aria-hidden="true">01</span>
+      <h2 id="matrix-h">Matrix</h2>
+      <p class="cc-head__note">One row per dimension, one column per protocol. Select a citation marker to open the source details.</p>
+    </header>
+    <a class="cc-skip" href="#diff-h">Skip the matrix</a>
+    <div class="cc-compare">
+      <CompareMatrix client:visible protocols={protocols} groups={groups} total={compare.dimensions.length} frameId="cc-mx-frame" inProgress={inProgress.map((p) => p.slug)} />
+      <div class="cc-mx">
+        <div class="cc-frame cc-mx__frame" id="cc-mx-frame" role="region" aria-labelledby="cc-mx-cap" tabindex="0">
+          <MatrixTable protocols={protocols} dimensions={compare.dimensions} cells={compare.cells} numbers={numbers} captionId="cc-mx-cap" />
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="cc-section" aria-labelledby="diff-h">
-    <h2 id="diff-h">Pick two</h2>
-    <p>Choose two protocols. Rows whose values differ are marked. The comparison is textual, so “same” means the same wording, not a judgment that the designs are equivalent.</p>
-    <PickTwoDiff
-      client:visible
-      protocols={protocols}
-      dimensions={compare.dimensions}
-      covered={coveredSlugs}
-      cells={pairCells}
-      dataUrl={cellsFile.path}
-      numbers={numbers}
-    />
+    <header class="cc-head">
+      <span class="cc-no" aria-hidden="true">02</span>
+      <h2 id="diff-h">Pick two</h2>
+      <p class="cc-head__note">Choose two protocols to read them side by side. The comparison is textual, so “same” means the same wording, not a judgment that the designs are equivalent.</p>
+    </header>
+    <div class="cc-diff">
+      <PickTwoDiff client:visible protocols={protocols} covered={coveredSlugs} initial={pairSummary} tableId="cc-diff-table" />
+      {pairA && pairB && (
+        <DiffTable a={pairA} b={pairB} dimensions={compare.dimensions} cells={compare.cells} numbers={numbers} tableId="cc-diff-table" captionId="cc-diff-cap" />
+      )}
+    </div>
   </section>
 
   <section class="cc-section" aria-labelledby="radar-h">
-    <h2 id="radar-h">Radar</h2>
-    <p>
-      Six axes scored 0 to {RADAR_MAX}: {C_RADAR_AXES.map((a) => RADAR_AXIS_LABELS[a].toLowerCase()).join(', ')}. Scores are editorial judgments made from the cited sources, not measurements. Hover or focus a point to read its justification; the table below has the same values with citations.
-    </p>
-    <RadarChart client:visible protocols={protocols} entries={radar} />
+    <header class="cc-head">
+      <span class="cc-no" aria-hidden="true">03</span>
+      <h2 id="radar-h">Radar</h2>
+      <p class="cc-head__note">
+        Six axes scored 0 to {RADAR_MAX}: {C_RADAR_AXES.map((a) => RADAR_AXIS_LABELS[a].toLowerCase()).join(', ')}. Scores are editorial judgments made from the cited sources, not measurements. Select an axis on a chart to read its justification; the table below has the same values with citations.
+      </p>
+    </header>
+    <RadarChart protocols={protocols} entries={radar} />
     {radarProtocols.length > 0 && (
-      <div class="cc-frame" style="margin-top:1.25rem" role="region" aria-labelledby="radar-table-cap" tabindex="0">
+      <div class="cc-frame cc-radar-table" role="region" aria-labelledby="radar-table-cap" tabindex="0">
         <table class="cc-table">
           <caption id="radar-table-cap">Radar values and justifications (0 to {RADAR_MAX})</caption>
           <thead>
@@ -112,11 +143,24 @@ for (const c of compare.cells) counts[c.confidence] += 1;
   </section>
 
   <section class="cc-section" aria-labelledby="method-h">
-    <h2 id="method-h">How to read this page</h2>
-    <p>
+    <header class="cc-head">
+      <span class="cc-no" aria-hidden="true">04</span>
+      <h2 id="method-h">How to read this page</h2>
+    </header>
+    <p class="cc-text">
       Each protocol writer fills its own column from the protocol's claims and sources, and a separate reviewer reads the matrix for overclaims. Confidence follows the site rule: verified means a primary source was read, reported means reputable secondary sources only, unverified is shown with a badge. See the <a href="/methodology/">methodology</a> for counts and gaps, the <a href="/controls/">controls map</a> for control-by-control support and the <a href="/stack/">stack</a> for layers.
     </p>
   </section>
 
+  <a class="cc-skip" href="#site-footer-nav">Skip the sources</a>
   <SourceList page={page} />
 </Page>
+
+<script>
+  import { initRadarTabs } from '../../components/crosscut/lib/radar-tabs';
+  import { initSkipLinks } from '../../components/crosscut/lib/skip-links';
+  document.addEventListener('astro:page-load', () => {
+    initRadarTabs();
+    initSkipLinks();
+  });
+</script>

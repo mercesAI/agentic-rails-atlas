@@ -1,0 +1,15 @@
+---
+/**
+ * Text in which `backtick` spans render as inline code (lib/backticks.ts: a string with an odd number of backticks
+ * is left as it is), with break opportunities in long identifiers (ui/Breakable.astro), so a phone column neither
+ * scrolls sideways nor splits a name inside a part.
+ */
+import Breakable from '../ui/Breakable.astro';
+import { splitBackticks } from './lib/backticks';
+
+export interface Props {
+  text: string;
+}
+const pieces = splitBackticks(Astro.props.text);
+---
+{pieces.map((p) => <Breakable text={p.text} code={p.code} />)}

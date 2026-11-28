@@ -1,24 +1,26 @@
 ---
 /**
- * /glossary/: every fully written term (plain and STE definitions, protocols,
- * sources) with an id anchor that the site-wide term tooltips link to, plus a
- * protocol filter and a search box (small client script). Stubs from
- * research/glossary.draft.json are listed separately and not counted.
+ * /glossary/: every fully written term (plain and STE definitions, protocols, sources) with an id anchor that the
+ * site-wide term tooltips link to, a search that ranks its results, a protocol filter and a sticky letter bar
+ * (script file lib/glossary-filter.ts). Stubs from research/glossary.draft.json are listed separately and not
+ * counted.
  */
 import Page from '../../layouts/Page.astro';
 import { breadcrumbLd, definedTermSetLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import SourceList from '../../components/protocol/SourceList.astro';
 import Cite from '../../components/ui/Cite.astro';
-import TextWithCode from '../../components/ui/TextWithCode.astro';
+import CodeText from '../../components/crosscut/CodeText.astro';
 import { getGlossary } from '../../lib/content';
 import { loadProtocolInfos, registerSources } from '../../components/crosscut/lib/load';
 import { isFullTerm, letterOf, openStubs, searchText, sortTerms, type GlossaryStub } from '../../components/crosscut/lib/glossary';
+import { plainOf } from '../../components/crosscut/lib/backticks';
 import '../../components/crosscut/crosscut.css';
 
 const page = Astro.url.pathname;
 const protocols = await loadProtocolInfos();
 const short = (slug: string) => protocols.find((p) => p.slug === slug)?.short ?? slug;
+const info = (slug: string) => protocols.find((p) => p.slug === slug);
 const all = await getGlossary();
 const full = sortTerms(all.filter(isFullTerm));
 const DRAFT = import.meta.glob<{ stubs?: GlossaryStub[] }>('/research/glossary.draft.json', { eager: true, import: 'default' });
@@ -36,75 +38,99 @@ const letterId = (l: string) => (l === '#' ? 'letter-digits' : `letter-${l.toLow
 ---
 <Page
   title="Glossary"
+  header="tool"
   seoTitle={`Agentic commerce glossary: 200+ terms from agent identity, mandates, tokens and HTTP payments | ${SITE_NAME}`}
-  jsonLd={[breadcrumbLd([{ name: 'Glossary', path: '/glossary/' }]), definedTermSetLd(full.map((t) => ({ id: t.id, term: t.term, plain: t.plain })))]}
-  eyebrow="Cross-cutting"
+  jsonLd={[breadcrumbLd([{ name: 'Glossary', path: '/glossary/' }]), definedTermSetLd(full.map((t) => ({ id: t.id, term: t.term, plain: plainOf(t.plain) })))]}
   lede="Terms used across the eight protocols, each with a plain definition, an ASD-STE100 definition, the protocols it applies to and its sources."
   prose={false}
 >
-  <p class="cc-intro">
-    {full.length} fully written terms. {stubs.length > 0 && <>{stubs.length} more are stubs (named, not yet written) and are listed at the end; they do not count toward the total.</>}
-    {' '}Underlined terms on protocol pages link here.
-  </p>
+  <Fragment slot="stats">
+    <span class="cc-stat"><b>{full.length}</b> fully written terms</span>
+    {stubs.length > 0 && <span class="cc-stat"><b>{stubs.length}</b> stubs, listed at the end and not counted</span>}
+    <span class="cc-stat"><b>{usedProtocols.length}</b> protocols</span>
+  </Fragment>
+  <p slot="meta" class="cc-meta">Underlined terms on protocol pages link here.</p>
 
-  <div class="cc-filters" role="search" aria-label="Filter glossary">
-    <div class="cc-field">
-      <label for="gl-q">Search terms</label>
-      <input id="gl-q" class="cc-input" type="search" placeholder="For example: mandate, 402" autocomplete="off" />
+  <div class="cc-gl-tools" role="search" aria-label="Filter glossary">
+    <div class="cc-search">
+      <label for="gl-q" class="sr-only">Search terms</label>
+      <span class="cc-search__box">
+        <svg class="cc-search__icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+        <input id="gl-q" class="input cc-search__input" type="search" placeholder="Search terms: mandate, 402, SD-JWT" autocomplete="off" enterkeyhint="search" />
+      </span>
     </div>
-    <div class="cc-field">
-      <label for="gl-p">Protocol</label>
-      <select id="gl-p" class="cc-select">
-        <option value="">All protocols</option>
-        {usedProtocols.map((p) => <option value={p.slug}>{p.short}</option>)}
-      </select>
-    </div>
+    <label for="gl-p" class="sr-only">Protocol</label>
+    <select id="gl-p" class="select cc-gl-proto">
+      <option value="">All protocols</option>
+      {usedProtocols.map((p) => <option value={p.slug}>{p.short}</option>)}
+    </select>
+    <button type="button" id="gl-reset" class="btn btn--ghost btn--sm cc-reset" disabled>Reset</button>
+    <p class="cc-count" id="gl-count" aria-live="polite">Showing {full.length} of {full.length} terms.</p>
   </div>
-  <p class="cc-count" id="gl-count" aria-live="polite">Showing {full.length} of {full.length} terms.</p>
 
-  <nav aria-label="Glossary letters">
+  <nav class="cc-letters-bar" aria-label="Glossary letters">
     <ul class="cc-letters">
-      {letters.map((l) => <li><a href={`#${letterId(l)}`}>{l}</a></li>)}
-      {stubs.length > 0 && <li><a href="#stubs" style="width:auto;padding:0 0.5rem">Stubs</a></li>}
+      {letters.map((l) => <li><a href={`#${letterId(l)}`} data-letter={l} aria-label={l === '#' ? 'Digits and symbols' : undefined}>{l}</a></li>)}
+      {stubs.length > 0 && <li class="cc-letters__stubs"><a href="#stubs">Stubs</a></li>}
     </ul>
   </nav>
 
-  <div id="gl-terms">
+  <div id="gl-terms" class="cc-gl" data-no-copy-link>
+    <ol id="gl-results" class="cc-gl-list cc-gl-results" aria-label="Matching terms, best matches first" hidden></ol>
     {byLetter.map(({ l, terms }) => (
-      <section class="gl-group" aria-labelledby={letterId(l)}>
+      <section class="gl-group" aria-labelledby={letterId(l)} data-letter={l}>
         <h2 class="cc-gl-letter" id={letterId(l)}>{l === '#' ? 'Digits and symbols' : l}</h2>
         <ul class="cc-gl-list">
           {terms.map((t) => (
-            <li class="cc-gl-term" id={t.id} data-search={searchText(t)} data-protocols={t.protocols.join(' ')}>
-              <h3><a href={`#${t.id}`} style="color:inherit;text-decoration:none">{t.term}</a></h3>
-              {t.aliases.length > 0 && <p class="cc-gl-aliases">Also: {t.aliases.join(', ')}</p>}
-              <dl class="cc-gl-defs">
-                <div><dt>Plain</dt><dd><TextWithCode text={t.plain} /> <Cite ids={t.sources.join(' ')} /></dd></div>
-                <div><dt>STE</dt><dd><TextWithCode text={t.ste} /></dd></div>
-              </dl>
-              {t.protocols.length > 0 && (
-                <p class="cc-gl-meta">
-                  <span>Protocols:</span>
-                  {t.protocols.map((s) => (protocols.some((p) => p.slug === s && p.hasPage) ? <a class="cc-tag" href={`/p/${s}/`}>{short(s)}</a> : <span class="cc-tag">{short(s)}</span>))}
-                </p>
-              )}
+            <li
+              class="cc-gl-term"
+              id={t.id}
+              data-aliases={t.aliases.join('|')}
+              data-search={searchText(t)}
+              data-protocols={t.protocols.join(' ')}
+            >
+              <div class="cc-gl-term__head">
+                <h3><a href={`#${t.id}`} class="cc-gl-term__link"><CodeText text={t.term} /></a></h3>
+                {t.aliases.length > 0 && <p class="cc-gl-aliases">Also: {t.aliases.join(', ')}</p>}
+                {t.protocols.length > 0 && (
+                  <p class="cc-gl-protos">
+                    <span class="sr-only">Protocols: </span>
+                    {t.protocols.map((s) => {
+                      const p = info(s);
+                      return p?.hasPage ? (
+                        <a class="cc-pchip" href={`/p/${s}/`} data-family={p.family ?? undefined}>{short(s)}</a>
+                      ) : (
+                        <span class="cc-pchip" data-family={p?.family ?? undefined}>{short(s)}</span>
+                      );
+                    })}
+                  </p>
+                )}
+              </div>
+              <div class="cc-gl-defs">
+                <p class="cc-gl-plain"><CodeText text={t.plain} /> <Cite ids={t.sources.join(' ')} /></p>
+                <p class="cc-gl-ste"><span class="cc-gl-tag">STE</span> <CodeText text={t.ste} /></p>
+              </div>
             </li>
           ))}
         </ul>
       </section>
     ))}
-    <p id="gl-empty" class="cc-note" hidden>No term matches. Try a shorter search, or choose "All protocols".</p>
+    <div id="gl-empty" class="card cc-empty" hidden>
+      <p>No term matches. Try a shorter search, or choose All protocols.</p>
+      <p><button type="button" class="btn btn--sm" id="gl-empty-reset">Reset the filters</button></p>
+    </div>
   </div>
 
   {stubs.length > 0 && (
     <section class="cc-section" aria-labelledby="stubs">
-      <h2 id="stubs">Stubs, not yet written</h2>
-      <p>These terms are named in the seed list but have no sourced definitions yet. They are excluded from the term count and from the tooltips.</p>
+      <header class="cc-head cc-head--plain">
+        <h2 id="stubs">Stubs, not yet written</h2>
+        <p class="cc-head__note">These terms are named in the seed list but have no sourced definitions yet. They are excluded from the term count and from the tooltips.</p>
+      </header>
       <ul class="cc-gl-stubs">
         {stubs.map((s) => (
           <li id={`stub-${s.id}`}>
             <strong>{s.term}</strong>
-            <span class="cc-stub">Stub, not yet written</span>
             {s.protocols.length > 0 && <span class="cc-note">{s.protocols.map(short).join(', ')}</span>}
           </li>
         ))}
@@ -112,36 +138,15 @@ const letterId = (l: string) => (l === '#' ? 'letter-digits' : `letter-${l.toLow
     </section>
   )}
 
+  <a class="cc-skip" href="#site-footer-nav">Skip the sources</a>
   <SourceList page={page} />
 </Page>
 
 <script>
-  function initGlossaryFilter() {
-    const q = document.getElementById('gl-q') as HTMLInputElement | null;
-    const p = document.getElementById('gl-p') as HTMLSelectElement | null;
-    const count = document.getElementById('gl-count');
-    const empty = document.getElementById('gl-empty');
-    if (!q || !p || !count || q.dataset.bound) return;
-    q.dataset.bound = '1';
-    const items = [...document.querySelectorAll<HTMLElement>('.cc-gl-term')];
-    const groups = [...document.querySelectorAll<HTMLElement>('.gl-group')];
-    const total = items.length;
-    const apply = () => {
-      const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const proto = p.value;
-      let shown = 0;
-      for (const li of items) {
-        const hay = li.dataset.search ?? '';
-        const ok = (!proto || (li.dataset.protocols ?? '').split(' ').includes(proto)) && terms.every((t) => hay.includes(t));
-        li.hidden = !ok;
-        if (ok) shown += 1;
-      }
-      for (const g of groups) g.hidden = !g.querySelector('.cc-gl-term:not([hidden])');
-      count.textContent = `Showing ${shown} of ${total} terms.`;
-      if (empty) empty.hidden = shown > 0;
-    };
-    q.addEventListener('input', apply);
-    p.addEventListener('change', apply);
-  }
-  document.addEventListener('astro:page-load', initGlossaryFilter);
+  import { initGlossaryFilter } from '../../components/crosscut/lib/glossary-filter';
+  import { initSkipLinks } from '../../components/crosscut/lib/skip-links';
+  document.addEventListener('astro:page-load', () => {
+    initGlossaryFilter();
+    initSkipLinks();
+  });
 </script>

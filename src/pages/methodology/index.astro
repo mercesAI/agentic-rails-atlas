@@ -1,9 +1,10 @@
 ---
 /**
- * /methodology/: sources policy, verification method, claim counts by
- * confidence, freshness and coverage per protocol, link and citation checks,
- * known gaps, blocked sources, conflicts, errata and how to refresh. Every
- * figure is computed at build time from the content and generated reports.
+ * /methodology/: sources policy, verification method, claim counts by confidence, freshness and coverage per
+ * protocol, link and citation checks, known gaps, blocked sources, conflicts, errata and visitor statistics. Every
+ * figure is computed at build time from the content and generated reports. The three logs (research/blocked.md,
+ * research/conflicts.md, ATLAS_ERRATA.md) each sit in disclosures that start closed and state their size; prose
+ * keeps its measure while tables use the page width.
  */
 import Page from '../../layouts/Page.astro';
 import { breadcrumbLd } from '../../lib/seo';
@@ -15,6 +16,7 @@ import rehypeTableWrap from '../../lib/rehype-table-wrap';
 import { getGlossary, getPublications, getSourcesMap } from '../../lib/content';
 import { loadClaimsByProtocol, loadCompare, loadControlsMap, loadProtocolInfos } from '../../components/crosscut/lib/load';
 import { isFullTerm, openStubs, type GlossaryStub } from '../../components/crosscut/lib/glossary';
+import { bulletCount, phoneSafeHtml, plural, splitSections, tableRows, tablesOf, withoutTables } from '../../components/crosscut/lib/logs';
 import { BUILD_DATE } from '../../lib/constants';
 import '../../components/crosscut/crosscut.css';
 
@@ -36,29 +38,48 @@ if (draft === undefined) throw new Error('Missing research/glossary.draft.json: 
 const RAW = import.meta.glob<string>(['/research/blocked.md', '/research/conflicts.md', '/ATLAS_ERRATA.md'], { eager: true, query: '?raw', import: 'default' });
 
 const md = await createMarkdownProcessor({ rehypePlugins: [rehypeTableWrap] });
-async function renderMd(path: string): Promise<string | null> {
+/** A log file's text without its title line, or null when the file is empty. A missing log fails the build. */
+function logText(path: string): string | null {
   const raw = RAW[path];
-  // A missing log fails the build. The fallback text below is only for a file that exists but is empty.
   if (raw === undefined) throw new Error(`Missing ${path.slice(1)}: the /methodology/ page renders this file, so it must stay at that path.`);
-  if (!raw) return null;
+  if (!raw.trim()) return null;
   // The research logs name the internal brief files; readers see neutral names.
-  const body = raw
+  return raw
     .replace(/^# .*\n/, '')
     .replace(/\u2014/g, ', ')
     .replace(/ATLAS_FOLLOWUP(?:\.md)?/g, 'the follow-up research brief')
     .replace(/ATLAS_PROMPT(?:\.md)?/g, 'the initial research brief')
     .replace(/First prompt said/g, 'Initial brief said')
     .replace(/the first prompt/g, 'the initial brief');
-  const { code } = await md.render(body);
-  return code
+}
+/** Markdown to HTML for the page: headings one level down, external links marked, each table region named. */
+async function render(text: string, tableName = 'Table'): Promise<string> {
+  const { code } = await md.render(text);
+  return phoneSafeHtml(code)
     .replace(/<(\/?)h3/g, '<$1h4')
     .replace(/<(\/?)h2/g, '<$1h3')
-    .replace(/<a href="http/g, '<a rel="noopener noreferrer external" href="http');
+    .replace(/<a href="http/g, '<a rel="noopener noreferrer external" href="http')
+    .replace(/aria-label="Table, scrolls sideways when wide"/g, `aria-label="${tableName.replace(/"/g, '&quot;')}"`);
 }
-const blockedHtml = await renderMd('/research/blocked.md');
-const conflictsHtml = await renderMd('/research/conflicts.md');
-const errataHtml = await renderMd('/ATLAS_ERRATA.md');
-const countItems = (path: string) => (RAW[path]?.match(/^- /gm) ?? []).length;
+
+const blockedText = logText('/research/blocked.md');
+const conflictsText = logText('/research/conflicts.md');
+const errataText = logText('/ATLAS_ERRATA.md');
+const blockedHtml = blockedText ? await render(blockedText) : null;
+const conflictsHtml = conflictsText ? await render(conflictsText) : null;
+const blockedCount = blockedText ? bulletCount(blockedText) : 0;
+const conflictsCount = conflictsText ? bulletCount(conflictsText) : 0;
+// Errata: the introduction, then one closed disclosure per round of corrections, each with its count.
+const errataParts = errataText ? splitSections(errataText) : [];
+const errataIntro = errataParts[0] && errataParts[0].title === null ? withoutTables(errataParts[0].body) : '';
+const errataRounds = await Promise.all(
+  errataParts
+    .map((p) => ({ title: p.title ?? 'From the follow-up research brief', body: p.title === null ? tablesOf(p.body) : p.body }))
+    .filter((p) => p.body)
+    .map(async (p, i) => ({ id: `errata-${i + 1}`, title: p.title, rows: tableRows(p.body), html: await render(p.body, `Errata: ${p.title}`) })),
+);
+const errataCount = errataRounds.reduce((n, r) => n + r.rows, 0);
+const errataIntroHtml = errataIntro ? await render(errataIntro) : '';
 
 const protocols = await loadProtocolInfos();
 const claimsBy = await loadClaimsByProtocol();
@@ -94,162 +115,241 @@ const unchecked = publications.filter((p) => !(citations?.results ?? []).some((r
 const compareCovered = new Set(compare.cells.map((c) => c.protocol));
 const controlsCovered = new Set((controlsMap?.cells ?? []).map((c) => c.protocol));
 const STATUS_TEXT: Record<string, string> = { pass: 'Pass', fail: 'Gaps remain', missing: 'In progress' };
+const SECTIONS = [
+  ['policy', 'Sources policy'],
+  ['verification', 'Verification method'],
+  ['claims', 'Claims by confidence'],
+  ['unverified', 'What is still unverified'],
+  ['checks', 'Link and citation checks'],
+  ['gaps', 'Known gaps'],
+  ['blocked', 'Blocked sources'],
+  ['conflicts', 'Source conflicts'],
+  ['errata', 'Errata'],
+  ['statistics', 'Visitor statistics'],
+] as const;
 ---
 <Page
   title="Methodology"
+  header="tool"
   seoTitle={`Methodology: how every claim in the atlas is sourced and verified | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: 'Methodology', path: '/methodology/' }])]}
   eyebrow="How this atlas is built"
   lede="How sources are chosen and checked, how much of the atlas is verified, and what is still missing. Every figure on this page is computed from the content at build time."
   lastVerified={BUILD_DATE}
+  prose={false}
 >
-  <h2 id="policy">Sources policy</h2>
-  <p>
-    Every factual claim on the site is a record with at least one source and a confidence. A source record names the URL, title, publisher, type, whether it is a primary source, the publication date when the publisher states one, and the date it was read (<code>accessed</code>). Claims are short sentences kept per protocol and cited from the page text; numbers carry an “as of” date.
-  </p>
-  <ul>
-    <li><strong>Verified</strong>: a primary source was read during the build (spec text, schemas, the repository, official documentation or announcement, a standards-body record).</li>
-    <li><strong>Reported</strong>: only reputable secondary sources support it. The claim is shown with a “reported” badge.</li>
-    <li><strong>Unverified</strong>: shown only with a visible badge, or left out.</li>
-    <li><strong>Absence claims</strong> (“no X was found”) name what was searched and carry an “as of” date; they are verified when the search covered named primary sources completely and can be repeated (a repository's files, GitHub security advisories, NVD, a registry), and reported when it rests on open web search or on sources that may be incomplete.</li>
-  </ul>
-  <p>
-    The order of preference is spec repositories, official documentation, official announcements, standards-body records, then reputable secondary sources. Field names, endpoints, headers and enums come from the cloned specification repositories, never from memory or blog posts. What a spec says is kept apart from what is deployed, and announced, pilot, beta and generally available are kept apart too. When sources disagree, both are kept, the primary one is named and the conflict is logged (see <a href="#conflicts">source conflicts</a>). Spec text is linked, not copied; at most one short quotation per source appears across the site.
-  </p>
+  <nav slot="stats" class="cc-jump cc-jump--index" aria-label="On this page">
+    {SECTIONS.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+  </nav>
 
-  <h2 id="verification">Verification method</h2>
-  <ul>
-    <li>A research pass per protocol builds the source registry and the claim pool from primary sources, then a writer drafts the page from those claims only.</li>
-    <li>An independent reviewer that did not write the page checks claims against sources, field names against the cloned schemas, dates, numbers and diagrams.</li>
-    <li>Scripts check the rest. The quality gates run on every push to the repository and check that every claim points to existing sources, that every source has an accessed date, the coverage thresholds per protocol, the style rules and the ASD-STE100 limits for the STE sections. Two further scripts, run by hand (<code>pnpm verify:links</code> and <code>pnpm verify:citations</code>), check every external link and every publication against DataCite, Crossref, DOI resolution, arXiv or the publisher page; the build runs neither.</li>
-  </ul>
-
-  <h2 id="claims">Claims by confidence</h2>
-  <div class="cc-stats">
-    <div class="cc-stat"><div class="cc-stat__n">{totals.t}</div><div class="cc-stat__l">claims</div></div>
-    <div class="cc-stat"><div class="cc-stat__n">{pct(totals.v, totals.t)}%</div><div class="cc-stat__l">verified ({totals.v})</div></div>
-    <div class="cc-stat"><div class="cc-stat__n">{totals.r}</div><div class="cc-stat__l">reported</div></div>
-    <div class="cc-stat"><div class="cc-stat__n">{totals.u}</div><div class="cc-stat__l">unverified</div></div>
-    <div class="cc-stat"><div class="cc-stat__n">{sources.size}</div><div class="cc-stat__l">sources ({primary} primary)</div></div>
-    <div class="cc-stat"><div class="cc-stat__n">{publications.length}</div><div class="cc-stat__l">verified publications</div></div>
-    <div class="cc-stat"><div class="cc-stat__n">{fullTerms.length}</div><div class="cc-stat__l">full glossary terms ({stubs.length} stubs not counted)</div></div>
-  </div>
-  <div class="table-wrap" role="region" aria-labelledby="claims-cap" tabindex="0">
-    <table>
-      <caption id="claims-cap">Claims per protocol by confidence, with freshness and coverage status</caption>
-      <thead>
-        <tr>
-          <th scope="col">Protocol</th>
-          <th scope="col">Verified</th>
-          <th scope="col">Reported</th>
-          <th scope="col">Unverified</th>
-          <th scope="col">Total</th>
-          <th scope="col">Share</th>
-          <th scope="col">Last verified</th>
-          <th scope="col">Coverage</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr>
-            <th scope="row">{r.p.hasPage ? <a href={`/p/${r.p.slug}/`}>{r.p.short}</a> : r.p.short}</th>
-            <td>{r.c.verified}</td>
-            <td>{r.c.reported}</td>
-            <td>{r.c.unverified}</td>
-            <td>{r.total}</td>
-            <td>
-              {r.total > 0 ? (
-                <span class="cc-bar" role="img" aria-label={`${pct(r.c.verified, r.total)}% verified, ${pct(r.c.reported, r.total)}% reported, ${pct(r.c.unverified, r.total)}% unverified`}>
-                  <span class="cc-bar__v" style={`width:${pct(r.c.verified, r.total)}%`}></span>
-                  <span class="cc-bar__r" style={`width:${pct(r.c.reported, r.total)}%`}></span>
-                  <span class="cc-bar__u" style={`width:${pct(r.c.unverified, r.total)}%`}></span>
-                </span>
-              ) : <span class="cc-progress">No claims yet</span>}
-            </td>
-            <td>{r.p.lastVerified ? <FreshnessBadge date={r.p.lastVerified} /> : <span class="cc-progress">In progress</span>}</td>
-            <td>
-              {r.cov ? STATUS_TEXT[r.cov.status] ?? r.cov.status : 'Not checked'}
-              {r.failing.length > 0 && r.cov?.status !== 'missing' && <div class="cc-note">{r.failing.map((k) => k.label).join('; ')}</div>}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-  <p class="cc-note">
-    Bar: solid for verified, striped for reported, the third segment for unverified. Freshness: a filled dot under 30 days since the last verification, a half dot from 30 to 90 days, a hollow dot over 90 days.
-    {coverage && <> Coverage report generated {coverage.generatedAt}.</>}
-  </p>
-
-  <h2 id="unverified">What is still unverified</h2>
-  <p>
-    {totals.u} claims are unverified and {totals.r} rest on secondary sources only. They appear on the pages with their badge. The unverified ones are listed here in full.
-  </p>
-  {rows.filter((r) => r.c.unverified > 0).map((r) => (
-    <details>
-      <summary>{r.p.short}: {r.c.unverified} unverified</summary>
+  <div class="cc-doc">
+    <section class="cc-doc__sec" aria-labelledby="policy">
+      <h2 id="policy">Sources policy</h2>
+      <p>
+        Every factual claim on the site is a record with at least one source and a confidence. A source record names the URL, title, publisher, type, whether it is a primary source, the publication date when the publisher states one, and the date it was read (<code>accessed</code>). Claims are short sentences kept per protocol and cited from the page text; numbers carry an “as of” date.
+      </p>
       <ul>
-        {r.claims.filter((c) => c.confidence === 'unverified').map((c) => (
-          <li>{c.text} <code>{c.id}</code>{c.asOf && <> (as of {c.asOf})</>}</li>
-        ))}
+        <li><strong>Verified</strong>: a primary source was read during the build (spec text, schemas, the repository, official documentation or announcement, a standards-body record).</li>
+        <li><strong>Reported</strong>: only reputable secondary sources support it. The claim is shown with a “reported” badge.</li>
+        <li><strong>Unverified</strong>: shown only with a visible badge, or left out.</li>
+        <li><strong>Absence claims</strong> (“no X was found”) name what was searched and carry an “as of” date; they are verified when the search covered named primary sources completely and can be repeated (a repository's files, GitHub security advisories, NVD, a registry), and reported when it rests on open web search or on sources that may be incomplete.</li>
       </ul>
-    </details>
-  ))}
+      <p>
+        The order of preference is spec repositories, official documentation, official announcements, standards-body records, then reputable secondary sources. Field names, endpoints, headers and enums come from the cloned specification repositories, never from memory or blog posts. What a spec says is kept apart from what is deployed, and announced, pilot, beta and generally available are kept apart too. When sources disagree, both are kept, the primary one is named and the conflict is logged (see <a href="#conflicts">source conflicts</a>). Spec text is linked, not copied; at most one short quotation per source appears across the site.
+      </p>
+    </section>
 
-  <h2 id="checks">Link and citation checks</h2>
-  {links ? (
-    <p>
-      Link check of {links.checkedAt}: {links.results.length} external URLs, {linkCounts.ok} answered, {linkCounts.warn} warnings (bot blocking or server errors from hosts known to block scripts) and {linkCounts.fail} failures.
-    </p>
-  ) : <p>No link report has been generated yet.</p>}
-  {linkIssues.length > 0 && (
-    <div class="table-wrap" role="region" aria-labelledby="links-cap" tabindex="0">
-      <table>
-        <caption id="links-cap">Links that did not answer cleanly</caption>
-        <thead><tr><th scope="col">Outcome</th><th scope="col">Host</th><th scope="col">Reason</th><th scope="col">Used by</th></tr></thead>
-        <tbody>
-          {linkIssues.map((r) => (
-            <tr><td>{r.outcome === 'fail' ? 'Failure' : 'Warning'}</td><td>{r.host}</td><td>{r.reason ?? `HTTP ${r.status}`}</td><td><code>{r.refs.join(', ')}</code></td></tr>
+    <section class="cc-doc__sec" aria-labelledby="verification">
+      <h2 id="verification">Verification method</h2>
+      <ul>
+        <li>A research pass per protocol builds the source registry and the claim pool from primary sources, then a writer drafts the page from those claims only.</li>
+        <li>An independent reviewer that did not write the page checks claims against sources, field names against the cloned schemas, dates, numbers and diagrams.</li>
+        <li>Scripts check the rest. The quality gates run on every push to the repository and check that every claim points to existing sources, that every source has an accessed date, the coverage thresholds per protocol, the style rules and the ASD-STE100 limits for the STE sections. Two further scripts, run by hand (<code>pnpm verify:links</code> and <code>pnpm verify:citations</code>), check every external link and every publication against DataCite, Crossref, DOI resolution, arXiv or the publisher page; the build runs neither.</li>
+      </ul>
+    </section>
+
+    <section class="cc-doc__sec cc-doc__sec--wide" aria-labelledby="claims">
+      <h2 id="claims">Claims by confidence</h2>
+      <div class="cc-figures">
+        <div class="card cc-figure cc-figure--lead">
+          <div><p class="cc-figure__n">{totals.t}</p><p class="cc-figure__l">claims</p></div>
+          <span class="cc-bar cc-figure__bar" role="img" aria-label={`${pct(totals.v, totals.t)}% verified, ${pct(totals.r, totals.t)}% reported, ${pct(totals.u, totals.t)}% unverified`}>
+            <span class="cc-bar__v" style={`width:${pct(totals.v, totals.t)}%`}></span>
+            <span class="cc-bar__r" style={`width:${pct(totals.r, totals.t)}%`}></span>
+            <span class="cc-bar__u" style={`width:${pct(totals.u, totals.t)}%`}></span>
+          </span>
+        </div>
+        <div class="card cc-figure"><p class="cc-figure__n">{pct(totals.v, totals.t)}%</p><p class="cc-figure__l">verified ({totals.v})</p></div>
+        <div class="card cc-figure"><p class="cc-figure__n">{totals.r}</p><p class="cc-figure__l">reported</p></div>
+        <div class="card cc-figure"><p class="cc-figure__n">{totals.u}</p><p class="cc-figure__l">unverified</p></div>
+        <div class="card cc-figure"><p class="cc-figure__n">{sources.size}</p><p class="cc-figure__l">sources ({primary} primary)</p></div>
+        <div class="card cc-figure"><p class="cc-figure__n">{publications.length}</p><p class="cc-figure__l">verified publications</p></div>
+        <div class="card cc-figure"><p class="cc-figure__n">{fullTerms.length}</p><p class="cc-figure__l">full glossary terms ({stubs.length} stubs not counted)</p></div>
+      </div>
+      <div class="table-wrap cc-claims" role="region" aria-labelledby="claims-cap" tabindex="0">
+        <table>
+          <caption id="claims-cap">Claims per protocol by confidence, with freshness and coverage status</caption>
+          <thead>
+            <tr>
+              <th scope="col">Protocol</th>
+              <th scope="col" class="num">Verified</th>
+              <th scope="col" class="num">Reported</th>
+              <th scope="col" class="num">Unverified</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col">Share</th>
+              <th scope="col">Last verified</th>
+              <th scope="col">Coverage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr>
+                <th scope="row">{r.p.hasPage ? <a href={`/p/${r.p.slug}/`}>{r.p.short}</a> : r.p.short}</th>
+                <td class="num">{r.c.verified}</td>
+                <td class="num">{r.c.reported}</td>
+                <td class="num">{r.c.unverified}</td>
+                <td class="num">{r.total}</td>
+                <td>
+                  {r.total > 0 ? (
+                    <span class="cc-bar" role="img" aria-label={`${pct(r.c.verified, r.total)}% verified, ${pct(r.c.reported, r.total)}% reported, ${pct(r.c.unverified, r.total)}% unverified`}>
+                      <span class="cc-bar__v" style={`width:${pct(r.c.verified, r.total)}%`}></span>
+                      <span class="cc-bar__r" style={`width:${pct(r.c.reported, r.total)}%`}></span>
+                      <span class="cc-bar__u" style={`width:${pct(r.c.unverified, r.total)}%`}></span>
+                    </span>
+                  ) : <span class="cc-progress">No claims yet</span>}
+                </td>
+                <td>{r.p.lastVerified ? <FreshnessBadge date={r.p.lastVerified} /> : <span class="cc-progress">In progress</span>}</td>
+                <td>
+                  {r.cov ? STATUS_TEXT[r.cov.status] ?? r.cov.status : 'Not checked'}
+                  {r.failing.length > 0 && r.cov?.status !== 'missing' && <div class="cc-note">{r.failing.map((k) => k.label).join('; ')}</div>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="cc-note">
+        Bar: solid for verified, striped for reported, the third segment for unverified. Freshness: a filled dot under 30 days since the last verification, a half dot from 30 to 90 days, a hollow dot over 90 days.
+        {coverage && <> Coverage report generated <time datetime={coverage.generatedAt.slice(0, 10)}>{coverage.generatedAt}</time>.</>}
+      </p>
+    </section>
+
+    <section class="cc-doc__sec" aria-labelledby="unverified">
+      <h2 id="unverified">What is still unverified</h2>
+      <p>
+        {totals.u} claims are unverified and {totals.r} rest on secondary sources only. They appear on the pages with their badge. The unverified ones are listed here in full.
+      </p>
+      <div class="cc-logs">
+        {rows.filter((r) => r.c.unverified > 0).map((r) => (
+          <details class="disclosure cc-log" id={`unverified-${r.p.slug}`}>
+            <summary><span class="cc-log__title">{r.p.short}</span><span class="cc-log__size">{plural(r.c.unverified, 'unverified claim')}</span></summary>
+            <ul class="cc-log__body">
+              {r.claims.filter((c) => c.confidence === 'unverified').map((c) => (
+                <li>{c.text} <code>{c.id}</code>{c.asOf && <> (as of <time datetime={c.asOf}>{c.asOf}</time>)</>}</li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="cc-doc__sec cc-doc__sec--wide" aria-labelledby="checks">
+      <h2 id="checks">Link and citation checks</h2>
+      {links ? (
+        <p>
+          Link check of <time datetime={links.checkedAt.slice(0, 10)}>{links.checkedAt}</time>: {links.results.length} external URLs, {linkCounts.ok} answered, {linkCounts.warn} warnings (bot blocking or server errors from hosts known to block scripts) and {linkCounts.fail} failures.
+        </p>
+      ) : <p>No link report has been generated yet.</p>}
+      {linkIssues.length > 0 && (
+        <details class="disclosure cc-log" id="link-issues">
+          <summary><span class="cc-log__title">Links that did not answer cleanly</span><span class="cc-log__size">{plural(linkIssues.length, 'link')}</span></summary>
+          <div class="table-wrap" role="region" aria-labelledby="links-cap" tabindex="0">
+            <table>
+              <caption id="links-cap">Links that did not answer cleanly</caption>
+              <thead><tr><th scope="col">Outcome</th><th scope="col">Host</th><th scope="col">Reason</th><th scope="col">Used by</th></tr></thead>
+              <tbody>
+                {linkIssues.map((r) => (
+                  <tr><td>{r.outcome === 'fail' ? 'Failure' : 'Warning'}</td><td>{r.host}</td><td>{r.reason ?? `HTTP ${r.status}`}</td><td><code>{r.refs.join(', ')}</code></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      {citations ? (
+        <p>
+          Citation check of <time datetime={citations.checkedAt.slice(0, 10)}>{citations.checkedAt}</time>: {citations.results.length} publications re-verified by title and first author, {Object.entries(citeCounts).map(([k, v]) => `${v} ${k}`).join(', ')}.
+          {unchecked.length > 0 && <> {unchecked.length} publications merged after that run were verified once at research time and wait for the next check.</>}
+        </p>
+      ) : <p>No citation report has been generated yet.</p>}
+      {citeIssues.length > 0 && (
+        <ul>{citeIssues.map((r) => <li><code>{r.id}</code>: {r.status}{r.reason ? `, ${r.reason}` : ''}</li>)}</ul>
+      )}
+    </section>
+
+    <section class="cc-doc__sec" aria-labelledby="gaps">
+      <h2 id="gaps">Known gaps</h2>
+      <ul>
+        {rows.filter((r) => !r.p.hasPage || r.cov?.status === 'missing').map((r) => <li>{r.p.short}: the page is in progress.</li>)}
+        {rows.filter((r) => r.p.hasPage && r.cov && r.cov.status === 'fail').map((r) => <li>{r.p.short}: coverage gaps in {r.failing.map((k) => `${k.label.toLowerCase()} (${String(k.actual)}, expected ${String(k.expected)})`).join('; ')}.</li>)}
+        {protocols.filter((p) => !compareCovered.has(p.slug)).length > 0 && <li>Compare matrix columns in progress: {protocols.filter((p) => !compareCovered.has(p.slug)).map((p) => p.short).join(', ')}.</li>}
+        {protocols.filter((p) => !controlsCovered.has(p.slug)).length > 0 && <li>Controls map columns in progress: {protocols.filter((p) => !controlsCovered.has(p.slug)).map((p) => p.short).join(', ')}.</li>}
+        {stubs.length > 0 && <li>{stubs.length} glossary terms are stubs without sourced definitions (<a href="/glossary/#stubs">list</a>).</li>}
+        {(controlsMap?.independentLayerNotes.length ?? 0) === 0 && <li>The controls map has no hand-written notes on the independent controls layer yet; the annotations there are derived from the cells and labeled as derived.</li>}
+        {(waivers?.waivers ?? []).map((w) => <li>Coverage waiver{w.protocol ? ` for ${w.protocol}` : ''}{w.check ? ` (${w.check})` : ''}: {w.reason}</li>)}
+        <li>Radar scores are editorial judgments made from cited sources, not measurements.</li>
+      </ul>
+    </section>
+
+    <section class="cc-doc__sec" aria-labelledby="blocked">
+      <h2 id="blocked" data-opens="blocked-log">Blocked sources</h2>
+      <p>Pages that refused automated reads ({blockedCount} entries), with the alternative used for each.</p>
+      {blockedHtml ? (
+        <details class="disclosure cc-log" id="blocked-log">
+          <summary><span class="cc-log__title">Blocked sources</span><span class="cc-log__size">{plural(blockedCount, 'entry', 'entries')}</span></summary>
+          <div class="cc-md cc-log__body" set:html={blockedHtml} />
+        </details>
+      ) : <p>No blocked sources are logged.</p>}
+    </section>
+
+    <section class="cc-doc__sec" aria-labelledby="conflicts">
+      <h2 id="conflicts" data-opens="conflicts-log">Source conflicts</h2>
+      <p>{conflictsCount} conflicts between sources, with the source treated as primary.</p>
+      {conflictsHtml ? (
+        <details class="disclosure cc-log" id="conflicts-log">
+          <summary><span class="cc-log__title">Source conflicts</span><span class="cc-log__size">{plural(conflictsCount, 'entry', 'entries')}</span></summary>
+          <div class="cc-md cc-log__body" set:html={conflictsHtml} />
+        </details>
+      ) : <p>No conflicts are logged.</p>}
+    </section>
+
+    <section class="cc-doc__sec cc-doc__sec--wide" aria-labelledby="errata" id="errata-sec">
+      <div class="cc-doc__headrow">
+        <h2 id="errata">Errata</h2>
+        {errataRounds.length > 1 && <button type="button" class="btn btn--ghost btn--sm cc-expand" data-expand="errata-sec" aria-pressed="false">Expand all</button>}
+      </div>
+      <p>Corrections to the seed facts the research started from (the initial and follow-up research briefs), and the pages and files that now carry the corrected statement: {plural(errataCount, 'correction')} in {plural(errataRounds.length, 'round')}.</p>
+      {errataIntroHtml && <div class="cc-md cc-errata-intro" set:html={errataIntroHtml} />}
+      {errataRounds.length > 0 ? (
+        <div class="cc-logs">
+          {errataRounds.map((r) => (
+            <details class="disclosure cc-log" id={r.id}>
+              <summary><span class="cc-log__title">{r.title}</span><span class="cc-log__size">{plural(r.rows, 'correction')}</span></summary>
+              <div class="cc-md cc-log__body cc-log__body--wide" set:html={r.html} />
+            </details>
           ))}
-        </tbody>
-      </table>
-    </div>
-  )}
-  {citations ? (
-    <p>
-      Citation check of {citations.checkedAt}: {citations.results.length} publications re-verified by title and first author, {Object.entries(citeCounts).map(([k, v]) => `${v} ${k}`).join(', ')}.
-      {unchecked.length > 0 && <> {unchecked.length} publications merged after that run were verified once at research time and wait for the next check.</>}
-    </p>
-  ) : <p>No citation report has been generated yet.</p>}
-  {citeIssues.length > 0 && (
-    <ul>{citeIssues.map((r) => <li><code>{r.id}</code>: {r.status}{r.reason ? `, ${r.reason}` : ''}</li>)}</ul>
-  )}
+        </div>
+      ) : <p>No errata are logged.</p>}
+    </section>
 
-  <h2 id="gaps">Known gaps</h2>
-  <ul>
-    {rows.filter((r) => !r.p.hasPage || r.cov?.status === 'missing').map((r) => <li>{r.p.short}: the page is in progress.</li>)}
-    {rows.filter((r) => r.p.hasPage && r.cov && r.cov.status === 'fail').map((r) => <li>{r.p.short}: coverage gaps in {r.failing.map((k) => `${k.label.toLowerCase()} (${String(k.actual)}, expected ${String(k.expected)})`).join('; ')}.</li>)}
-    {protocols.filter((p) => !compareCovered.has(p.slug)).length > 0 && <li>Compare matrix columns in progress: {protocols.filter((p) => !compareCovered.has(p.slug)).map((p) => p.short).join(', ')}.</li>}
-    {protocols.filter((p) => !controlsCovered.has(p.slug)).length > 0 && <li>Controls map columns in progress: {protocols.filter((p) => !controlsCovered.has(p.slug)).map((p) => p.short).join(', ')}.</li>}
-    {stubs.length > 0 && <li>{stubs.length} glossary terms are stubs without sourced definitions (<a href="/glossary/#stubs">list</a>).</li>}
-    {(controlsMap?.independentLayerNotes.length ?? 0) === 0 && <li>The controls map has no hand-written notes on the independent controls layer yet; the annotations there are derived from the cells and labeled as derived.</li>}
-    {(waivers?.waivers ?? []).map((w) => <li>Coverage waiver{w.protocol ? ` for ${w.protocol}` : ''}{w.check ? ` (${w.check})` : ''}: {w.reason}</li>)}
-    <li>Radar scores are editorial judgments made from cited sources, not measurements.</li>
-  </ul>
-
-  <h2 id="blocked">Blocked sources</h2>
-  <p>Pages that refused automated reads ({countItems('/research/blocked.md')} entries), with the alternative used for each.</p>
-  {blockedHtml ? <div class="cc-md" set:html={blockedHtml} /> : <p>No blocked sources are logged.</p>}
-
-  <h2 id="conflicts">Source conflicts</h2>
-  <p>{countItems('/research/conflicts.md')} conflicts between sources, with the source treated as primary.</p>
-  {conflictsHtml ? <div class="cc-md" set:html={conflictsHtml} /> : <p>No conflicts are logged.</p>}
-
-  <h2 id="errata">Errata</h2>
-  <p>Corrections to the seed facts the research started from (the initial and follow-up research briefs), and the pages and files that now carry the corrected statement.</p>
-  {errataHtml ? <div class="cc-md cc-scroll" set:html={errataHtml} /> : <p>No errata are logged.</p>}
-
-  <h2 id="statistics">Visitor statistics</h2>
-  <p>The site counts page views with Cloudflare Web Analytics. Cloudflare adds a small script to each page at its edge. The script <ExternalLink href={`${rumBeacon}#privacy-information`}>sets no cookies and stores nothing in your browser</ExternalLink>, and Cloudflare <ExternalLink href={`${rumBeacon}#data-processing`}>discards the IP address at the nearest data center</ExternalLink>. It reports page views, visits, referring sites, countries, browsers and load times, not individual readers. Crawler and AI assistant counts come from Cloudflare's records of requests at its edge and add nothing to the page. Your notes and settings stay in this browser.</p>
-
+    <section class="cc-doc__sec" aria-labelledby="statistics">
+      <h2 id="statistics">Visitor statistics</h2>
+      <p>The site counts page views with Cloudflare Web Analytics. Cloudflare adds a small script to each page at its edge. The script <ExternalLink href={`${rumBeacon}#privacy-information`}>sets no cookies and stores nothing in your browser</ExternalLink>, and Cloudflare <ExternalLink href={`${rumBeacon}#data-processing`}>discards the IP address at the nearest data center</ExternalLink>. It reports page views, visits, referring sites, countries, browsers and load times, not individual readers. Crawler and AI assistant counts come from Cloudflare's records of requests at its edge and add nothing to the page. Your notes and settings stay in this browser.</p>
+    </section>
+  </div>
 </Page>
+
+<script>
+  import { initFoldLinks } from '../../components/crosscut/lib/fold-links';
+  document.addEventListener('astro:page-load', initFoldLinks);
+</script>

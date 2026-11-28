@@ -73,35 +73,80 @@ test('compare: filters, citation markers and pick two', async ({ page }) => {
   await page.goto('/compare/');
   await settle(page);
   const matrix = page.locator('.cc-compare');
-  await expect(matrix.locator('tbody th[scope="row"]').first()).toBeVisible();
-  const before = await matrix.locator('tbody th[scope="row"]').count();
+  // The matrix is static HTML: the island hides rows and columns that the filters leave out.
+  const rows = matrix.locator('tbody tr:not([hidden]) th[scope="row"]');
+  await expect(rows.first()).toBeVisible();
+  const before = await rows.count();
   await matrix.getByLabel('Search cells').fill('who pays (short)');
-  await expect(matrix.locator('tbody th[scope="row"]')).toHaveCount(1);
-  await expect(matrix.locator('tbody th[scope="row"]')).toHaveText('Who pays (short)');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveText('Who pays (short)');
   await matrix.getByLabel('Search cells').fill('');
-  await expect(matrix.locator('tbody th[scope="row"]')).toHaveCount(before);
+  await expect(rows).toHaveCount(before);
+  // A protocol chip hides and shows its column (on phones the chips fold behind the Filters button).
+  const filters = matrix.getByRole('button', { name: /^Filters/ });
+  if (await filters.isVisible()) await filters.click();
+  const x402 = matrix.getByRole('button', { name: 'x402', exact: true });
+  await x402.click();
+  await expect(x402).toHaveAttribute('aria-pressed', 'false');
+  await expect(matrix.locator('thead th[data-slug="x402"]')).toBeHidden();
+  // Group rows span the visible columns only, so no empty column opens beside them.
+  const visibleCols = await matrix.locator('thead th[data-slug]:not([hidden])').count();
+  await expect(matrix.locator('tr.cc-group th').first()).toHaveAttribute('colspan', String(visibleCols + 1));
+  await x402.click();
+  await expect(matrix.locator('thead th[data-slug="x402"]')).toBeVisible();
   // Citation markers point at numbered footer entries that exist on the page.
   const href = await matrix.locator('[data-cite]').first().getAttribute('href');
   expect(href).toMatch(/^#src-\d+$/);
   await expect(page.locator(href ?? '#none')).toHaveCount(1);
   // The drawer opening is covered by the CitationDrawer owner's tests: at the time of writing the
   // ClientRouter marks same-page hash clicks as defaultPrevented, which the drawer ignores.
-  const diffIsland = page.locator('astro-island:has(.cc-diff-table)');
-  await diffIsland.scrollIntoViewIfNeeded();
-  await expect(diffIsland).not.toHaveAttribute('ssr', /.*/);
-  await page.getByLabel('Only show differences').check();
-  await expect(page.locator('.cc-diff-row[data-status="same"]')).toHaveCount(0);
-  const statuses = await page.locator('.cc-diff-row').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-status')));
-  expect(statuses.every((s) => s === 'different')).toBe(true);
+  const diff = page.locator('.cc-diff');
+  await diff.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(.cc-diff__controls)')).not.toHaveAttribute('ssr', /.*/);
+  const hide = diff.getByRole('button', { name: /Hide identical rows/ });
+  await hide.click();
+  await expect(hide).toHaveAttribute('aria-pressed', 'true');
+  await expect(diff.locator('.cc-diff-row[data-status="same"]:not([hidden])')).toHaveCount(0);
+  await hide.click();
+  // Another pair: the table takes the cells of the matrix above.
+  await diff.getByLabel('Second protocol').selectOption('ap2');
+  await expect(diff.locator('thead th[data-side="b"]')).toContainText('AP2');
+  const copied = await diff.locator('tbody tr[data-dim="primary-job"] td[data-side="b"] .cc-cell__value').textContent();
+  expect(copied).toBe(await page.locator('#mx-ap2--primary-job .cc-cell__value').textContent());
+  const statuses = await diff.locator('.cc-diff-row').evaluateAll((els) => els.map((r) => r.getAttribute('data-status')));
+  expect(statuses.every((s) => s === 'same' || s === 'different' || s === 'missing')).toBe(true);
 });
 
-test('controls: selecting a cell shows its note', async ({ page }) => {
+test('compare: each radar card is one tab stop and the arrow keys read its axes', async ({ page }) => {
+  await page.goto('/compare/');
+  const card = page.locator('.cc-radar-card').first();
+  await card.scrollIntoViewIfNeeded();
+  const tabs = card.getByRole('tab');
+  await expect(tabs).toHaveCount(6);
+  expect(await tabs.evaluateAll((els) => els.filter((e) => (e as HTMLElement).tabIndex === 0).length)).toBe(1);
+  await tabs.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tabs.nth(1)).toBeFocused();
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+  const panel = await tabs.nth(1).getAttribute('aria-controls');
+  await expect(page.locator(`#${panel}`)).toBeVisible();
+  await expect(page.locator(`#${panel}`)).toContainText('of 5');
+});
+
+test('controls: selecting a cell shows its note in the panel, and Escape closes it', async ({ page }) => {
   await page.goto('/controls/');
   await settle(page);
   const btn = page.locator('.cc-ctrl-btn').first();
   await btn.click();
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.cc-detail h3')).toBeVisible();
+  const panel = page.locator('.cc-ctrl-panel[data-open]');
+  await expect(panel.locator('h3')).toBeVisible();
+  await expect(panel.locator('.cc-ctrl-panel__note')).not.toBeEmpty();
+  await expect(panel.locator('.cc-ctrl-panel__note [data-cite]').first()).toBeAttached();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cc-ctrl-panel[data-open]')).toHaveCount(0);
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('glossary: anchors exist and the filter narrows the list', async ({ page }) => {
@@ -114,18 +159,51 @@ test('glossary: anchors exist and the filter narrows the list', async ({ page })
   const visible = await page.locator('.cc-gl-term:not([hidden])').count();
   expect(visible).toBeGreaterThan(0);
   expect(visible).toBeLessThan(total);
+  // Results are ranked: the exact term comes first, and letters with no match are disabled.
+  await expect(page.locator('#gl-results > li h3').first()).toHaveText('Mandate');
+  expect(await page.locator('.cc-letters a[aria-disabled="true"]').count()).toBeGreaterThan(0);
+  // Clearing the search puts every term back under its letter.
+  await page.getByLabel('Search terms').fill('');
+  await expect(page.locator('#gl-results > li')).toHaveCount(0);
+  await expect(page.locator('.gl-group .cc-gl-term:not([hidden])')).toHaveCount(total);
+  // Backtick spans render as code, never as raw backticks.
+  expect(await page.locator('.cc-gl-defs').first().evaluate(() => [...document.querySelectorAll('.cc-gl-defs')].some((d) => d.textContent?.includes('`')))).toBe(false);
 });
 
-test('library: export downloads a BibTeX file', async ({ page }) => {
+test('library: filters show as chips, and export downloads a BibTeX file', async ({ page }) => {
   await page.goto('/library/');
   await settle(page);
+  // The first page is static HTML; a search loads the whole list and the island renders the matches.
+  await expect(page.locator('.cc-lib-first .cc-lib-item')).toHaveCount(60);
   await page.getByLabel('Search', { exact: true }).fill('x402');
+  await expect(page.locator('.cc-lib-active').getByRole('button', { name: /Remove the filter Search: x402/ })).toBeVisible();
+  await expect(page.locator('.cc-lib-first')).toBeHidden();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export BibTeX' }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.bib$/);
+  await page.getByRole('button', { name: 'Clear all' }).click();
+  await expect(page.locator('.cc-lib-first')).toBeVisible();
+  await expect(page.locator('.cc-lib-active')).toHaveCount(0);
 });
 
-test('stack: map renders blocks that link to protocol pages', async ({ page }) => {
+test('methodology: the logs start closed and say their size; a link to a log opens it', async ({ page }) => {
+  await page.goto('/methodology/');
+  const logs = page.locator('details.cc-log');
+  expect(await logs.count()).toBeGreaterThan(3);
+  expect(await logs.evaluateAll((els) => els.filter((d) => (d as HTMLDetailsElement).open).length)).toBe(0);
+  await expect(page.locator('#blocked-log .cc-log__size')).toHaveText(/^\d+ entr(y|ies)$/);
+  await page.locator('.cc-jump a[href="#blocked"]').click();
+  await expect(page.locator('#blocked-log')).toHaveAttribute('open', '');
+  await page.goto('/methodology/#conflicts');
+  await expect(page.locator('#conflicts-log')).toHaveAttribute('open', '');
+});
+
+test('stack: the map is one table whose blocks open the protocol page', async ({ page }) => {
   await page.goto('/stack/');
-  await expect(page.locator('.cc-stack-block[href^="/p/"]').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('table')).toHaveCount(1);
   await expect(page.getByRole('table')).toBeVisible();
+  const block = page.locator('.cc-stack-block[href^="/p/"]').first();
+  await expect(block).toBeVisible();
+  const href = (await block.getAttribute('href')) ?? '';
+  await block.click();
+  await expect(page).toHaveURL(new RegExp(`${href.replace(/\//g, '\\/')}$`));
 });
