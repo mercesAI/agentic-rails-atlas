@@ -16,11 +16,17 @@ const { status, showLabel = true, note } = Astro.props;
 </span>
 
 <style>
-  .status { display: inline-flex; align-items: center; gap: 0.4em; font-size: 0.875rem; color: var(--fg-muted); }
-  .status__dot { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 2px var(--bg); }
+  .status { display: inline-flex; align-items: center; gap: 0.45em; font-size: var(--text-sm); font-weight: 500; color: var(--fg-muted); }
+  .status__label { color: var(--fg); }
+  .status__dot {
+    width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--dot);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent);
+  }
   [data-status='draft'] { --dot: var(--status-draft); }
+  [data-status='draft'] .status__dot { background: transparent; border: 1.5px solid var(--dot); }
   [data-status='beta'] { --dot: var(--status-beta); }
   [data-status='pilot'] { --dot: var(--status-pilot); }
   [data-status='live'] { --dot: var(--status-live); }
   [data-status='mixed'] { --dot: var(--status-mixed); }
+  [data-status='mixed'] .status__dot { background: linear-gradient(90deg, var(--dot) 50%, transparent 50%); border: 1.5px solid var(--dot); }
 </style>

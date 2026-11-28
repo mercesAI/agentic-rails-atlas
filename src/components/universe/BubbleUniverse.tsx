@@ -2,13 +2,14 @@
  * Home bubble universe (ATLAS_PROMPT.md 4.3, ARCHITECTURE.md Section 6).
  * React island, hydrated with client:visible. Bubbles are HTML links laid
  * over an SVG guide layer, so focus, Enter, the ClientRouter and the view
- * transition morph (bubble-<slug> into the protocol header) all work natively.
+ * transition morph (bubble-<slug> into the monogram of the protocol page) all work natively.
  * Layout math is in ./lib and runs the same on the server and the client.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { select, zoom, zoomIdentity, type ZoomBehavior } from 'd3';
 import { FAMILIES, FAMILY_LABELS, LAYER_LABELS } from '../../lib/taxonomy';
 import type { RelationType, Status } from '../../lib/schemas';
+import { versionParts } from '../../lib/version-label';
 import {
   RAIL_LABELS,
   RELATION_DASH,
@@ -50,6 +51,8 @@ export interface BubbleUniverseProps {
 const STATUS_ORDER: Status[] = ['draft', 'beta', 'pilot', 'live', 'mixed'];
 const RING_ORDER: RingStyle[] = ['solid', 'dashed', 'double', 'dotted'];
 const MOBILE_QUERY = '(max-width: 639.98px)';
+/** Relations listed in the inspector; the chart draws all of them. */
+const MAX_RELATIONS = 3;
 
 function pct(v: number, total: number): string {
   return `${((v / total) * 100).toFixed(3)}%`;
@@ -105,6 +108,7 @@ export default function BubbleUniverse({
   const order = useMemo(() => sorted.map((p) => p.slug), [sorted]);
 
   const layout = useMemo(() => computeLayout(mode, sorted), [mode, sorted]);
+  const preview = useMemo(() => computeLayout('constellation', sorted), [sorted]);
   const orbitPlaced = useMemo(
     () => (showOrbit ? orbitLayout(orbit, mode, { width: layout.width, height: layout.height }) : null),
     [showOrbit, orbit, mode, layout.width, layout.height],
@@ -223,8 +227,31 @@ export default function BubbleUniverse({
     <div className="universe" data-mobile={isMobile ? 'true' : 'false'}>
       <p className="sr-only" aria-live="polite">{announce}</p>
       <div className="universe__mobile">
-        <p className="universe__mobile-note">The universe is a wide chart. The protocol list below has the same content.</p>
-        <button type="button" className="btn" onClick={() => setOpen(true)}>
+        {/* A small, true-to-layout preview of the constellation; the dialog holds the readable chart. */}
+        <div className="universe__preview" aria-hidden="true" style={{ aspectRatio: `${preview.width} / ${preview.height}` }}>
+          {preview.guides.rings.map((r, i) => (
+            <span
+              key={`pr-${i}`}
+              className="universe__preview-ring"
+              style={{ left: pct(r.cx - r.rx, preview.width), top: pct(r.cy - r.ry, preview.height), width: pct(r.rx * 2, preview.width), height: pct(r.ry * 2, preview.height) }}
+            />
+          ))}
+          {sorted.map((p) => {
+            const n = preview.nodes[p.slug];
+            if (!n) return null;
+            return (
+              <span
+                key={p.slug}
+                className="universe__preview-dot"
+                data-family={p.family}
+                data-ring={ringStyle(p.rails)}
+                style={{ left: pct(n.x - n.r, preview.width), top: pct(n.y - n.r, preview.height), width: pct(n.r * 2, preview.width) }}
+              />
+            );
+          })}
+        </div>
+        <p className="universe__mobile-note">The universe is a wide chart. Open it to pan, zoom and switch views; the protocol cards below have the same content.</p>
+        <button type="button" className="btn btn--primary" onClick={() => setOpen(true)}>
           View universe
         </button>
       </div>
@@ -280,6 +307,92 @@ interface StageProps {
   bubbleRefs: Map<string, HTMLAnchorElement>;
 }
 
+/**
+ * The persona picker: a details element holding a radio group. Arrow keys move the choice without
+ * closing it; a pointer choice, Enter or Escape closes it, and so does a press outside. Focus returns
+ * to the summary, never to the page body.
+ */
+function PersonaPicker({
+  uid,
+  persona,
+  personaName,
+  personas,
+  onPersona,
+}: Pick<StageProps, 'uid' | 'persona' | 'personaName' | 'personas' | 'onPersona'>) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const pointerChoice = useRef(false);
+  const options = [{ id: '', name: 'All personas' }, ...personas];
+
+  const close = useCallback((refocus: boolean) => {
+    const d = ref.current;
+    if (!d) return;
+    d.removeAttribute('open');
+    if (refocus) d.querySelector('summary')?.focus();
+  }, []);
+
+  // A press anywhere outside closes the open panel.
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const d = ref.current;
+      if (d?.open && !d.contains(e.target as Node)) close(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [close]);
+
+  // Escape closes the open panel; Enter on a choice confirms it. Both return focus to the summary.
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape' && d.open) {
+        e.preventDefault();
+        e.stopPropagation();
+        close(true);
+      } else if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') {
+        e.preventDefault();
+        close(true);
+      }
+    };
+    d.addEventListener('keydown', onKey);
+    return () => d.removeEventListener('keydown', onKey);
+  }, [close]);
+
+  return (
+    <details ref={ref} className="u-persona" data-active={persona ? 'true' : undefined}>
+      <summary>
+        <span className="u-persona__lead">Persona</span> <span className="u-persona__current">{persona ? personaName : 'All personas'}</span>
+      </summary>
+      <fieldset
+        className="u-persona__panel"
+        style={{ '--rows': Math.ceil(options.length / 2) } as CSSProperties}
+        onPointerDown={() => {
+          pointerChoice.current = true;
+        }}
+      >
+        <legend className="sr-only">Dim protocols by relevance to a persona</legend>
+        {options.map((p) => (
+          <label key={p.id || 'all'} className="u-persona__option" data-checked={persona === p.id ? 'true' : undefined}>
+            <input
+              type="radio"
+              name={`${uid}-persona`}
+              value={p.id}
+              checked={persona === p.id}
+              onChange={() => {
+                onPersona(p.id);
+                // A pointer choice closes the panel so it does not cover the bubbles; arrow keys keep it open.
+                if (pointerChoice.current) close(true);
+                pointerChoice.current = false;
+              }}
+            />
+            <span>{p.name}</span>
+          </label>
+        ))}
+      </fieldset>
+    </details>
+  );
+}
+
 function Stage(props: StageProps) {
   const {
     uid,
@@ -306,8 +419,11 @@ function Stage(props: StageProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef<ZoomBehavior<HTMLDivElement, unknown> | null>(null);
+  /** Touch screens without hover: the first tap on a bubble shows its card, a second tap opens it. */
+  const armed = useRef<string | null>(null);
   const cardId = `${uid}-card`;
   const markerId = `${uid}-arrow`;
+  const modeIndex = Math.max(0, LAYOUT_MODES.indexOf(mode));
 
   // Pan and zoom (dialog under 640 px only). Buttons give a non-drag alternative.
   useEffect(() => {
@@ -354,15 +470,23 @@ function Stage(props: StageProps) {
     }
   };
 
+  const version = activeProtocol ? versionParts(activeProtocol.latestVersion.label, activeProtocol.latestVersion.date) : null;
+  const shownEdges = activeEdges.slice(0, MAX_RELATIONS);
+
   return (
     <div className="universe__stage" data-mode={mode}>
       <div className="universe__toolbar">
-        <div className="u-seg" role="group" aria-label="Layout">
+        <div
+          className="segmented u-seg"
+          role="group"
+          aria-label="Layout"
+          style={{ '--seg-n': LAYOUT_MODES.length, '--seg-i': modeIndex } as CSSProperties}
+        >
           {LAYOUT_MODES.map((m) => (
             <button
               key={m}
               type="button"
-              className="u-seg__btn"
+              className="segmented__btn u-seg__btn"
               aria-pressed={mode === m}
               data-mode-button={m}
               onClick={() => props.onMode(m)}
@@ -371,295 +495,324 @@ function Stage(props: StageProps) {
             </button>
           ))}
         </div>
-        <button type="button" className="u-toggle" aria-pressed={showOrbit} onClick={props.onOrbit} disabled={orbit.length === 0}>
-          <span className="u-toggle__track" aria-hidden="true"><span className="u-toggle__thumb" /></span>
+        <button type="button" className="toggle-chip u-toggle" aria-pressed={showOrbit} onClick={props.onOrbit} disabled={orbit.length === 0}>
+          <span className="toggle-chip__check" aria-hidden="true" />
           Orbit
+          <span className="toggle-chip__count">
+            {orbit.length}
+            <span className="sr-only"> related standards</span>
+          </span>
         </button>
-        <details className="u-persona">
-          <summary>
-            Persona: <span className="u-persona__current">{persona ? personaName : 'All personas'}</span>
-          </summary>
-          <fieldset className="u-persona__panel">
-            <legend className="sr-only">Dim protocols by relevance to a persona</legend>
-            {[{ id: '', name: 'All personas' }, ...personas].map((p) => (
-              <label key={p.id || 'all'} className="u-persona__option">
-                <input
-                  type="radio"
-                  name={`${uid}-persona`}
-                  value={p.id}
-                  checked={persona === p.id}
-                  onChange={(e) => {
-                    props.onPersona(p.id);
-                    // Close the panel after a choice so it does not cover the bubbles.
-                    e.currentTarget.closest('details')?.removeAttribute('open');
-                  }}
-                />
-                {p.name}
-              </label>
-            ))}
-          </fieldset>
-        </details>
+        <PersonaPicker uid={uid} persona={persona} personaName={personaName} personas={personas} onPersona={props.onPersona} />
+        {persona ? <p className="universe__note">Dimmed bubbles are less relevant to {personaName}.</p> : null}
         {zoomable ? (
           <div className="u-zoom" role="group" aria-label="Zoom">
-            <button type="button" className="u-seg__btn" onClick={() => zoomBy(1.3)} aria-label="Zoom in">+</button>
-            <button type="button" className="u-seg__btn" onClick={() => zoomBy(1 / 1.3)} aria-label="Zoom out">-</button>
-            <button type="button" className="u-seg__btn" onClick={zoomReset}>Fit</button>
+            <button type="button" className="u-zoom__btn" onClick={() => zoomBy(1.3)} aria-label="Zoom in">+</button>
+            <button type="button" className="u-zoom__btn" onClick={() => zoomBy(1 / 1.3)} aria-label="Zoom out">-</button>
+            <button type="button" className="u-zoom__btn" onClick={zoomReset}>Fit</button>
           </div>
         ) : null}
       </div>
 
-      <p className="universe__hint">
-        Hover or focus a protocol to see its card and relations. Arrow keys move between protocols; Enter opens one.
-        {persona ? ` Dimmed bubbles are less relevant to ${personaName}.` : ''}
-      </p>
-
       <div className="universe__body">
-      <div className="universe__viewport" ref={viewportRef}>
-        <div
-          className="universe__canvas"
-          ref={canvasRef}
-          style={{ aspectRatio: `${W} / ${H}` }}
-          onMouseLeave={() => props.onHover(null)}
-        >
-          <svg className="universe__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <defs>
-              <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M0 1 9 5 0 9z" className="u-arrow" />
-              </marker>
-            </defs>
-            <g className="u-guides">
-              {layout.guides.rings.map((r, i) => (
-                <ellipse key={`ring-${i}`} className="u-ring" cx={r.cx} cy={r.cy} rx={r.rx} ry={r.ry} />
-              ))}
-              {orbitPlaced?.ring ? (
-                <ellipse className="u-ring u-ring--orbit" cx={orbitPlaced.ring.cx} cy={orbitPlaced.ring.cy} rx={orbitPlaced.ring.rx} ry={orbitPlaced.ring.ry} />
-              ) : null}
-              {layout.guides.hlines.map((l, i) => (
-                <line key={`h-${i}`} className="u-grid" x1={l.x1} x2={l.x2} y1={l.y} y2={l.y} />
-              ))}
-              {layout.guides.vlines.map((l, i) => (
-                <line key={`v-${i}`} className="u-grid u-grid--v" x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} />
-              ))}
-              {layout.guides.spans.map((s) => {
-                const p = bySlug.get(s.slug);
-                return (
-                  <g key={`span-${s.slug}`} className="u-span" data-family={p?.family} data-active={active === s.slug ? 'true' : undefined}>
-                    <line x1={s.x} x2={s.x} y1={s.y1} y2={s.y2} />
-                    {s.marks.map((y) => (
-                      <rect key={y} x={s.x - 9} y={y - 3} width={18} height={6} rx={3} />
-                    ))}
+        <div className="universe__viewport" ref={viewportRef}>
+          <div
+            className="universe__canvas"
+            ref={canvasRef}
+            data-has-active={active ? 'true' : undefined}
+            style={{ aspectRatio: `${W} / ${H}`, '--ratio': W / H } as CSSProperties}
+            onMouseLeave={() => props.onHover(null)}
+          >
+            <svg className="universe__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <defs>
+                <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M0 1 9 5 0 9z" className="u-arrow" />
+                </marker>
+              </defs>
+              <g className="u-guides" key={`guides-${mode}-${showOrbit ? 'o' : ''}`}>
+                {layout.guides.rings.map((r, i) => (
+                  <ellipse key={`ring-${i}`} className="u-ring" cx={r.cx} cy={r.cy} rx={r.rx} ry={r.ry} />
+                ))}
+                {orbitPlaced?.ring ? (
+                  <ellipse className="u-ring u-ring--orbit" cx={orbitPlaced.ring.cx} cy={orbitPlaced.ring.cy} rx={orbitPlaced.ring.rx} ry={orbitPlaced.ring.ry} />
+                ) : null}
+                {layout.guides.hlines.map((l, i) => (
+                  <line key={`h-${i}`} className="u-grid" x1={l.x1} x2={l.x2} y1={l.y} y2={l.y} />
+                ))}
+                {layout.guides.vlines.map((l, i) => (
+                  <line key={`v-${i}`} className="u-grid u-grid--v" x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} />
+                ))}
+                {layout.guides.spans.map((s) => {
+                  const p = bySlug.get(s.slug);
+                  return (
+                    <g key={`span-${s.slug}`} className="u-span" data-family={p?.family} data-active={active === s.slug ? 'true' : undefined}>
+                      <line x1={s.x} x2={s.x} y1={s.y1} y2={s.y2} />
+                      {s.marks.map((y) => (
+                        <rect key={y} x={s.x - 9} y={y - 3} width={18} height={6} rx={3} />
+                      ))}
+                    </g>
+                  );
+                })}
+                {(orbitPlaced?.arcs ?? []).map((arc) => (
+                  <g key={`arc-${arc.key}`}>
+                    <path id={`${uid}-arc-${arc.key}`} d={arc.d} fill="none" stroke="none" />
+                    <text className="u-label u-label--category">
+                      <textPath href={`#${uid}-arc-${arc.key}`} startOffset="50%" textAnchor="middle">
+                        {arc.text}
+                      </textPath>
+                    </text>
                   </g>
-                );
-              })}
-              {(orbitPlaced?.arcs ?? []).map((arc) => (
-                <g key={`arc-${arc.key}`}>
-                  <path id={`${uid}-arc-${arc.key}`} d={arc.d} fill="none" stroke="none" />
-                  <text className="u-label u-label--category">
-                    <textPath href={`#${uid}-arc-${arc.key}`} startOffset="50%" textAnchor="middle">
-                      {arc.text}
-                    </textPath>
+                ))}
+                {[...layout.guides.labels, ...(orbitPlaced?.labels ?? [])].map((g, i) => (
+                  <text key={`lbl-${i}`} className={`u-label u-label--${g.kind}`} x={g.x} y={g.y} textAnchor={g.anchor}>
+                    {g.text}
                   </text>
-                </g>
-              ))}
-              {[...layout.guides.labels, ...(orbitPlaced?.labels ?? [])].map((g, i) => (
-                <text key={`lbl-${i}`} className={`u-label u-label--${g.kind}`} x={g.x} y={g.y} textAnchor={g.anchor}>
-                  {g.text}
-                </text>
-              ))}
-            </g>
-            <g className="u-edges u-edges--active">
-              {activeEdges.map((r, i) => {
-                const a = layout.nodes[r.from];
-                const b = layout.nodes[r.to];
-                if (!a || !b) return null;
-                const e = edgePath(a, b, 6);
-                return (
-                  <g key={`a-${r.from}-${r.to}-${r.type}-${i}`} data-type={r.type}>
-                    <line
-                      {...e}
-                      strokeDasharray={RELATION_DASH[r.type] || undefined}
-                      markerEnd={DIRECTED.has(r.type) ? `url(#${markerId})` : undefined}
-                    />
-                  </g>
-                );
-              })}
-            </g>
-          </svg>
+                ))}
+              </g>
+              <g className="u-edges u-edges--active">
+                {activeEdges.map((r, i) => {
+                  const a = layout.nodes[r.from];
+                  const b = layout.nodes[r.to];
+                  if (!a || !b) return null;
+                  const e = edgePath(a, b, 6);
+                  return (
+                    <g key={`a-${r.from}-${r.to}-${r.type}-${i}`} data-type={r.type}>
+                      <line
+                        {...e}
+                        strokeDasharray={RELATION_DASH[r.type] || undefined}
+                        markerEnd={DIRECTED.has(r.type) ? `url(#${markerId})` : undefined}
+                      />
+                    </g>
+                  );
+                })}
+              </g>
+            </svg>
 
-          {sorted.map((p, i) => {
-            const n = layout.nodes[p.slug];
-            if (!n) return null;
-            const rel = relevanceOf(personaMap, persona || null, p.slug);
-            const ring = ringStyle(p.rails);
-            const style = {
-              left: pct(n.x - n.r, W),
-              top: pct(n.y - n.r, H),
-              width: pct(n.r * 2, W),
-              '--i': i,
-            } as CSSProperties;
-            return (
-              <a
-                key={p.slug}
-                href={`/p/${p.slug}/`}
-                className="ub"
-                data-slug={p.slug}
-                data-family={p.family}
-                data-ring={ring}
-                data-relevance={rel}
-                data-active={active === p.slug ? 'true' : undefined}
-                data-neighbor={neighbors.has(p.slug) ? 'true' : undefined}
-                data-compact={layout.compact ? 'true' : undefined}
-                aria-describedby={active === p.slug ? cardId : undefined}
-                style={style}
-                ref={(el) => {
-                  if (el) props.bubbleRefs.set(p.slug, el);
-                  else props.bubbleRefs.delete(p.slug);
-                }}
-                onMouseEnter={() => props.onHover(p.slug)}
-                onFocus={() => props.onFocusBubble(p.slug)}
-                onBlur={() => props.onFocusBubble(null)}
-                onKeyDown={(e) => props.onBubbleKey(e, p.slug)}
-              >
-                <span className="ub__disc" style={{ viewTransitionName: `bubble-${p.slug}` }}>
-                  <span className="ub__label">{p.bubbleLabel}</span>
-                </span>
-                <span className="ub__below">
-                  {layout.compact ? null : <span className="ub__tagline">{p.tagline}</span>}
-                  <span className="ub__status" data-status={p.status}>
-                    <span className="ub__dot" aria-hidden="true" />
-                    <span className="sr-only">Status: </span>
-                    {STATUS_LABELS[p.status]}
+            {sorted.map((p, i) => {
+              const n = layout.nodes[p.slug];
+              if (!n) return null;
+              const rel = relevanceOf(personaMap, persona || null, p.slug);
+              const ring = ringStyle(p.rails);
+              const style = {
+                left: pct(n.x - n.r, W),
+                top: pct(n.y - n.r, H),
+                width: pct(n.r * 2, W),
+                '--i': i,
+              } as CSSProperties;
+              return (
+                <a
+                  key={p.slug}
+                  href={`/p/${p.slug}/`}
+                  className="ub"
+                  data-slug={p.slug}
+                  data-family={p.family}
+                  data-ring={ring}
+                  data-relevance={rel}
+                  data-active={active === p.slug ? 'true' : undefined}
+                  data-neighbor={neighbors.has(p.slug) ? 'true' : undefined}
+                  data-compact={layout.compact ? 'true' : undefined}
+                  aria-describedby={active === p.slug ? cardId : undefined}
+                  style={style}
+                  ref={(el) => {
+                    if (el) props.bubbleRefs.set(p.slug, el);
+                    else props.bubbleRefs.delete(p.slug);
+                  }}
+                  onMouseEnter={() => props.onHover(p.slug)}
+                  onClick={(e) => {
+                    if (zoomable || e.detail === 0 || !window.matchMedia('(hover: none)').matches) return;
+                    if (armed.current === p.slug) return;
+                    e.preventDefault();
+                    armed.current = p.slug;
+                    e.currentTarget.focus();
+                  }}
+                  onFocus={() => props.onFocusBubble(p.slug)}
+                  onBlur={() => {
+                    armed.current = null;
+                    props.onFocusBubble(null);
+                  }}
+                  onKeyDown={(e) => props.onBubbleKey(e, p.slug)}
+                >
+                  <span className="ub__disc" style={{ viewTransitionName: `bubble-${p.slug}` }}>
+                    {/* Layers draws small discs: the monogram fits inside, the name goes under it. */}
+                    {mode === 'layers' ? (
+                      <span className="ub__label ub__label--mono" aria-hidden="true">{p.monogram}</span>
+                    ) : (
+                      <span className="ub__label">{p.bubbleLabel}</span>
+                    )}
                   </span>
-                  {mode === 'timeline' ? (
-                    <span className="ub__date">
-                      <span className="sr-only">First announced </span>
-                      <time dateTime={p.firstAnnounced}>{p.firstAnnounced}</time>
+                  <span className="ub__below">
+                    {mode === 'layers' ? <span className="ub__name">{p.bubbleLabel}</span> : null}
+                    {layout.compact ? null : <span className="ub__tagline">{p.tagline}</span>}
+                    <span className="ub__status" data-status={p.status}>
+                      <span className="ub__dot" aria-hidden="true" />
+                      <span className="sr-only">Status: </span>
+                      {STATUS_LABELS[p.status]}
                     </span>
-                  ) : null}
-                  {rel === 'low' ? <span className="ub__rel">Less relevant</span> : null}
-                </span>
-              </a>
-            );
-          })}
-
-          {orbitPlaced
-            ? orbit.map((o) => {
-                const n = orbitPlaced.nodes[o.slug];
-                if (!n) return null;
-                return (
-                  <a
-                    key={o.slug}
-                    href={o.href}
-                    className="usat"
-                    data-category={o.category}
-                    rel={o.external ? 'noopener noreferrer external' : undefined}
-                    aria-label={`${o.name}, ${ORBIT_CATEGORY_LABELS[o.category]}${o.external ? ' (external link)' : ''}`}
-                    style={{ left: pct(n.x, W), top: pct(n.y, H) } as CSSProperties}
-                  >
-                    <span className="usat__dot" aria-hidden="true" />
-                    <span className="usat__tip">
-                      <span className="usat__name">
-                        {o.name}
-                        {o.external ? <ExternalGlyph /> : null}
+                    {mode === 'timeline' ? (
+                      <span className="ub__date">
+                        <span className="sr-only">First announced </span>
+                        <time dateTime={p.firstAnnounced}>{p.firstAnnounced}</time>
                       </span>
-                      <span className="usat__meta">{ORBIT_CATEGORY_SHORT_LABELS[o.category]}</span>
-                      <span className="usat__one">{o.oneLiner}</span>
-                    </span>
-                  </a>
-                );
-              })
-            : null}
+                    ) : null}
+                    {rel === 'low' ? <span className="sr-only">Less relevant</span> : null}
+                  </span>
+                </a>
+              );
+            })}
 
+            {orbitPlaced
+              ? orbit.map((o) => {
+                  const n = orbitPlaced.nodes[o.slug];
+                  if (!n) return null;
+                  return (
+                    <a
+                      key={o.slug}
+                      href={o.href}
+                      className="usat"
+                      data-category={o.category}
+                      data-side={n.x < W / 2 ? 'left' : 'right'}
+                      data-low={n.y < H * 0.3 ? 'true' : undefined}
+                      rel={o.external ? 'noopener noreferrer external' : undefined}
+                      aria-label={`${o.name}, ${ORBIT_CATEGORY_LABELS[o.category]}${o.external ? ' (external link)' : ''}`}
+                      style={{ left: pct(n.x, W), top: pct(n.y, H) } as CSSProperties}
+                    >
+                      <span className="usat__dot" aria-hidden="true" />
+                      <span className="usat__tip">
+                        <span className="usat__name">
+                          {o.name}
+                          {o.external ? <ExternalGlyph /> : null}
+                        </span>
+                        <span className="usat__meta">{ORBIT_CATEGORY_SHORT_LABELS[o.category]}</span>
+                        <span className="usat__one">{o.oneLiner}</span>
+                      </span>
+                    </a>
+                  );
+                })
+              : null}
+          </div>
         </div>
-      </div>
-      <aside className="universe__aside" aria-label="Protocol details">
-        {activeProtocol ? (
-          <div className="ucard" id={cardId} data-family={activeProtocol.family}>
-            <p className="ucard__eyebrow">{FAMILY_LABELS[activeProtocol.family]}</p>
-            <p className="ucard__name">{activeProtocol.name}</p>
-            <p className="ucard__intro">{activeProtocol.intro}</p>
-            <dl className="ucard__facts">
-              <div>
-                <dt>Stewards</dt>
-                <dd>{activeProtocol.stewards.join('; ')}</dd>
+        <aside className="universe__aside" aria-label="Protocol details">
+          {activeProtocol && version ? (
+            <div className="ucard" id={cardId} data-family={activeProtocol.family} key={activeProtocol.slug}>
+              <div className="ucard__main">
+              <div className="ucard__head">
+                <span className="ucard__disc" data-ring={ringStyle(activeProtocol.rails)} aria-hidden="true">
+                  {activeProtocol.monogram}
+                </span>
+                <span className="ucard__titles">
+                  <span className="ucard__eyebrow">{FAMILY_LABELS[activeProtocol.family]}</span>
+                  <span className="ucard__name">{activeProtocol.name}</span>
+                  <span className="ucard__tagline">{activeProtocol.tagline}</span>
+                </span>
               </div>
-              <div>
-                <dt>First announced</dt>
-                <dd>{activeProtocol.firstAnnounced}</dd>
+              <p className="ucard__intro">{activeProtocol.intro}</p>
+              {activeProtocol.composesWith.length > 0 ? (
+                <div className="ucard__composes">
+                  <p className="ucard__sub">Composes with</p>
+                  <ul>
+                    {activeProtocol.composesWith.map((s) => {
+                      const q = bySlug.get(s);
+                      return (
+                        <li key={s} className="ucard__chip" data-family={q?.family}>
+                          {q?.bubbleLabel ?? s}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
               </div>
-              <div>
-                <dt>Latest version</dt>
-                <dd>
-                  {activeProtocol.latestVersion.label}, {activeProtocol.latestVersion.date}
-                </dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>
-                  <span className="ub__status" data-status={activeProtocol.status}>
-                    <span className="ub__dot" aria-hidden="true" />
-                    {STATUS_LABELS[activeProtocol.status]}
-                  </span>
-                </dd>
-              </div>
-              <div>
-                <dt>Rails</dt>
-                <dd>{activeProtocol.rails.map((r) => RAIL_LABELS[r]).join(', ')}</dd>
-              </div>
-              <div>
-                <dt>Layer</dt>
-                <dd>
-                  {LAYER_LABELS[activeProtocol.layerPrimary]}
-                  {activeProtocol.layersSecondary.length > 0
-                    ? ` (also ${activeProtocol.layersSecondary.map((l) => LAYER_LABELS[l].toLowerCase()).join(', ')})`
-                    : ''}
-                </dd>
-              </div>
-            </dl>
-            {activeProtocol.composesWith.length > 0 ? (
-              <div className="ucard__composes">
-                <p className="ucard__sub">Composes with</p>
-                <ul>
-                  {activeProtocol.composesWith.map((s) => {
-                    const q = bySlug.get(s);
-                    return (
-                      <li key={s} className="ucard__chip" data-family={q?.family}>
-                        {q?.bubbleLabel ?? s}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : null}
-            {activeEdges.length > 0 ? (
-              <div className="ucard__relations">
-                <p className="ucard__sub">Relations drawn on the chart</p>
-                <ul>
-                  {activeEdges.map((r, i) => (
-                    <li key={`${r.from}-${r.type}-${r.to}-${i}`}>
-                      <svg className="ulegend__line" viewBox="0 0 28 8" width="28" height="8" aria-hidden="true" focusable="false">
-                        <line x1="1" y1="4" x2="27" y2="4" strokeDasharray={RELATION_DASH[r.type] || undefined} />
-                      </svg>
-                      <span>
-                        {bySlug.get(r.from)?.bubbleLabel ?? r.from} <em>{RELATION_LABELS[r.type].toLowerCase()}</em>{' '}
-                        {bySlug.get(r.to)?.bubbleLabel ?? r.to}
+              <div className="ucard__side">
+              <dl className="ucard__facts">
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    <span className="ub__status" data-status={activeProtocol.status}>
+                      <span className="ub__dot" aria-hidden="true" />
+                      {STATUS_LABELS[activeProtocol.status]}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>First announced</dt>
+                  <dd className="ucard__date">{activeProtocol.firstAnnounced}</dd>
+                </div>
+                <div>
+                  <dt>Rails</dt>
+                  <dd>
+                    {activeProtocol.rails.map((r, i) => (
+                      <span key={r} className="ucard__nowrap">
+                        {RAIL_LABELS[r]}
+                        {i < activeProtocol.rails.length - 1 ? ', ' : ''}
                       </span>
-                    </li>
-                  ))}
-                </ul>
+                    ))}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Layer</dt>
+                  <dd>{LAYER_LABELS[activeProtocol.layerPrimary]}</dd>
+                </div>
+                <div className="ucard__wide">
+                  <dt>Latest version</dt>
+                  <dd>
+                    {version.head}
+                    {version.showDate ? (
+                      <span className="ucard__muted">
+                        {' '}
+                        {version.dateLabel.toLowerCase()} <span className="ucard__nowrap">{version.date}</span>
+                      </span>
+                    ) : null}
+                  </dd>
+                </div>
+                <div className="ucard__wide">
+                  <dt>Stewards</dt>
+                  <dd className="ucard__clamp">{activeProtocol.stewards.join('; ')}</dd>
+                </div>
+              </dl>
+              {shownEdges.length > 0 ? (
+                <div className="ucard__relations">
+                  <p className="ucard__sub">
+                    Relations on the chart
+                    {activeEdges.length > shownEdges.length ? <span className="ucard__muted"> (first {shownEdges.length} of {activeEdges.length})</span> : null}
+                  </p>
+                  <ul>
+                    {shownEdges.map((r, i) => (
+                      <li key={`${r.from}-${r.type}-${r.to}-${i}`}>
+                        <svg className="ulegend__line" viewBox="0 0 28 8" width="28" height="8" aria-hidden="true" focusable="false">
+                          <line x1="1" y1="4" x2="27" y2="4" strokeDasharray={RELATION_DASH[r.type] || undefined} />
+                        </svg>
+                        <span>
+                          {bySlug.get(r.from)?.bubbleLabel ?? r.from} <em>{RELATION_LABELS[r.type].toLowerCase()}</em>{' '}
+                          {bySlug.get(r.to)?.bubbleLabel ?? r.to}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <p className="ucard__hint">
+                <span className="ucard__hint-pointer">
+                  <kbd>Enter</kbd> or a click opens the page.
+                </span>
+                <span className="ucard__hint-touch">Tap the bubble again to open the page.</span>
+              </p>
               </div>
-            ) : null}
-            <p className="ucard__hint">Enter or click opens the page.</p>
-          </div>
-        ) : (
-          <div className="ucard ucard--empty">
-            <p className="ucard__name">Eight protocols, one chart</p>
-            <p className="ucard__intro">
-              Hover over or focus a bubble to see its summary, stewards, dates, status, rails, layers and the protocols it relates to.
-            </p>
-          </div>
-        )}
-      </aside>
+            </div>
+          ) : (
+            <div className="ucard ucard--empty">
+              <span className="ucard__orbit" aria-hidden="true" />
+              <p className="ucard__name">Eight protocols, one chart</p>
+              <p className="ucard__intro">
+                Hover over or focus a bubble to see its summary, status, rails, layer, dates and the protocols it relates to.
+              </p>
+              <ul className="ucard__keys">
+                <li><kbd>Tab</kbd> reaches the bubbles</li>
+                <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> move between them</li>
+                <li><kbd>Enter</kbd> opens a protocol</li>
+              </ul>
+            </div>
+          )}
+        </aside>
       </div>
 
       <Legend edgeTypes={edgeTypes} showOrbit={showOrbit} />
@@ -706,7 +859,7 @@ function Legend({ edgeTypes, showOrbit }: { edgeTypes: RelationType[]; showOrbit
         </ul>
       </div>
       <div className="ulegend__group">
-        <p className="ulegend__title">Relation lines (on hover or focus)</p>
+        <p className="ulegend__title">Relation lines, on hover or focus</p>
         <ul>
           {edgeTypes.map((t) => (
             <li key={t}>

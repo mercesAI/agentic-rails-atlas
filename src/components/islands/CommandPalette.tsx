@@ -75,6 +75,9 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
     if (next === 'search') {
       if (items === null) void loadIndex(indexUrl).then(setItems);
       requestAnimationFrame(() => inputRef.current?.focus());
+    } else {
+      // The help view renders after the mode changes; move focus into it so Tab and Escape work at once.
+      requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLElement>('[data-palette-focus]')?.focus());
     }
   }, [items]);
 
@@ -111,10 +114,9 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
   useEffect(() => {
     const q = query.trim();
     setActive(0);
-    if (q.length < 2) {
-      setFullText([]);
-      return;
-    }
+    // Results of an older query never linger under a new one.
+    setFullText([]);
+    if (q.length < 2) return;
     let cancelled = false;
     const t = window.setTimeout(async () => {
       const pf = await loadPagefind();
@@ -157,7 +159,11 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
   };
 
   const onInputKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'Escape') {
+      // A search field would clear itself first; here Escape always closes, as the hint says.
+      e.preventDefault();
+      close();
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((a) => Math.min(a + 1, Math.max(results.length - 1, 0)));
     } else if (e.key === 'ArrowUp') {
@@ -204,29 +210,35 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
           </dl>
           <div className="palette__foot">
             <button type="button" className="btn" onClick={() => open('search')}>Search instead</button>
-            <button type="button" className="btn" onClick={close}>Close</button>
+            <button type="button" className="btn btn--primary" onClick={close} data-palette-focus>Close</button>
           </div>
         </div>
       ) : (
         <div className="palette__body">
           <label htmlFor="palette-input" className="sr-only">Search pages, sections, terms, resources and papers</label>
-          <input
-            ref={inputRef}
-            id="palette-input"
-            className="palette__input"
-            type="search"
-            role="combobox"
-            aria-expanded={results.length > 0}
-            aria-controls={listId}
-            aria-activedescendant={results[active] ? optionId(active) : undefined}
-            aria-autocomplete="list"
-            placeholder="Search pages, sections, terms, resources and papers"
-            autoComplete="off"
-            spellCheck={false}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onInputKey}
-          />
+          <div className="palette__field">
+            <svg className="palette__field-icon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">
+              <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="m10.5 10.5 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <input
+              ref={inputRef}
+              id="palette-input"
+              className="palette__input"
+              type="search"
+              role="combobox"
+              aria-expanded={results.length > 0}
+              aria-controls={listId}
+              aria-activedescendant={results[active] ? optionId(active) : undefined}
+              aria-autocomplete="list"
+              placeholder="Search pages, sections, terms, resources and papers"
+              autoComplete="off"
+              spellCheck={false}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onInputKey}
+            />
+          </div>
           <ul id={listId} role="listbox" className="palette__list" aria-label="Results">
             {results.map((r, i) => (
               // Keyboard selection happens on the combobox input (aria-activedescendant).

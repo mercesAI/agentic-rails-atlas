@@ -34,8 +34,14 @@ export default function ReadingModeSwitch() {
   }, []);
 
   const choose = (next: ReadingMode) => {
-    saveReadingMode(next);
-    setMode(next);
+    const apply = () => {
+      saveReadingMode(next);
+      setMode(next);
+    };
+    // A short cross-fade where the browser can (the text below the switch changes); instant under reduced motion.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!calm && next !== mode && typeof document.startViewTransition === 'function') document.startViewTransition(apply);
+    else apply();
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -49,7 +55,7 @@ export default function ReadingModeSwitch() {
   return (
     // Roving tabindex: the radios inside are the focus targets; arrow keys move the selection.
     // eslint-disable-next-line jsx-a11y/interactive-supports-focus
-    <div className="segmented" role="radiogroup" aria-label="Reading mode" onKeyDown={onKeyDown}>
+    <div className="segmented mode-switch" role="radiogroup" aria-label="Reading mode" onKeyDown={onKeyDown}>
       {READING_MODES.map((m) => (
         <button
           key={m}

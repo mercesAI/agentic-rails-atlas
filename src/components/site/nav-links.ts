@@ -2,6 +2,8 @@
 export interface NavLink {
   href: string;
   label: string;
+  /** One plain line for the menus and the footer. */
+  description?: string;
 }
 
 export const PRIMARY_LINKS: NavLink[] = [
@@ -15,12 +17,12 @@ export const PRIMARY_LINKS: NavLink[] = [
 ];
 
 export const MORE_LINKS: NavLink[] = [
-  { href: '/personas/', label: 'Personas' },
-  { href: '/orbit/', label: 'Orbit' },
-  { href: '/learn/', label: 'Learn' },
-  { href: '/notes/', label: 'Notes' },
-  { href: '/whats-new/', label: "What's new" },
-  { href: '/methodology/', label: 'Methodology' },
+  { href: '/learn/', label: 'Learn', description: 'A learning path through the layers' },
+  { href: '/personas/', label: 'Personas', description: 'Who does what in each protocol' },
+  { href: '/orbit/', label: 'Orbit', description: 'Related protocols and standards' },
+  { href: '/whats-new/', label: "What's new", description: 'Recent changes across the atlas' },
+  { href: '/methodology/', label: 'Methodology', description: 'How claims are sourced and checked' },
+  { href: '/notes/', label: 'Notes', description: 'Your notes, kept in this browser' },
 ];
 
 export function isCurrent(pathname: string, href: string): boolean {

@@ -1,11 +1,32 @@
 ---
+/** Site footer: the brand statement, three link columns (the eight protocols, tools, reference) and the build and disclaimer line. */
 import { SITE_NAME, ORG_NAME, ORG_URL, BUILD_DATE } from '../../lib/constants';
+import { getProtocols } from '../../lib/content';
+import { MORE_LINKS, PRIMARY_LINKS } from './nav-links';
+import { stackOrder, shortName } from './protocol-groups';
+
 const year = BUILD_DATE.slice(0, 4);
+const protocols = stackOrder(await getProtocols());
+const explore = [...PRIMARY_LINKS.filter((l) => ['/compare/', '/stack/', '/controls/', '/scenarios/', '/timeline/'].includes(l.href)), ...MORE_LINKS.filter((l) => ['/personas/', '/orbit/'].includes(l.href))];
+const reference = [
+  ...MORE_LINKS.filter((l) => l.href === '/learn/'),
+  ...PRIMARY_LINKS.filter((l) => ['/glossary/', '/library/'].includes(l.href)),
+  ...MORE_LINKS.filter((l) => ['/whats-new/', '/methodology/'].includes(l.href)),
+  { href: '/notes/', label: 'Your notes' },
+];
 ---
 <footer class="site-footer">
   <div class="site-footer__inner">
-    <div class="site-footer__about">
-      <p class="site-footer__name">{SITE_NAME}</p>
+    <div class="site-footer__brand">
+      <p class="site-footer__name">
+        <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.45" />
+          <circle cx="16" cy="16" r="7.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.5 2.5" opacity="0.75" />
+          <circle cx="16" cy="16" r="2.6" fill="currentColor" />
+          <circle cx="27.2" cy="9.5" r="1.9" fill="currentColor" />
+        </svg>
+        {SITE_NAME}
+      </p>
       <p>
         A research tool by <a href={ORG_URL} rel="noopener">{ORG_NAME}</a>, the controls platform for agentic transactions.
         Every factual claim links to a source record with a confidence level. Playgrounds are simulations with no real funds, keys or wallets.
@@ -13,20 +34,38 @@ const year = BUILD_DATE.slice(0, 4);
       </p>
     </div>
     <nav aria-label="Footer" class="site-footer__nav">
-      <ul>
-        <li><a href="/methodology/">Methodology</a></li>
-        <li><a href="/library/">Library</a></li>
-        <li><a href="/glossary/">Glossary</a></li>
-        <li><a href="/whats-new/">What's new</a></li>
-        <li><a href="/notes/">Your notes</a></li>
-        <li><a href={ORG_URL} rel="noopener">{ORG_NAME}</a></li>
-      </ul>
+      {protocols.length > 0 && (
+        <div class="site-footer__col site-footer__col--protocols">
+          <p class="site-footer__title">Protocols</p>
+          <ul>
+            {protocols.map((p) => (
+              <li><a href={`/p/${p.slug}/`} data-family={p.family}><span class="dot" data-family={p.family} aria-hidden="true"></span>{shortName(p.name)}</a></li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div class="site-footer__col">
+        <p class="site-footer__title">Explore</p>
+        <ul>{explore.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      </div>
+      <div class="site-footer__col">
+        <p class="site-footer__title">Reference</p>
+        <ul>
+          {reference.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          <li><a href={ORG_URL} rel="noopener">{ORG_NAME}</a></li>
+        </ul>
+      </div>
     </nav>
-    <p class="site-footer__meta">
-      Built <time datetime={BUILD_DATE}>{BUILD_DATE}</time>. Published by {ORG_NAME} for research and education. Not legal, financial or security advice.
-      Specifications and products change; accuracy is not guaranteed, so check the linked sources and the <a href="/methodology/">methodology</a> before relying on a claim.
-      No logos are used; protocol and product names belong to their stewards. Text and diagrams are original work, copyright {year} {ORG_NAME}.
-      <button type="button" class="link-btn" data-open-palette="help">Keyboard shortcuts</button>
-    </p>
+    <div class="site-footer__meta">
+      <p class="site-footer__legal">
+        Published by {ORG_NAME} for research and education. Not legal, financial or security advice.
+        Specifications and products change; accuracy is not guaranteed, so check the linked sources and the <a href="/methodology/">methodology</a> before relying on a claim.
+        No logos are used; protocol and product names belong to their stewards. Text and diagrams are original work, copyright {year} {ORG_NAME}.
+      </p>
+      <p class="site-footer__build">
+        <span>Built <time datetime={BUILD_DATE}>{BUILD_DATE}</time></span>
+        <button type="button" class="link-btn site-footer__keys" data-open-palette="help">Keyboard shortcuts</button>
+      </p>
+    </div>
   </div>
 </footer>

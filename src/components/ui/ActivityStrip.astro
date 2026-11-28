@@ -1,0 +1,54 @@
+---
+/**
+ * A small bar strip of timeline events per month, drawn from a protocol's own timeline dates.
+ * Bars share the scale `max` (pass the largest peak of the set being compared); an empty month is a tick.
+ * Drawn as two SVG paths (bars and ticks) so the markup stays small. The picture is decorative;
+ * the caption and the screen-reader sentence carry the numbers.
+ */
+import type { Activity } from './activity';
+
+export interface Props {
+  activity: Activity;
+  /** Scale for the bar heights; defaults to this strip's own peak. */
+  max?: number;
+  /** Visible caption under the bars. */
+  caption?: string;
+  size?: 'sm' | 'lg';
+  class?: string;
+}
+const { activity, max, caption, size = 'sm', class: className } = Astro.props;
+const scale = Math.max(max ?? activity.peak, 1);
+const H = 28;
+const STEP = 6;
+const BAR = 4.6;
+const n = activity.buckets.length;
+const round = (v: number) => Math.round(v * 10) / 10;
+let bars = '';
+let ticks = '';
+activity.buckets.forEach((b, i) => {
+  const x = round(i * STEP);
+  if (b.count === 0) ticks += `M${x} ${H}h${BAR}v-2h-${BAR}z`;
+  else bars += `M${x} ${H}h${BAR}v-${round(Math.max(3, (b.count / scale) * H))}h-${BAR}z`;
+});
+const busiest = activity.buckets.reduce((a, b) => (b.count > a.count ? b : a), activity.buckets[0] ?? { month: '', count: 0 });
+const sentence = activity.total === 0
+  ? `No timeline events from ${activity.from} to ${activity.to}.`
+  : `${activity.total} timeline ${activity.total === 1 ? 'event' : 'events'} from ${activity.from} to ${activity.to}; the busiest month was ${busiest.month} with ${busiest.count}.`;
+---
+<span class:list={['activity', `activity--${size}`, className]}>
+  <svg class="activity__bars" viewBox={`0 0 ${n * STEP - (STEP - BAR)} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    {ticks && <path class="activity__ticks" d={ticks} />}
+    {bars && <path class="activity__fill" d={bars} />}
+  </svg>
+  {caption && <span class="activity__caption" aria-hidden="true">{caption}</span>}
+  <span class="sr-only">{sentence}</span>
+</span>
+
+<style>
+  .activity { display: inline-grid; gap: 0.35rem; min-width: 0; }
+  .activity__bars { display: block; width: 100%; height: 1.75rem; overflow: visible; border-bottom: 1px solid var(--family-line, var(--border)); }
+  .activity--lg .activity__bars { height: 2.75rem; }
+  .activity__fill { fill: color-mix(in srgb, var(--family-fill, var(--accent)) 72%, transparent); transition: fill var(--dur-base) var(--ease-out); }
+  .activity__ticks { fill: var(--family-line, var(--border)); }
+  .activity__caption { font-size: var(--text-xs); line-height: 1.3; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+</style>

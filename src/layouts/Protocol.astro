@@ -1,9 +1,10 @@
 ---
 /**
  * Protocol page layout (ARCHITECTURE.md Section 5), on top of Base.
- * Header, sticky left TOC with read progress, sections A to T, right rail
- * (key facts and the sources of the section in view), footer with the
- * numbered source list, last verified date, content path and "flag an issue".
+ * Masthead with the key facts, a section bar under 1024 px, sticky left TOC with
+ * read progress, sections A to T, right rail (the subsections and sources of the
+ * section in view), footer with the numbered source list, last verified date,
+ * content path and "flag an issue".
  *
  * Slots:
  * - body: the rendered index.mdx Content. It is rendered once, to HTML, and
@@ -17,7 +18,7 @@ import Base from './Base.astro';
 import '../components/protocol/protocol.css';
 import ProtocolHeader from '../components/protocol/ProtocolHeader.astro';
 import Toc from '../components/protocol/Toc.astro';
-import KeyFactsCard from '../components/protocol/KeyFactsCard.astro';
+import SectionBar from '../components/protocol/SectionBar.astro';
 import SectionSources from '../components/protocol/SectionSources.astro';
 import SourceList from '../components/protocol/SourceList.astro';
 import FreshnessBadge from '../components/ui/FreshnessBadge.astro';
@@ -73,13 +74,15 @@ const jsonLd = [
   breadcrumbLd([{ name: 'Protocols', path: '/#protocols-h' }, { name: meta.name, path: `/p/${meta.slug}/` }]),
   ...(faqItems.length ? [faqLd(faqItems)] : []),
 ];
+const eventDates = (ctx.loaded.sidecars.timeline?.events ?? []).filter((e) => e.kind !== 'prehistory').map((e) => e.date);
 ---
-<Base title={meta.name} seoTitle={seoTitle} description={description} image={ogImage} ogType="article" jsonLd={jsonLd} wide>
+<Base title={meta.name} seoTitle={seoTitle} description={description} image={ogImage} ogType="article" jsonLd={jsonLd} wide mainClass="site-main--protocol">
   <div class="proto" data-protocol-page={meta.slug} data-family={meta.family}>
-    <ProtocolHeader meta={meta} />
+    <ProtocolHeader meta={meta} eventDates={eventDates} />
+    <SectionBar meta={meta} />
     <div class="proto__grid">
-      <aside class="proto__left" aria-label="Contents and progress">
-        <Toc slug={meta.slug} />
+      <aside class="proto__left" aria-label="Contents and progress" data-no-copy-link>
+        <Toc slug={meta.slug} meta={meta} />
       </aside>
       <div class="proto__main">
         <div class="proto__sections">
@@ -121,9 +124,14 @@ const jsonLd = [
           </div>
         </footer>
       </div>
-      <aside class="proto__right no-print" aria-label="Key facts and section sources">
+      <aside class="proto__right no-print" aria-label="The section in view and its sources" data-no-copy-link>
         <div class="proto__right-inner">
-          <KeyFactsCard meta={meta} />
+          <section class="rail-now" aria-labelledby="rail-now-h">
+            <h2 id="rail-now-h" class="rail-title">In this section</h2>
+            <p class="rail-now__name" data-rail-name></p>
+            <ol class="rail-now__list" data-rail-headings></ol>
+            <p class="rail-now__empty" data-rail-empty hidden>This section has no subsections.</p>
+          </section>
           <SectionSources page={ctx.page} sectionSources={ctx.sectionSources} />
         </div>
       </aside>

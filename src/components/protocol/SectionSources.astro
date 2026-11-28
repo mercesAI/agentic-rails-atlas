@@ -2,6 +2,8 @@
 /**
  * Right-rail list of the sources cited in the section in view. One list per
  * section is rendered at build time; the page script shows the active one.
+ * The first six show; the rest open from "All n sources", so the rail never
+ * traps the wheel in a long scroller.
  */
 import { SECTION_IDS, SECTION_TITLES, type SectionId } from '../../lib/schemas';
 import { getPageContext, numberFor } from '../../lib/citations';
@@ -12,6 +14,7 @@ export interface Props {
 }
 const { page, sectionSources } = Astro.props;
 const ctx = getPageContext(page);
+const SHOWN = 6;
 /** Sections that cite nothing by design get a sentence that says where their references live. */
 const EMPTY_NOTES: Partial<Record<SectionId, string>> = {
   'f-resources': 'Each resource links to its own source.',
@@ -31,15 +34,27 @@ const lists = SECTION_IDS.map((id) => {
   <h2 id="sec-sources-h" class="rail-title">Sources in this section</h2>
   {lists.map(({ id, items }, i) => (
     <div data-section-sources={id} hidden={i !== 0}>
-      <p class="sec-sources__name">{id.charAt(0).toUpperCase()}. {SECTION_TITLES[id]}</p>
+      <p class="sec-sources__name"><span class="sec-sources__letter">{id.charAt(0).toUpperCase()}</span> {SECTION_TITLES[id]} <span class="sec-sources__count">{items.length}</span></p>
       {items.length === 0 ? (
         <p class="sec-sources__empty">{EMPTY_NOTES[id] ?? 'No sources cited in this section.'}</p>
       ) : (
-        <ol class="sec-sources__list">
-          {items.map((it) => (
-            <li><a href={`#src-${it.n}`} data-cite-ref={it.n}><span class="sec-sources__n">[{it.n}]</span> {it.title}</a></li>
-          ))}
-        </ol>
+        <>
+          <ol class="sec-sources__list">
+            {items.slice(0, SHOWN).map((it) => (
+              <li><a href={`#src-${it.n}`} data-cite-ref={it.n}><span class="sec-sources__n">{it.n}</span> <span class="sec-sources__t">{it.title}</span></a></li>
+            ))}
+          </ol>
+          {items.length > SHOWN && (
+            <details class="disclosure sec-sources__more">
+              <summary>All {items.length} sources</summary>
+              <ol class="sec-sources__list" start={SHOWN + 1}>
+                {items.slice(SHOWN).map((it) => (
+                  <li><a href={`#src-${it.n}`} data-cite-ref={it.n}><span class="sec-sources__n">{it.n}</span> <span class="sec-sources__t">{it.title}</span></a></li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </>
       )}
     </div>
   ))}
