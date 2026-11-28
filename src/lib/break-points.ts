@@ -4,7 +4,8 @@
  * helpers mark the places between its parts instead, at the strongest separator the identifier has: slashes, then
  * dots, then colons, then underscores (a part that is still very long splits at the next kind). A break goes after
  * a separator that another part follows, never inside the separators a word starts with, and only in words of
- * BREAK_MIN characters or more; ordinary words, short names, versions and sentence punctuation stay as they are.
+ * BREAK_MIN characters or more; ordinary words, short names, versions and sentence punctuation stay as they are. In
+ * identifiers (not link text), a long run with no separator breaks between its camelCase words (CAMEL_MIN).
  * Used by ui/ExternalLink.astro (paths in link text), ui/Breakable.astro, ui/TextWithCode.astro and
  * ui/BreakableCode.astro.
  */
@@ -13,6 +14,11 @@
 export const BREAK_MIN = 16;
 /** A part at least this long splits again at the next, weaker kind of separator. */
 const PART_MAX = 24;
+/**
+ * An identifier (or a part of one) with no separator left that is at least this long breaks between the words of its
+ * camelCase instead ("transferWith" over "Authorization"), so it never falls back to a split inside a word.
+ */
+export const CAMEL_MIN = 20;
 
 /** Link text: paths only. */
 export const PATH_SEPARATORS: ReadonlySet<string> = new Set(['/']);
@@ -31,6 +37,8 @@ function cutPoints(word: string, separators: ReadonlySet<string>, min: number): 
   const first = word.search(/[\p{L}\p{N}]/u);
   if (first < 0) return [];
   const kinds = STRENGTH.filter((s) => separators.has(s));
+  // camelCase breaks are for identifiers only (the full separator set), never for link text.
+  const camel = separators.has('_');
   const cuts: number[] = [];
   const split = (from: number, to: number, level: number): void => {
     for (let k = level; k < kinds.length; k++) {
@@ -46,6 +54,12 @@ function cutPoints(word: string, separators: ReadonlySet<string>, min: number): 
       }
       cuts.push(...local);
       return;
+    }
+    // No separator left in this stretch: a long camelCase run breaks before each capital that follows a lowercase
+    // letter or a digit.
+    if (!camel || to - from < CAMEL_MIN) return;
+    for (let i = Math.max(from, first) + 1; i < to - 1; i++) {
+      if (/\p{Lu}/u.test(word[i]!) && /[\p{Ll}\p{N}]/u.test(word[i - 1]!)) cuts.push(i);
     }
   };
   split(0, word.length, 0);

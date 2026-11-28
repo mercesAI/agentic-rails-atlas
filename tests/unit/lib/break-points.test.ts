@@ -24,6 +24,13 @@ describe('breakParts', () => {
     expect(breakParts('abc.def.ghi.jk')).toEqual(['abc.def.ghi.jk']);
   });
 
+  it('breaks a long camelCase identifier between its words, and leaves short ones and link text alone', () => {
+    expect(breakParts('the transferWithAuthorization call')).toEqual(['the transfer', 'With', 'Authorization call']);
+    expect(breakParts('agenticPaymentContainer')).toEqual(['agentic', 'Payment', 'Container']);
+    expect(breakParts('maxTimeoutSeconds')).toEqual(['maxTimeoutSeconds']);
+    expect(breakParts('see transferWithAuthorization', PATH_SEPARATORS)).toEqual(['see transferWithAuthorization']);
+  });
+
   it('keeps a URL scheme whole and breaks only paths in link text', () => {
     expect(breakParts('https://mcp.visa.com/.well-known/jwks', PATH_SEPARATORS)).toEqual(['https://', 'mcp.visa.com/.well-known/', 'jwks']);
     expect(breakParts('modelcontextprotocol/modelcontextprotocol releases', PATH_SEPARATORS)).toEqual(['modelcontextprotocol/', 'modelcontextprotocol releases']);
