@@ -1,37 +1,39 @@
 ---
 /**
- * One-line banner that states the current reading mode and what it shows.
- * All four variants are rendered; CSS in protocol-reading.css shows the one that matches
- * <html data-reading-mode>. The "b" placement (top of section B) also hosts the
- * polite live region and the toast that appears when a mode change happens
- * while the affected section is out of view. Nothing scrolls automatically.
+ * The line of the reading bar that states the current reading mode and what it shows. All four variants are
+ * rendered; protocol-reading.css shows the one that matches <html data-reading-mode>, so the line is right before
+ * any script runs. In Spec-deep it links to the first block the mode adds. The polite live region and the toast
+ * (for a mode change made while the affected section is out of view) live here too. Nothing scrolls automatically.
  */
 import { READING_MODES, READING_MODE_LABELS, modeBannerText } from '../../lib/reading-mode';
 
 export interface Props {
-  placement: 'b' | 'd';
   /** Number of spec-only blocks (field tables, wire examples) in section B. */
   specCount?: number;
+  /** Id of the first of those blocks, for the "Go to the first spec block" link. */
+  firstSpecId?: string;
 }
-const { placement, specCount = 0 } = Astro.props;
+const { specCount = 0, firstSpecId } = Astro.props;
 ---
-<div class="mode-banner" data-mode-banner-for={placement}>
+<div class="mode-banner" data-mode-banner-for="bar">
   {READING_MODES.map((m) => (
     <p class="mode-banner__line" data-mode-banner={m}>
       <strong>{READING_MODE_LABELS[m]} mode:</strong> {modeBannerText(m, specCount)}.
+      {m === 'spec' && firstSpecId && (
+        <>
+          {' '}
+          <a class="mode-banner__go" href={`#${firstSpecId}`}>Go to the first spec block</a>
+        </>
+      )}
     </p>
   ))}
 </div>
-{placement === 'b' && (
-  <>
-    <p id="mode-live" class="sr-only" aria-live="polite"></p>
-    <div id="mode-toast" class="mode-toast" hidden>
-      <span id="mode-toast-text"></span>
-      <a id="mode-toast-link" href="#b-explanation">Go to section B</a>
-      <button type="button" id="mode-toast-close" class="mode-toast__close" aria-label="Dismiss">Close</button>
-    </div>
-  </>
-)}
+<p id="mode-live" class="sr-only" aria-live="polite"></p>
+<div id="mode-toast" class="mode-toast" hidden>
+  <span id="mode-toast-text"></span>
+  <a id="mode-toast-link" href="#b-explanation">Go to section B</a>
+  <button type="button" id="mode-toast-close" class="mode-toast__close" aria-label="Dismiss">Close</button>
+</div>
 
 <script>
   import { isReadingMode, modeTarget, modeToastText } from '../../lib/reading-mode';

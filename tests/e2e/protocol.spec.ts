@@ -172,7 +172,8 @@ test.describe('reading modes on /p/x402/', () => {
     await page.getByRole('radiogroup', { name: 'Reading mode' }).getByRole('radio', { name: 'ELI5', exact: true }).click();
     await expect(page.locator('#mode-live')).toHaveText('ELI5 applied to section B');
     await expect(page.locator('#mode-toast')).toBeHidden();
-    await expect(page.locator('#b-explanation .mode-banner__line:visible').first()).toContainText('ELI5 mode');
+    // The line that says what the mode shows is part of the bar, right above the explanation.
+    await expect(page.locator('.reading-bar .mode-banner__line:visible').first()).toContainText('ELI5 mode');
   });
 });
 

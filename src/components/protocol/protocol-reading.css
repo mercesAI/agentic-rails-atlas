@@ -1,5 +1,6 @@
-/* Protocol page reading modes: the mode switch, the mode banner and toast, the reading bar, the STE
-   side-by-side view and the dated "What changed recently" list. */
+/* Protocol page reading modes: the reading bar (the one mode switch and the line that says what the mode shows), the
+   toast, the blocks Spec-deep adds, the dock back to the bar at the end of section B, the STE side-by-side view and
+   the dated "What changed recently" list of section A. */
 
 /* Reading modes on the protocol page. STE hides B and moves D up (after A). ELI5 hides practitioner text in B. */
 :root[data-reading-mode='ste'] .proto #b-explanation { display: none; }
@@ -9,19 +10,70 @@
 @media screen {
   :root[data-reading-mode='eli5'] .protocol-body > :not(.mode-block) { display: none; }
 }
-/* Mode banner (top of B; a copy in D shows in STE only) and the change toast. */
-.mode-banner {
-  display: block; margin: 0; padding: var(--space-2) var(--space-4); font-size: var(--text-sm); color: var(--fg-muted);
-  background: var(--bg-sunken); border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--border);
+
+/* ---------------------------------------------------------------- reading bar (the one mode switch) */
+/* One tinted bar between section A and the explanation: the label and the switch on one row, the line for the
+   chosen mode under them. */
+.reading-bar {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2);
+  margin: 0 0 calc(-1 * var(--space-9));
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg); background: var(--family-block);
 }
+.reading-bar__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-5); min-width: 0; }
+.reading-bar__label { font-family: var(--font-heading); font-size: var(--text-base); font-weight: 650; line-height: 1.3; color: var(--fg); }
+
+/* The switch: 36 px tall, the selected mode on a thumb in the family ink. */
+.mode-switch { --seg-n: 4; --seg-i: 1; --seg-pad: 3px; }
+:root[data-reading-mode='eli5'] .mode-switch { --seg-i: 0; }
+:root[data-reading-mode='spec'] .mode-switch { --seg-i: 2; }
+:root[data-reading-mode='ste'] .mode-switch { --seg-i: 3; }
+.proto .mode-switch { --seg-thumb: var(--family-ink); --seg-thumb-fg: var(--bg-elevated); background: var(--bg-elevated); }
+.mode-switch .segmented__btn { min-width: 6rem; min-height: 1.875rem; padding: 0 0.75rem; color: var(--fg-muted); font-weight: 500; }
+:root[data-reading-mode='eli5'] .mode-switch [data-value='eli5'],
+:root[data-reading-mode='practitioner'] .mode-switch [data-value='practitioner'],
+:root[data-reading-mode='spec'] .mode-switch [data-value='spec'],
+:root[data-reading-mode='ste'] .mode-switch [data-value='ste'] { color: var(--seg-thumb-fg); font-weight: 650; }
+
+/* The line for the chosen mode (all four are in the page; the one for <html data-reading-mode> shows). */
+.mode-banner { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--fg-muted); }
 .mode-banner__line { display: none; margin: 0; }
 .mode-banner__line strong { color: var(--family-ink, var(--fg)); font-weight: 650; }
 :root[data-reading-mode='eli5'] .mode-banner__line[data-mode-banner='eli5'],
 :root[data-reading-mode='practitioner'] .mode-banner__line[data-mode-banner='practitioner'],
 :root[data-reading-mode='spec'] .mode-banner__line[data-mode-banner='spec'],
 :root[data-reading-mode='ste'] .mode-banner__line[data-mode-banner='ste'] { display: block; }
-.mode-banner[data-mode-banner-for='d'] { display: none; }
-:root[data-reading-mode='ste'] .mode-banner[data-mode-banner-for='d'] { display: block; }
+.mode-banner__go {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 1.5rem;
+  font-weight: 600; color: var(--family-ink, var(--link)); white-space: nowrap;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: text-decoration-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.mode-banner__go::after { content: '\2193'; content: '\2193' / ''; transition: translate var(--dur-base) var(--ease-enter); }
+.mode-banner__go:hover { color: var(--fg); text-decoration-color: currentColor; }
+.mode-banner__go:hover::after { translate: 0 2px; }
+
+@media (max-width: 560px) {
+  .reading-bar { padding: var(--space-3); }
+  .reading-bar__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .reading-bar__label { padding-left: var(--space-1); }
+  .mode-switch { display: grid; width: 100%; }
+  .mode-switch .segmented__btn { min-width: 0; padding: 0 0.4rem; }
+  .reading-bar .mode-banner { padding-inline: var(--space-1); }
+}
+/* Narrow phones: four labels do not fit one row ("Practitioner" alone needs about 90 px), so the switch becomes two
+   rows of two and the selected mode takes the fill itself instead of a sliding thumb. */
+@media (max-width: 419.98px) {
+  .mode-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; gap: 3px; }
+  .mode-switch::before { display: none; }
+  :root[data-reading-mode='eli5'] .mode-switch [data-value='eli5'],
+  :root[data-reading-mode='practitioner'] .mode-switch [data-value='practitioner'],
+  :root[data-reading-mode='spec'] .mode-switch [data-value='spec'],
+  :root[data-reading-mode='ste'] .mode-switch [data-value='ste'] { background: var(--seg-thumb); box-shadow: var(--elev-1); }
+}
+
+/* The change toast (a mode change made while the affected section is out of view). */
 .mode-toast {
   position: fixed; z-index: 60; top: calc(var(--header-h, 4rem) + 0.75rem); right: 1rem; max-width: min(24rem, calc(100vw - 2rem));
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0.7rem 1rem; font-size: var(--text-sm);
@@ -32,32 +84,63 @@
 .mode-toast__close { font: inherit; font-size: var(--text-sm); color: var(--fg-muted); background: none; border: 0; padding: 0.25rem 0.4rem; min-height: 24px; cursor: pointer; text-decoration: underline; }
 @media print { .mode-banner, .mode-toast { display: none !important; } }
 
-/* ---------------------------------------------------------------- reading bar (the one mode switch) */
-.reading-bar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-8);
-  margin: 0 0 calc(-1 * var(--space-9)); padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-lg); background: var(--family-block);
+/* ---------------------------------------------------------------- blocks Spec-deep adds */
+/* A rule in the family hue down the left side and a small tag, instead of a plate: the field tables inside keep their
+   own frames (and widen with the section), so nothing sits in a box inside a box. From 1024 px the rule hangs in the
+   gap beside the text, so the block's text lines up with the explanation around it. */
+:root[data-reading-mode='spec'] .protocol-body .mode-block[data-modes='spec'] {
+  padding: var(--space-1) 0 var(--space-2) var(--space-5);
+  border-radius: 0; background: none; box-shadow: inset 3px 0 0 var(--family-fill, var(--border-strong));
 }
-.reading-bar__text { flex: 1 1 18rem; min-width: 0; }
-.reading-bar__label { font-family: var(--font-heading); font-weight: 650; font-size: var(--text-base); color: var(--fg); }
-.reading-bar__hint { margin-top: 0.25rem; max-width: 52ch; font-size: var(--text-sm); color: var(--fg-muted); }
-.reading-bar__control { display: grid; gap: 0.4rem; min-width: 0; }
-.reading-bar__captions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; font-size: var(--text-xs); color: var(--fg-muted); }
-.mode-switch { --seg-n: 4; --seg-i: 1; }
-:root[data-reading-mode='eli5'] .mode-switch { --seg-i: 0; }
-:root[data-reading-mode='spec'] .mode-switch { --seg-i: 2; }
-:root[data-reading-mode='ste'] .mode-switch { --seg-i: 3; }
-.proto .mode-switch { --seg-thumb: var(--family-ink); --seg-thumb-fg: var(--bg-elevated); background: var(--bg-elevated); }
-.mode-switch .segmented__btn { min-width: 6.25rem; min-height: 2.375rem; color: var(--fg-muted); font-weight: 500; }
-:root[data-reading-mode='eli5'] .mode-switch [data-value='eli5'],
-:root[data-reading-mode='practitioner'] .mode-switch [data-value='practitioner'],
-:root[data-reading-mode='spec'] .mode-switch [data-value='spec'],
-:root[data-reading-mode='ste'] .mode-switch [data-value='ste'] { color: var(--seg-thumb-fg); font-weight: 650; }
-@media (max-width: 560px) {
-  .reading-bar { padding: var(--space-4); }
-  .reading-bar__control { width: 100%; }
-  .mode-switch { display: grid; width: 100%; }
-  .mode-switch .segmented__btn { min-width: 0; padding: 0 0.4rem; }
+:root[data-reading-mode='spec'] .protocol-body .mode-block[data-modes='spec']::before {
+  content: 'Spec-deep'; display: flex; align-items: center; width: fit-content; min-height: 1.5rem; margin-bottom: var(--space-3); padding: 0 0.6rem;
+  font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase;
+  color: var(--family-ink, var(--fg-muted)); background: var(--family-soft, var(--surface)); border-radius: var(--radius-pill);
+}
+@media (min-width: 1024px) {
+  :root[data-reading-mode='spec'] .protocol-body .mode-block[data-modes='spec'] {
+    margin-left: calc(-1 * (var(--space-5) + 3px)); padding-left: calc(var(--space-5) + 3px);
+  }
+}
+@media (max-width: 559.98px) {
+  :root[data-reading-mode='spec'] .protocol-body .mode-block[data-modes='spec'] { padding-left: var(--space-4); }
+}
+
+/* ---------------------------------------------------------------- dock back to the reading bar (end of section B) */
+/* Sticks to the bottom of the screen while section B is in view; steps aside while the bar itself is on screen
+   (lib/mode-dock.ts sets data-bar-shown). */
+.mode-dock {
+  position: sticky; bottom: var(--space-4); z-index: 25;
+  display: flex; justify-content: flex-start; margin-top: var(--space-8); pointer-events: none;
+}
+.mode-dock__link {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; padding: 0 var(--space-4) 0 var(--space-4);
+  font-size: var(--text-sm); line-height: 1.2; color: var(--fg); text-decoration: none; pointer-events: auto;
+  background: var(--bg-overlay); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-radius: var(--radius-pill); box-shadow: var(--elev-2), inset 0 0 0 1px var(--family-line, var(--border));
+  transition: var(--tr-ui), visibility 0s linear 0s;
+}
+.mode-dock__k { color: var(--fg-muted); }
+.mode-dock__v { display: none; font-weight: 650; color: var(--family-ink, var(--fg)); }
+:root[data-reading-mode='eli5'] .mode-dock__v[data-mode-label='eli5'],
+:root[data-reading-mode='practitioner'] .mode-dock__v[data-mode-label='practitioner'],
+:root[data-reading-mode='spec'] .mode-dock__v[data-mode-label='spec'],
+:root[data-reading-mode='ste'] .mode-dock__v[data-mode-label='ste'] { display: inline; }
+/* An up chevron: the bar is above. */
+.mode-dock__link::after {
+  content: ''; flex: none; width: 0.42rem; height: 0.42rem; margin-left: 0.15rem;
+  border-left: 1.75px solid currentColor; border-top: 1.75px solid currentColor; rotate: 45deg; translate: 0 2px;
+  transition: translate var(--dur-base) var(--ease-enter);
+}
+.mode-dock__link:hover { color: var(--fg); background: var(--bg-elevated); box-shadow: var(--elev-3), inset 0 0 0 1px var(--family-line, var(--border)); }
+.mode-dock__link:hover::after { translate: 0 -1px; }
+.mode-dock__link:active { scale: 0.97; }
+.mode-dock[data-bar-shown] .mode-dock__link {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: var(--tr-ui), visibility 0s linear var(--dur-fast);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mode-dock[data-bar-shown] .mode-dock__link { translate: 0 6px; }
 }
 
 /* The date sits in its own column; the entry text and its citation marker flow beside it. */

@@ -1,7 +1,13 @@
 ---
-/** Section B: the MDX body before the "Compare and compose" marker, rendered once by the layout and passed as HTML. */
+/**
+ * Section B: the MDX body before the "Compare and compose" marker, rendered once by the layout and passed as HTML.
+ * Dates in it become <time> elements and long identifiers in inline code get break opportunities (lib/body-html.ts);
+ * the first spec-only block gets the id the reading bar links to. The section ends with a docked link back to the
+ * reading bar (lib/mode-dock.ts), which sticks to the bottom of the screen while the explanation is in view.
+ */
 import Section from '../Section.astro';
-import ModeBanner from '../ModeBanner.astro';
+import { READING_MODES, READING_MODE_LABELS } from '../../../lib/reading-mode';
+import { FIRST_SPEC_ID, markFirstSpecBlock, polishBodyHtml } from '../lib/body-html';
 import type { ProtocolPageContext } from '../lib/load';
 
 export interface Props {
@@ -10,9 +16,29 @@ export interface Props {
 }
 const { ctx, html } = Astro.props;
 const empty = !html.trim();
-const specCount = (html.match(/data-modes="spec"/g) ?? []).length;
+const body = markFirstSpecBlock(polishBodyHtml(html), FIRST_SPEC_ID);
 ---
 <Section id="b-explanation" missing={empty ? `${ctx.contentPath}index.mdx (body)` : null}>
-  <ModeBanner placement="b" specCount={specCount} />
-  <div class="prose protocol-body" set:html={html} />
+  <div class="prose protocol-body" set:html={body} />
+  <div class="mode-dock no-print" data-mode-dock data-print="hide">
+    <a class="mode-dock__link" href="#reading-bar">
+      <span class="mode-dock__k">Reading mode</span>
+      {READING_MODES.map((m) => <span class="mode-dock__v" data-mode-label={m}>{READING_MODE_LABELS[m]}</span>)}
+      <span class="sr-only">, change it in the reading bar</span>
+    </a>
+  </div>
 </Section>
+
+<script>
+  import { initModeDock } from '../lib/mode-dock';
+
+  let cleanup: (() => void) | undefined;
+  document.addEventListener('astro:page-load', () => {
+    cleanup?.();
+    cleanup = initModeDock();
+  });
+  document.addEventListener('astro:before-swap', () => {
+    cleanup?.();
+    cleanup = undefined;
+  });
+</script>
