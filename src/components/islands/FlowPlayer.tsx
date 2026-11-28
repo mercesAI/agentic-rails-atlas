@@ -143,7 +143,12 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
       dispatch(action);
     };
     el.addEventListener('keydown', onKey);
-    return () => el.removeEventListener('keydown', onKey);
+    // Marks the player once its keys work (tests wait for it: the island is client:visible).
+    el.setAttribute('data-keys', 'ready');
+    return () => {
+      el.removeEventListener('keydown', onKey);
+      el.removeAttribute('data-keys');
+    };
   }, [dispatch]);
 
   const step = steps[state.index];

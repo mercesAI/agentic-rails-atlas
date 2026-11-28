@@ -69,6 +69,9 @@ test.describe('protocol page template', () => {
         const stage = page.locator('.fp__stage').first();
         if (await stage.count()) {
           await stage.scrollIntoViewIfNeeded();
+          // The flow player is a client:visible island: a key pressed before it hydrates and binds its keys is lost.
+          await expect(page.locator('astro-island[component-url*="FlowPlayer"]').filter({ has: page.locator('.fp') }).first()).not.toHaveAttribute('ssr');
+          await expect(page.locator('.fp').first()).toHaveAttribute('data-keys', 'ready');
           await expect(page.locator('.fp__count').first()).toContainText('Step 1 of');
           await stage.focus();
           await page.keyboard.press('ArrowRight');
@@ -206,7 +209,8 @@ test.describe('diagrams stay readable', () => {
     await expect(canvas).not.toHaveAttribute('data-fit', '');
     const size = await figure.evaluate((f) => {
       const svg = [...f.querySelectorAll('svg')].find((s) => s.getBoundingClientRect().width > 0)!;
-      const label = svg.querySelector('.nodeLabel, text')!;
+      // A state's own label (the first label in document order belongs to an edge, and is often empty).
+      const label = svg.querySelector('.node .nodeLabel, .node text')!;
       const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
       return parseFloat(getComputedStyle(label).fontSize) * scale;
     });
