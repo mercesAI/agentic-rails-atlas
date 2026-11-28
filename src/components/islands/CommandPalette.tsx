@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Fuse from 'fuse.js';
 import { navigate } from 'astro:transitions/client';
 import { createShortcutMatcher, jumpSection, SHORTCUTS } from '../../lib/shortcuts';
@@ -44,13 +44,16 @@ function loadPagefind(): Promise<PagefindApi | null> {
 
 type Mode = 'search' | 'help';
 
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<Mode>('search');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<SearchItem[] | null>(null);
-  const [fullText, setFullText] = useState<SearchItem[]>([]);
+  /** Full-text hits, tagged with the query they answer: hits for an older query are never shown. */
+  const [fullText, setFullText] = useState<{ q: string; hits: SearchItem[] }>({ q: '', hits: [] });
   const [active, setActive] = useState(0);
 
   const fuse = useMemo(
@@ -83,6 +86,15 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
 
   const close = useCallback(() => dialogRef.current?.close(), []);
 
+  // A switch between search and help moves focus into the view that just rendered, before it paints,
+  // so focus never rests on the page body (the frame callbacks in open() remain as a fallback).
+  useIsoLayoutEffect(() => {
+    const d = dialogRef.current;
+    if (!d?.open) return;
+    if (mode === 'help') d.querySelector<HTMLElement>('[data-palette-focus]')?.focus();
+    else inputRef.current?.focus();
+  }, [mode]);
+
   useEffect(() => {
     const match = createShortcutMatcher();
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -114,8 +126,6 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
   useEffect(() => {
     const q = query.trim();
     setActive(0);
-    // Results of an older query never linger under a new one.
-    setFullText([]);
     if (q.length < 2) return;
     let cancelled = false;
     const t = window.setTimeout(async () => {
@@ -125,16 +135,17 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
         const res = await pf.search(q);
         const data = await Promise.all(res.results.slice(0, 5).map((r) => r.data()));
         if (cancelled) return;
-        setFullText(
-          data.map((d) => ({
+        setFullText({
+          q,
+          hits: data.map((d) => ({
             title: d.meta?.title ?? d.url,
             url: d.url,
             kind: 'full text',
             text: d.excerpt ? stripTags(d.excerpt) : undefined,
           })),
-        );
+        });
       } catch {
-        if (!cancelled) setFullText([]);
+        if (!cancelled) setFullText({ q, hits: [] });
       }
     }, 150);
     return () => {
@@ -148,8 +159,15 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
     if (!q) return (items ?? []).filter((i) => i.kind === 'page').slice(0, 8);
     const fuzzy = fuse.search(q, { limit: 8 }).map((r) => r.item);
     const seen = new Set(fuzzy.map((r) => r.url));
-    return [...fuzzy, ...fullText.filter((r) => !seen.has(r.url))];
+    // Results of an older query never linger under a new one, not even for one frame.
+    const hits = fullText.q === q ? fullText.hits : [];
+    return [...fuzzy, ...hits.filter((r) => !seen.has(r.url))];
   }, [query, fuse, fullText, items]);
+
+  const clear = () => {
+    setQuery('');
+    inputRef.current?.focus();
+  };
 
   const go = (item: SearchItem | undefined) => {
     if (!item) return;
@@ -179,11 +197,13 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
   const optionId = (i: number) => `palette-opt-${i}`;
 
   return (
-    // Backdrop click closes; Escape is handled natively by <dialog>.
+    // Backdrop click closes; Escape is handled natively by <dialog> (and by the field, in one press).
+    // The dialog itself is never a Tab stop; focus lives on the field or the help buttons.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={dialogRef}
       className="palette command-palette"
+      tabIndex={-1}
       aria-label={mode === 'help' ? 'Keyboard shortcuts' : 'Search the atlas'}
       onClick={(e) => {
         if (e.target === dialogRef.current) close();
@@ -225,7 +245,10 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
               ref={inputRef}
               id="palette-input"
               className="palette__input"
-              type="search"
+              // A plain field with its own clear button: no browser cancel cross, no Escape-to-clear,
+              // and phone keyboards still show a search key.
+              type="text"
+              enterKeyHint="search"
               role="combobox"
               aria-expanded={results.length > 0}
               aria-controls={listId}
@@ -238,10 +261,24 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKey}
             />
+            {query ? (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm palette__clear"
+                style={{ flex: 'none', marginInlineEnd: '0.6rem', paddingInline: '0.5rem' }}
+                aria-label="Clear the search"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={clear}
+              >
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                  <path d="m4.5 4.5 7 7m0-7-7 7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </button>
+            ) : null}
           </div>
-          <ul id={listId} role="listbox" className="palette__list" aria-label="Results">
+          {/* Keyboard selection happens on the combobox field (aria-activedescendant): the list is never a Tab stop. */}
+          <ul id={listId} role="listbox" className="palette__list" aria-label="Results" tabIndex={-1}>
             {results.map((r, i) => (
-              // Keyboard selection happens on the combobox input (aria-activedescendant).
               // eslint-disable-next-line jsx-a11y/click-events-have-key-events
               <li
                 key={`${r.url}-${i}`}
@@ -250,6 +287,7 @@ export default function CommandPalette({ indexUrl }: { indexUrl: string }) {
                 aria-selected={i === active}
                 className="palette__item"
                 onMouseEnter={() => setActive(i)}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => go(r)}
               >
                 <span className="palette__kind">{r.kind}</span>

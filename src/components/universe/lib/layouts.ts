@@ -18,9 +18,31 @@ export const FRAME_H = 720;
 const TEXT_ROOM_FULL = 44;
 /** Room under a compact bubble for the status line. */
 const TEXT_ROOM_COMPACT = 22;
+/** Space between the captions of a lower cluster and its family label, kept clear at every chart width. */
+const FAMILY_LABEL_GAP = 30;
 
 function emptyGuides(): LayoutGuides {
   return { rings: [], labels: [], hlines: [], vlines: [], spans: [] };
+}
+
+/**
+ * A label broken into two lines of about equal length at a space, for narrow charts where one long
+ * line would run under the first column of bubbles. Undefined for a single word.
+ */
+export function twoLines(text: string): [string, string] | undefined {
+  const words = text.split(' ');
+  if (words.length < 2) return undefined;
+  let best: [string, string] = [words[0]!, words.slice(1).join(' ')];
+  for (let i = 1; i < words.length; i++) {
+    const pair: [string, string] = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+    if (Math.max(pair[0].length, pair[1].length) < Math.max(best[0].length, best[1].length)) best = pair;
+  }
+  return best;
+}
+
+function rowLabel(x: number, y: number, text: string): LayoutGuides['labels'][number] {
+  const lines = twoLines(text);
+  return { x, y, text, anchor: 'start', kind: 'row', ...(lines ? { lines } : {}) };
 }
 
 function byOrder(a: UniverseProtocol, b: UniverseProtocol): number {
@@ -68,7 +90,7 @@ export function constellationLayout(protocols: readonly UniverseProtocol[]): Lay
         cr: (radii.get(p.slug) ?? 54) + TEXT_ROOM_FULL / 2 + 14,
       };
     }),
-    { strengthX: 0.08, strengthY: 0.1, ticks: 320, bounds: { x0: 40, y0: 30, x1: width - 40, y1: height - 30 } },
+    { strengthX: 0.08, strengthY: 0.1, ticks: 320, bounds: { x0: 40, y0: 30, x1: width - 40, y1: height - 40 } },
   );
   const nodes: Record<string, PlacedNode> = {};
   for (const p of sorted) {
@@ -88,7 +110,7 @@ export function constellationLayout(protocols: readonly UniverseProtocol[]): Lay
     const upper = centers[f].y < cy;
     guides.labels.push({
       x: round(xs.reduce((s, v) => s + v, 0) / xs.length),
-      y: round(upper ? top - 16 : bottom + TEXT_ROOM_FULL + 22),
+      y: round(upper ? top - 16 : Math.min(bottom + TEXT_ROOM_FULL + FAMILY_LABEL_GAP, height - 8)),
       text: FAMILY_SHORT[f],
       anchor: 'middle',
       kind: 'family',
@@ -134,7 +156,7 @@ export function layersLayout(protocols: readonly UniverseProtocol[]): LayoutResu
   LAYERS.forEach((l, i) => {
     const yTop = LAYERS_TOP + i * LAYERS_ROW;
     guides.hlines.push({ x1: LAYERS_LABEL_X, x2: width - 24, y: yTop });
-    guides.labels.push({ x: LAYERS_LABEL_X, y: yTop + LAYERS_ROW / 2 + 4, text: LAYER_LABELS[l], anchor: 'start', kind: 'row' });
+    guides.labels.push(rowLabel(LAYERS_LABEL_X, yTop + LAYERS_ROW / 2 + 4, LAYER_LABELS[l]));
   });
   guides.hlines.push({ x1: LAYERS_LABEL_X, x2: width - 24, y: LAYERS_TOP + LAYERS.length * LAYERS_ROW });
   return { mode: 'layers', width, height, compact: true, nodes, guides };
@@ -187,7 +209,7 @@ export function railsLayout(protocols: readonly UniverseProtocol[]): LayoutResul
   RAILS_LAYERS.forEach((l) => {
     const y = railsY(l);
     guides.hlines.push({ x1: 230, x2: width - 20, y });
-    guides.labels.push({ x: 24, y: y + 4, text: LAYER_LABELS[l], anchor: 'start', kind: 'row' });
+    guides.labels.push(rowLabel(24, y + 4, LAYER_LABELS[l]));
   });
   const axisY = height - 34;
   for (const [score, text, anchor] of [

@@ -6,6 +6,7 @@ import {
   quarterTicks,
   railsX,
   railsY,
+  twoLines,
 } from '../../../src/components/universe/lib/layouts';
 import { LAYOUT_MODES, type LayoutResult } from '../../../src/components/universe/lib/types';
 import { PROTOCOLS } from './fixtures';
@@ -80,6 +81,26 @@ describe('computeLayout', () => {
     expect(railsY('reputation-feedback')).toBe(railsY('settlement-rails'));
   });
 
+  it('constellation keeps every family label inside the frame, below the captions of a lower cluster', () => {
+    const l = computeLayout('constellation', PROTOCOLS);
+    for (const g of l.guides.labels.filter((x) => x.kind === 'family')) {
+      expect(g.y).toBeGreaterThan(0);
+      expect(g.y).toBeLessThanOrEqual(l.height - 8);
+    }
+  });
+
+  it('row labels of Layers and the rails map carry a two-line form for narrow charts', () => {
+    for (const mode of ['layers', 'rails'] as const) {
+      const rows = computeLayout(mode, PROTOCOLS).guides.labels.filter((g) => g.kind === 'row');
+      expect(rows.length).toBeGreaterThan(0);
+      for (const g of rows) {
+        if (!g.text.includes(' ')) continue;
+        expect(g.lines).toBeDefined();
+        expect(g.lines!.join(' ')).toBe(g.text);
+      }
+    }
+  });
+
   it('timeline orders bubbles by first announcement', () => {
     const l = computeLayout('timeline', PROTOCOLS);
     const order = [...PROTOCOLS].sort((a, b) => a.firstAnnounced.localeCompare(b.firstAnnounced)).map((p) => p.slug);
@@ -88,6 +109,17 @@ describe('computeLayout', () => {
     expect(order[0]).toBe('mastercard-agent-pay');
     expect(order.at(-1)).toBe('stripe-mpp');
     expect(l.guides.labels.some((g) => g.kind === 'tick' && g.text === '2025 Q3')).toBe(true);
+  });
+});
+
+describe('twoLines', () => {
+  it('breaks at the space that balances the two lines', () => {
+    expect(twoLines('Intent and authorization')).toEqual(['Intent and', 'authorization']);
+    expect(twoLines('Post-purchase and disputes')).toEqual(['Post-purchase', 'and disputes']);
+    expect(twoLines('Settlement rails')).toEqual(['Settlement', 'rails']);
+  });
+  it('leaves a single word alone', () => {
+    expect(twoLines('Discovery')).toBeUndefined();
   });
 });
 
