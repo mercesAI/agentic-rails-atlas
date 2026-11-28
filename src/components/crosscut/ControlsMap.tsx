@@ -7,7 +7,7 @@
  * layer fits. The sheet covers the lower half of the grid, so opening it moves focus to its heading, and focus that
  * leaves it for the page closes it (Escape and Close return focus to the cell): a focused cell is never under it.
  */
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent as ReactFocusEvent, type ReactNode } from 'react';
 import { SUPPORT_HELP, SUPPORT_ORDER, SUPPORT_TEXT, type Support } from './lib/controls';
 import type { ProtocolInfo } from './lib/protocols';
 import { noteTemplateId } from './ControlsGrid';
@@ -70,11 +70,19 @@ export default function ControlsMap({ controls, protocols, layerNotes, totals, i
       focusSheet.current = true;
       setSelected((cur) => (cur === key ? null : key));
     };
+    // The browser scrolls a focused cell only when it is wholly out of view, so one half under the sticky control
+    // column would stay there: bring it fully into the frame's padded view (crosscut.css).
+    const onFocus = (e: FocusEvent) => {
+      const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('.cc-ctrl-btn');
+      if (btn && el.contains(btn)) btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
     el.addEventListener('pointerdown', onPointerDown);
     el.addEventListener('click', onClick);
+    el.addEventListener('focusin', onFocus);
     return () => {
       el.removeEventListener('pointerdown', onPointerDown);
       el.removeEventListener('click', onClick);
+      el.removeEventListener('focusin', onFocus);
     };
   }, []);
 
@@ -140,7 +148,7 @@ export default function ControlsMap({ controls, protocols, layerNotes, totals, i
   };
   // The sheet closes when focus leaves it for the rest of the page (Tab past its end, Shift+Tab before its heading),
   // so the next focused cell or link is never under it. Focus that goes into a dialog (the citation drawer) keeps it.
-  const onPanelBlur = (e: FocusEvent<HTMLElement>) => {
+  const onPanelBlur = (e: ReactFocusEvent<HTMLElement>) => {
     if (!selected || !isSheet()) return;
     const to = e.relatedTarget instanceof Element ? e.relatedTarget : null;
     if (!to || panelRef.current?.contains(to) || to.closest('dialog')) return;

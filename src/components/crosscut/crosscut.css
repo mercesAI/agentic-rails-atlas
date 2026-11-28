@@ -202,6 +202,11 @@
 /* A matrix that fits its frame scrolls with the page: no inner scroll, the header sticks under the site header. */
 .cc-mx[data-fits] .cc-mx__frame { overflow: clip; max-height: none; }
 .cc-mx[data-fits] .cc-mx__table thead th { top: calc(var(--header-h) + 1px); }
+/* A link or marker that takes focus in the body stops clear of the sticky header row and right of the sticky
+   dimension column, so Shift+Tab never leaves the focus ring under them: the frame's scroll-padding when it scrolls
+   itself, a scroll-margin when the page scrolls it. */
+.cc-mx__frame { scroll-padding: 3.5rem 0 0 calc(var(--cc-dim) + 0.5rem); }
+.cc-mx[data-fits] .cc-mx__table tbody :where(a[href], button, [tabindex]) { scroll-margin-top: 3.75rem; }
 
 /* ================================================================ pick two */
 .cc-toolbar--pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
@@ -221,6 +226,7 @@
 .cc-diff-table thead th { position: sticky; top: calc(var(--header-h) + 1px); z-index: 2; padding-block: 0.85rem 0.75rem; }
 .cc-diff-table thead th:first-child { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); vertical-align: middle; border-top-left-radius: var(--radius-lg); }
 .cc-diff-table thead th:last-child { border-top-right-radius: var(--radius-lg); }
+.cc-diff-table tbody :where(a[href], button, [tabindex]) { scroll-margin-top: 3.75rem; }
 .cc-diff__proto { box-shadow: inset 0 3px 0 var(--family-fill, var(--border-strong)); }
 .cc-diff-table td { padding-block: 0.9rem; }
 .cc-diff-table .cc-cell__value { font-size: var(--text-base); }
@@ -318,6 +324,8 @@
 .cc-ctrl__head a { color: var(--fg); text-decoration: none; transition: color var(--dur-fast) var(--ease-out); }
 .cc-ctrl__head a:hover { color: var(--family-ink, var(--link-hover)); text-decoration: underline; text-underline-offset: 0.2em; }
 .cc-ctrl tbody td { padding: 0.2rem; }
+/* A cell that takes focus while the grid is scrolled sideways stops right of the sticky control column. */
+.cc-ctrl-frame { scroll-padding-left: calc(var(--cc-dim) + 0.25rem); }
 .cc-ctrl tbody th[scope='row'] { padding-block: 0.4rem; }
 /* The tint says the level at a glance; the mark and the word say it without color. */
 .cc-ctrl__cell[data-support='native'] { background: color-mix(in srgb, var(--support-native) 16%, var(--bg-elevated)); }
@@ -376,6 +384,7 @@
 .cc-points__table thead th { vertical-align: bottom; }
 .cc-points__table thead th:first-child, .cc-points__table tbody th[scope='row'] { position: sticky; left: 0; z-index: 2; }
 .cc-points__table tbody th[scope='row'] { background: var(--surface); }
+.cc-points__frame { scroll-padding-left: 10.5rem; }
 /* Stage headers read as one flow: a numbered step and an arrow rule that runs into the next stage. */
 .cc-points__stage { position: relative; }
 .cc-points__step { display: block; margin-bottom: 0.2rem; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; color: var(--fg-subtle); }

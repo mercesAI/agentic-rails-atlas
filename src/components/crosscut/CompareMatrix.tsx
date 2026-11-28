@@ -139,13 +139,21 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(measure);
     };
+    // The browser scrolls a focused element only when it is wholly out of view, so a marker half under the sticky
+    // header row or dimension column would stay there: bring it fully into the frame's padded view (crosscut.css).
+    const onFocus = (e: FocusEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && t !== el && el.contains(t)) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
     schedule();
     el.addEventListener('scroll', schedule, { passive: true });
+    el.addEventListener('focusin', onFocus);
     const ro = new ResizeObserver(schedule);
     ro.observe(el);
     ro.observe(table);
     return () => {
       el.removeEventListener('scroll', schedule);
+      el.removeEventListener('focusin', onFocus);
       ro.disconnect();
       if (raf) cancelAnimationFrame(raf);
     };
