@@ -258,7 +258,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
       ) : (
         <div class="protocol-list lanes">
           {groups.map((g) => (
-            <section class="lane" data-family={g.family} aria-labelledby={`lane-${g.family}`}>
+            <section class="lane" data-family={g.family}>
               <div class="lane__head">
                 <span class="lane__n" aria-hidden="true">{pad2(g.index)}</span>
                 <h3 class="lane__name" id={`lane-${g.family}`}>{g.label}</h3>
@@ -316,8 +316,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
       ) : (
         <div class="changes">
           {changedDays.map((day) => (
-            <section class="changes__day" aria-label={`${day.date}, ${day.items.length} ${day.items.length === 1 ? 'change' : 'changes'}`}>
-              <p class="changes__date" aria-hidden="true"><time datetime={day.date}>{day.date}</time><span>{day.items.length} {day.items.length === 1 ? 'change' : 'changes'}</span></p>
+            <div class="changes__day">
+              <p class="changes__date"><time datetime={day.date}>{day.date}</time> <span>{day.items.length} {day.items.length === 1 ? 'change' : 'changes'}</span></p>
               <ol class="changes__list">
                 {day.items.map((e) => {
                   const p = e.protocol ? bySlug.get(e.protocol as (typeof protocols)[number]['slug']) : undefined;
@@ -333,7 +333,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
                   );
                 })}
               </ol>
-            </section>
+            </div>
           ))}
         </div>
       )}
