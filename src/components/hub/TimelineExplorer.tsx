@@ -226,7 +226,12 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
   useEffect(() => {
     const m = /^#lane-(.+)$/.exec(window.location.hash);
     if (!m) return;
-    const id = decodeURIComponent(m[1] ?? '');
+    let id: string;
+    try {
+      id = decodeURIComponent(m[1] ?? '');
+    } catch {
+      return; // A malformed fragment names no lane.
+    }
     if (!lanes.some((l) => l.id === id)) return;
     setLaneSel(new Set([id]));
     setFrom(null);
