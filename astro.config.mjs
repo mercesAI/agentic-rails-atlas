@@ -21,7 +21,16 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   build: { format: 'directory' },
-  integrations: [react(), mdx({ rehypePlugins: [rehypeGlossary, rehypeTableWrap] }), pagefind(), pruneCitations(), widePaths(), cspHashes()],
+  // The MDX option replaces markdown.rehypePlugins, so it names the heading plugins again: every MDX heading gets an id
+  // and its text is wrapped in a link to itself (lib/client/copy-link.ts copies that address on a click).
+  integrations: [
+    react(),
+    mdx({ rehypePlugins: [rehypeGlossary, rehypeTableWrap, rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'wrap' }]] }),
+    pagefind(),
+    pruneCitations(),
+    widePaths(),
+    cspHashes(),
+  ],
   vite: {
     plugins: [tailwindcss()],
     // Fonts and scripts stay files. Under 4 KB, Vite would turn a font subset into a data: URL,
