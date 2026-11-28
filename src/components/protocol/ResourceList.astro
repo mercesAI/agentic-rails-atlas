@@ -1,8 +1,16 @@
 ---
-/** Section F: resources grouped with "start here" first; badge, type, date, note and build-time GitHub metadata. */
+/**
+ * Section F: the "start here" resources as three wide cards, then the others grouped by kind under headings with
+ * counts (lib/lists.ts), two columns where the section is wide. Each entry: the link, one meta line (the badge as a
+ * ring glyph and word, type, publisher, date), the note and, for repositories, one line of build-time GitHub facts.
+ * Badges use the ring language of the site: a solid ring for official, a thin one for partner, dashed for
+ * community, double for academic; the word is always there.
+ */
 import ExternalLink from '../ui/ExternalLink.astro';
+import RichText from './RichText.astro';
 import type { Resource } from '../../lib/schemas';
 import { githubMeta } from './lib/load';
+import { groupResources } from './lib/lists';
 
 export interface Props {
   resources: Resource[];
@@ -13,34 +21,73 @@ const TYPE_LABELS: Record<string, string> = {
   tool: 'Tool or explorer', dataset: 'Dataset', community: 'Community',
 };
 const BADGE_LABELS: Record<string, string> = { official: 'Official', partner: 'Partner', community: 'Community', academic: 'Academic' };
-const resources = [...Astro.props.resources].sort((a, b) => Number(Boolean(b.startHere)) - Number(Boolean(a.startHere)));
+const { start, groups } = groupResources(Astro.props.resources);
 const nf = new Intl.NumberFormat('en-US');
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** The GitHub facts of a repository resource as short HTML phrases, or null when the snapshot has none. */
+const ghFacts = (r: Resource): { facts: string[]; asOf?: string } | null => {
+  const gh = githubMeta(r.github);
+  if (!gh) return null;
+  const facts: string[] = [];
+  if (gh.stars !== undefined) facts.push(`${nf.format(gh.stars)} ${gh.stars === 1 ? 'star' : 'stars'}`);
+  if (gh.lastCommit) facts.push(`last commit <time datetime="${esc(gh.lastCommit)}">${esc(gh.lastCommit)}</time>`);
+  if (gh.latestRelease) facts.push(`latest release <code>${esc(gh.latestRelease)}</code>`);
+  else if (gh.latestTag) facts.push(`latest tag <code>${esc(gh.latestTag)}</code>`);
+  return facts.length ? { facts, asOf: gh.fetchedAt } : null;
+};
+const entries = (list: Resource[]) => list.map((r) => ({ r, gh: ghFacts(r) }));
 ---
-<ul class="resource-list">
-  {resources.map((r) => {
-    const gh = githubMeta(r.github);
-    return (
-      <li class="resource" data-start-here={r.startHere ? 'true' : undefined}>
-        <p class="resource__title">
-          {r.startHere && <span class="resource__star" title="Start here"><span aria-hidden="true">*</span><span class="sr-only">Start here: </span></span>}
-          <ExternalLink href={r.url}>{r.title}</ExternalLink>
-        </p>
-        <p class="resource__meta">
-          <span class="resource__badge" data-badge={r.badge}>{BADGE_LABELS[r.badge]}</span>
-          <span>{TYPE_LABELS[r.type] ?? r.type}</span>
-          <span>{r.publisher}</span>
-          {r.date && <time datetime={r.date}>{r.date}</time>}
-        </p>
-        <p class="resource__note">{r.note}</p>
-        {gh && (gh.stars !== undefined || gh.lastCommit || gh.latestRelease || gh.latestTag) && (
-          <p class="resource__gh">
-            GitHub snapshot{gh.fetchedAt && <> of <time datetime={gh.fetchedAt}>{gh.fetchedAt}</time></>}:
-            {gh.stars !== undefined && <> {nf.format(gh.stars)} stars.</>}
-            {gh.lastCommit && <> Last commit <time datetime={gh.lastCommit}>{gh.lastCommit}</time>.</>}
-            {gh.latestRelease ? <> Latest release <code>{gh.latestRelease}</code>.</> : gh.latestTag && <> Latest tag <code>{gh.latestTag}</code>.</>}
+{start.length > 0 && (
+  <>
+    <h3 id="f-resources-start" class="resource-group__h">Start here</h3>
+    <ul class="resource-cards" data-wide>
+      {entries(start).map(({ r, gh }) => (
+        <li class="resource-card">
+          <p class="resource__kind">
+            <span class="resource__badge" data-badge={r.badge}>{BADGE_LABELS[r.badge]}</span>
+            <span>{TYPE_LABELS[r.type] ?? r.type}</span>
           </p>
-        )}
-      </li>
-    );
-  })}
-</ul>
+          <p class="resource-card__title"><ExternalLink href={r.url}>{r.title}</ExternalLink></p>
+          <p class="resource__meta">
+            <span>{r.publisher}</span>
+            {r.date && <time datetime={r.date}>{r.date}</time>}
+          </p>
+          <p class="resource__note"><RichText text={r.note} /></p>
+          {gh && (
+            <p class="resource__gh">
+              <span class="resource__gh-k">GitHub</span> <Fragment set:html={gh.facts.join(', ')} />
+              {gh.asOf && <>{' '}<span class="resource__gh-as-of">(as of <time datetime={gh.asOf}>{gh.asOf}</time>)</span></>}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  </>
+)}
+{groups.map((g) => (
+  <>
+    <h3 id={`f-resources-${g.id}`} class="resource-group__h">
+      {g.title}<span class="list-count"><span class="sr-only">, </span>{g.items.length}<span class="sr-only"> {g.items.length === 1 ? 'resource' : 'resources'}</span></span>
+    </h3>
+    <ul class="resource-list" data-wide>
+      {entries(g.items).map(({ r, gh }) => (
+        <li class="resource">
+          <p class="resource__title"><ExternalLink href={r.url}>{r.title}</ExternalLink></p>
+          <p class="resource__meta">
+            <span class="resource__badge" data-badge={r.badge}>{BADGE_LABELS[r.badge]}</span>
+            <span>{TYPE_LABELS[r.type] ?? r.type}</span>
+            <span>{r.publisher}</span>
+            {r.date && <time datetime={r.date}>{r.date}</time>}
+          </p>
+          <p class="resource__note"><RichText text={r.note} /></p>
+          {gh && (
+            <p class="resource__gh">
+              <span class="resource__gh-k">GitHub</span> <Fragment set:html={gh.facts.join(', ')} />
+              {gh.asOf && <>{' '}<span class="resource__gh-as-of">(as of <time datetime={gh.asOf}>{gh.asOf}</time>)</span></>}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  </>
+))}

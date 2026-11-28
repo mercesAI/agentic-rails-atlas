@@ -98,18 +98,69 @@
   .resp-key .persona-mono--sm { width: 1.75rem; height: 1.75rem; font-size: 0.75rem; }
 }
 
-/* ---------------------------------------------------------------- resources and publications */
-.resource-list, .pub-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.resource, .pub { padding: 0.75rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
-.resource__title, .pub__title { font-weight: 500; }
-.resource__star { display: inline-grid; place-items: center; width: 1.2rem; margin-right: 0.3rem; color: var(--family-ink, var(--accent)); font-weight: 700; }
-.resource__meta, .pub__meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.875rem; color: var(--fg-muted); }
-.resource__badge { padding: 0 0.45rem; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--fg); }
-.resource__badge[data-badge='official'] { border-style: solid; border-width: 2px; }
-.resource__badge[data-badge='community'] { border-style: dashed; }
-.resource__badge[data-badge='academic'] { border-style: double; border-width: 3px; }
-.resource__note, .pub__summary { font-size: 0.9375rem; }
-.resource__gh, .pub__verified { font-size: 0.875rem; color: var(--fg-muted); }
+/* ---------------------------------------------------------------- group counts (sections F and G) */
+.list-count {
+  display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.5rem; margin-left: 0.6rem; padding: 0 0.45rem; vertical-align: 0.2em;
+  font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; line-height: 1;
+  color: var(--family-ink, var(--fg-muted)); background: var(--family-soft, var(--surface)); border-radius: var(--radius-pill);
+}
+
+/* ---------------------------------------------------------------- resources (section F) */
+/* Badges in the ring language of the site, the word always beside the glyph: solid for official, thin for partner,
+   dashed for community, double for academic. */
+.resource__badge { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 560; color: var(--fg); }
+.resource__badge::before {
+  content: ''; flex: none; width: 0.8rem; height: 0.8rem; box-sizing: border-box; border-radius: 50%;
+  border: 2.5px solid var(--family-ink, var(--fg-muted));
+}
+.resource__badge[data-badge='partner']::before { border-width: 1.5px; }
+.resource__badge[data-badge='community']::before { border-width: 1.5px; border-style: dashed; }
+.resource__badge[data-badge='academic']::before { border-width: 3.5px; border-style: double; }
+.resource__kind, .resource__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.75rem; font-size: var(--text-sm); line-height: 1.45; color: var(--fg-muted); }
+.resource__note { font-size: 0.9375rem; line-height: 1.55; color: var(--fg); }
+/* GitHub facts: one small line of short phrases, the snapshot date last. */
+.resource__gh { font-size: var(--text-sm); line-height: 1.5; color: var(--fg-muted); }
+.resource__gh-k { margin-right: 0.2rem; font-weight: 600; color: var(--fg); }
+.resource__gh-as-of { color: var(--fg-subtle); }
+.resource__gh code { font-size: 0.875rem; }
+/* The places to start: three raised cards in a row where the section is wide; the title link covers the card (its
+   ::before, as ::after is the external-link glyph). */
+.resource-cards {
+  list-style: none; margin: var(--space-4) 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-4); align-items: stretch;
+}
+.resource-card {
+  position: relative; display: grid; align-content: start; gap: var(--space-2); max-width: none;
+  padding: var(--space-5) var(--space-5) var(--space-5); border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--elev-1);
+  transition: var(--tr-ui);
+}
+.psec .resource-card + .resource-card { margin-top: 0; }
+.resource-card:hover { box-shadow: var(--elev-2), var(--family-glow, none); translate: 0 -2px; }
+.resource-card:active { translate: 0 0; scale: 0.995; box-shadow: var(--elev-1); transition-duration: 60ms; }
+.resource-card__title { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 620; line-height: 1.3; letter-spacing: -0.01em; }
+.resource-card__title a { color: var(--fg); text-decoration: none; transition: color var(--dur-fast) var(--ease-out); }
+.resource-card__title a::before { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.resource-card:hover .resource-card__title a { color: var(--family-ink, var(--link)); }
+.resource-card .resource__gh { margin-top: var(--space-1); }
+/* The other resources: entries on hairlines, two columns where the section is wide. */
+.resource-list {
+  list-style: none; margin: var(--space-3) 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 var(--space-7); align-items: start;
+}
+.resource { display: grid; align-content: start; gap: var(--space-1); max-width: none; padding: var(--space-4) 0 var(--space-4); border-top: 1px solid var(--border); }
+.psec .resource + .resource { margin-top: 0; }
+.resource__title { font-weight: 560; font-size: 1.0625rem; line-height: 1.4; }
+@media (max-width: 559.98px) {
+  .psec .resource-group__h { margin-top: var(--space-8); }
+}
+
+/* ---------------------------------------------------------------- publications (section G) */
+.pub-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.pub { padding: 0.75rem 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.pub__title { font-weight: 500; }
+.pub__meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.875rem; color: var(--fg-muted); }
+.pub__summary { font-size: 0.9375rem; }
+.pub__verified { font-size: 0.875rem; color: var(--fg-muted); }
 .pub-none { padding: 0.75rem 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
 .pub__flag { font-size: 0.8125rem; }
 .pub__why { font-size: 0.9375rem; color: var(--fg-muted); }
