@@ -132,12 +132,18 @@
   -webkit-mask-image: radial-gradient(ellipse 60% 120% at 8% 30%, #000 10%, transparent 75%);
   opacity: 0.8;
 }
-/* A large catalog numeral, drawn as generated content so it never counts as page text. */
+/* A large catalog numeral, drawn as generated content with an empty alternative, so screen readers never
+   announce it (the first declaration is for browsers without the alternative syntax). It sits in the room the
+   plate keeps free on its right from 1100 px; below that it would sit behind the status line and chips, so it goes. */
 .proto-header__numeral { display: none; }
+.proto-header__plate { --numeral: clamp(6rem, 2.5rem + 9vw, 15rem); }
 .proto-header__plate::after {
-  content: attr(data-no); position: absolute; z-index: -1; right: var(--space-7); top: 50%; translate: 0 -52%;
-  font-family: var(--font-heading); font-weight: 700; font-size: clamp(7rem, 4rem + 9vw, 15rem); line-height: 0.8; letter-spacing: -0.07em;
+  content: attr(data-no); content: attr(data-no) / ''; position: absolute; z-index: -1; right: var(--space-7); top: 50%; translate: 0 -52%;
+  font-family: var(--font-heading); font-weight: 700; font-size: var(--numeral); line-height: 0.8; letter-spacing: -0.07em;
   color: color-mix(in srgb, var(--family-fill) 16%, transparent); pointer-events: none;
+}
+@media (max-width: 1099.98px) {
+  .proto-header__plate::after { display: none; }
 }
 .proto-header__id { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-6); }
 .proto-header__disc { box-shadow: 0 0 0 8px color-mix(in srgb, var(--family-fill) 12%, transparent), var(--elev-2); background: var(--bg-elevated) !important; }
@@ -168,7 +174,12 @@
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
 .proto-header__chips .chip-row .chip { background: var(--bg-elevated); border-color: transparent; box-shadow: var(--elev-1); }
 @media (min-width: 1100px) {
-  .proto-header__plate { grid-template-columns: minmax(0, 1fr); padding-right: clamp(10rem, 18vw, 20rem); }
+  /* The right padding keeps the numeral's room free of text: at least the numeral's width (two digits are under
+     1.2 times its size) plus its offset and a gap. */
+  .proto-header__plate {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: max(clamp(10rem, 18vw, 20rem), calc(var(--space-7) + var(--numeral) * 1.2 + var(--space-3)));
+  }
 }
 
 /* Key facts: tiles that sit on the lower edge of the plate. */
@@ -185,6 +196,7 @@
 .facts__value { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: break-word; }
 .facts__sub { font-size: var(--text-sm); color: var(--fg-muted); }
 .facts__sub time { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg); }
+.facts__age { line-height: 1.4; }
 .facts__note { font-size: var(--text-sm); color: var(--fg-muted); line-height: 1.45; }
 .facts__more > summary { min-height: 1.5rem; font-size: var(--text-sm); }
 .facts__more p { margin-top: 0.3rem; font-size: var(--text-sm); color: var(--fg-muted); line-height: 1.45; }
@@ -195,7 +207,6 @@
 @media (max-width: 1023.98px) {
   .proto-header { margin-bottom: var(--space-5); }
   .proto-header__plate { padding: var(--space-6) var(--space-5) var(--space-5); gap: var(--space-4); border-radius: var(--radius-lg); }
-  .proto-header__plate::after { font-size: 6.5rem; right: var(--space-4); top: auto; bottom: var(--space-3); translate: none; }
   .proto-header__id { gap: var(--space-4); align-items: start; }
   .proto-header__disc { width: 4rem !important; font-size: 0.9375rem !important; box-shadow: 0 0 0 5px color-mix(in srgb, var(--family-fill) 12%, transparent) !important; }
   .facts { margin-top: var(--space-3); padding-inline: 0; }
@@ -370,8 +381,11 @@
 }
 
 /* ---------------------------------------------------------------- sections */
-/* Sections span the content width; their children keep the measure unless they are wide (see the top). */
-.psec { overflow-wrap: break-word; min-width: 0; }
+/* Sections span the content width; their children keep the measure unless they are wide (see the top).
+   Running text is 17 px in every section, as in the explanation of section B (prose.css); blocks that set a
+   smaller step of their own (tables, captions, labels, compact lists) keep it. */
+.psec { overflow-wrap: break-word; min-width: 0; font-size: 1.0625rem; }
+.psec > :is(p, ul, ol):not([class]) { line-height: var(--leading-relaxed); }
 .psec > * + * { margin-top: 1rem; }
 .psec__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .psec__h { flex: 1 1 20rem; font-size: var(--text-2xl); letter-spacing: var(--tracking-tight); line-height: 1.15; }
