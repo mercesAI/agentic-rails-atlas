@@ -57,9 +57,14 @@ function cutPoints(word: string, separators: ReadonlySet<string>, min: number): 
       return;
     }
     // No separator left in this stretch: a long camelCase run of letters breaks before each capital that follows a
-    // lowercase letter. Only letters: a hex address or a hash has no words to break between (pages box those).
-    if (!camel || to - from < CAMEL_MIN || !/^\p{L}+$/u.test(word.slice(from, to))) return;
-    for (let i = from + 1; i < to - 1; i++) {
+    // lowercase letter. Only letters, apart from punctuation around them ("(authorizationState):"): a hex address or
+    // a hash has no words to break between (pages box those).
+    if (!camel) return;
+    const run = /^(\P{L}*)(\p{L}+)\P{L}*$/u.exec(word.slice(from, to));
+    if (!run || (run[2] ?? '').length < CAMEL_MIN) return;
+    const lo = from + (run[1] ?? '').length;
+    const hi = lo + (run[2] ?? '').length;
+    for (let i = lo + 1; i < hi - 1; i++) {
       if (/\p{Lu}/u.test(word[i]!) && /\p{Ll}/u.test(word[i - 1]!)) cuts.push(i);
     }
   };
@@ -113,11 +118,12 @@ export function breakParts(text: string, separators: ReadonlySet<string> = ID_SE
 
 /**
  * breakParts, plus a break after the opening bracket of a long call written in a sentence
- * (`validationRequest(validatorAddress, ...)`): eight or more characters before the bracket and six or more after it,
- * inside one word. Used for the step, caption and alternative text of the diagrams and the players.
+ * (`validationRequest(validatorAddress, ...)`): eight or more characters before the bracket and four or more after
+ * it, inside one word. The call is split first, so each side still gets its own breaks (`transferWith`
+ * `Authorization(`). Used for the step, caption and alternative text of the diagrams, the players and the playgrounds.
  */
 export function breakText(text: string, separators: ReadonlySet<string> = ID_SEPARATORS, min = BREAK_MIN): string[] {
-  return breakParts(text, separators, min).flatMap((piece) => piece.split(/(?<=\S{8}\()(?=\S{6})/));
+  return text.split(/(?<=\S{8}\()(?=\S{4})/).flatMap((piece) => breakParts(piece, separators, min));
 }
 
 /**

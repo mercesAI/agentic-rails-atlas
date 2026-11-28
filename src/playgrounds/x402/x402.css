@@ -88,9 +88,13 @@
 .x4-more__body { display: grid; gap: var(--space-3); padding: var(--space-2) 0 var(--space-1); }
 .x4-checks { list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 .x4-checks li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: var(--space-2); align-items: baseline; }
-/* A narrow bench gives the check text the room the mark column does not need ("Pass" and "Fail" fit 3.75rem). */
+/* A narrow bench gives the check text the room the mark column does not need ("Pass" and "Fail" fit 3.75rem); on the
+   narrowest the mark sits over its check, so the check has the whole width for its identifiers. */
 @container pg (max-width: 23.99rem) {
   .x4-checks li { grid-template-columns: 3.75rem minmax(0, 1fr); }
+}
+@container pg (max-width: 19.99rem) {
+  .x4-checks li { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
 }
 
 .x4-balances { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--fg-muted); }

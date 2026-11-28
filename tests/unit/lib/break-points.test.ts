@@ -31,6 +31,9 @@ describe('breakParts', () => {
     expect(breakParts('see transferWithAuthorization', PATH_SEPARATORS)).toEqual(['see transferWithAuthorization']);
     // A hex address has digits between its letters: no words to break between.
     expect(breakParts('0x547289319C3e6aedB179C0b8e8aF0B5ACd062603')).toEqual(['0x547289319C3e6aedB179C0b8e8aF0B5ACd062603']);
+    // Punctuation around the run does not stop it, a digit inside it does.
+    expect(breakParts('(transferWithAuthorization):')).toEqual(['(transfer', 'With', 'Authorization):']);
+    expect(breakParts('x402VersionNumberOfTheThing')).toEqual(['x402VersionNumberOfTheThing']);
   });
 
   it('keeps a URL scheme whole and breaks only paths in link text', () => {
@@ -70,7 +73,10 @@ describe('breakText', () => {
     const parts = breakText(text);
     expect(parts.join('')).toBe(text);
     expect(parts).toEqual(['calls validationRequest(', 'validatorAddress, agentId, requestURI)']);
+    // Each side of the call keeps its own breaks.
+    expect(breakText('transferWithAuthorization(payerAddress, to)')).toEqual(['transfer', 'With', 'Authorization(', 'payerAddress, to)']);
     expect(breakText('dev.ucp.common.payment.authentication')).toEqual(breakParts('dev.ucp.common.payment.authentication'));
+    expect(breakText('authorizationState(from, nonce)')).toEqual(['authorizationState(', 'from, nonce)']);
     // Short calls and brackets that open a phrase stay as they are.
     expect(breakText('read(slot) and (see the spec)')).toEqual(['read(slot) and (see the spec)']);
   });

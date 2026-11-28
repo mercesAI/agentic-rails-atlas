@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { breakParts } from '@/lib/break-points';
+import { breakParts, breakText } from '@/lib/break-points';
 import { cx } from './cx';
 
 /** Hyphenated words up to this length stay whole; a longer one may still wrap at its hyphens (as ui/Breakable.astro). */
@@ -24,13 +24,15 @@ export function Code({ children, blob = false, className, id }: { children: stri
       </code>
     );
   }
+  // A part that is a digest or an address (the tail of eip155:402402:0x1D00...8004) has no parts of its own: it may
+  // wrap anywhere, as a blob does, instead of running past the column.
   const parts = breakParts(children);
   return (
     <code id={id} className={cx('pg-code', className)}>
       {parts.map((p, i) => (
         <Fragment key={i}>
           {i > 0 && <wbr />}
-          {words(p)}
+          {isBlob(p.replace(/[.,;:)]+$/, '')) ? <span className="pg-blob">{p}</span> : words(p)}
         </Fragment>
       ))}
     </code>
@@ -63,9 +65,12 @@ export function Prose({ children }: { children: string }) {
   );
 }
 
-/** Plain text whose long identifiers wrap only between their parts (labels and sentences that name fields). */
+/**
+ * Plain text whose long identifiers wrap only between their parts (labels and sentences that name fields), including
+ * the two sides of a long call (`transferWithAuthorization(from, ...)`).
+ */
 export function Breakable({ children }: { children: string }) {
-  const parts = breakParts(children);
+  const parts = breakText(children);
   return (
     <>
       {parts.map((p, i) => (
