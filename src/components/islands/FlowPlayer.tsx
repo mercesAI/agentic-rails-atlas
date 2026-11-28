@@ -167,7 +167,7 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
   const baseId = idPrefix ?? `fp-${flow.id}`;
 
@@ -208,7 +208,7 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
     const list = listRef.current;
     const item = list?.querySelector<HTMLElement>('[aria-current="step"]');
     if (list && item) scrollIntoList(list, item);
-    const strip = scrollerRef.current;
+    const strip = stageRef.current;
     if (strip && strip.scrollWidth > strip.clientWidth + 1) {
       const lanes = [...strip.querySelectorAll<HTMLElement>('.fp__lane[data-active]')];
       if (lanes.length) {
@@ -376,6 +376,7 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
       {/* The stage is focusable so arrow keys and space work without reaching for the buttons. */}
       <div
         className="fp__stage"
+        ref={stageRef}
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         role="group"
@@ -385,9 +386,9 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
         data-boundary={step.crossesTrustBoundary ? 'true' : undefined}
         style={{ ['--fp-lanes' as string]: n, ['--fp-lane-min' as string]: laneMin }}
       >
-        {/* Lanes never get narrower than the longest word of an actor name; when they do not fit, only this strip
-            scrolls sideways (and follows the step), never the page. */}
-        <div className="fp__scroller" ref={scrollerRef}>
+        {/* Lanes never get narrower than the longest word of an actor name; when they do not fit, the stage (a tab
+            stop) scrolls sideways and follows the step, never the page. */}
+        <div className="fp__scroller">
         <div className="fp__lanes" style={{ gridTemplateColumns: `repeat(${n}, minmax(var(--fp-lane-min), 1fr))` }}>
           {flow.actors.map((a, i) => (
             <div
