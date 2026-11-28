@@ -1,33 +1,61 @@
 ---
 /**
- * Sticky left table of contents with read progress. The page script
- * (lib/reader.ts) marks the section in view (aria-current) and read sections
+ * Contents of the protocol page, in six reading groups with the section letters as coordinates.
+ * - variant "rail" (default): the sticky left list on wide screens, with the protocol's identity,
+ *   read progress and a marker that slides to the section in view.
+ * - variant "sheet": the same list inside the section sheet on small screens (links carry
+ *   data-sheet-link, so the rail's data-toc-link hooks stay unique).
+ * The page script (lib/reader.ts) marks the section in view (aria-current) and read sections
  * (data-read), stored in atlas:read:<slug>.
  */
-import { SECTION_IDS, SECTION_TITLES } from '../../lib/schemas';
+import { SECTION_IDS, SECTION_TITLES, type ProtocolMeta } from '../../lib/schemas';
+import Monogram from '../ui/Monogram.astro';
+import { SECTION_GROUPS, letterOf } from './section-groups';
 
 export interface Props {
   slug: string;
+  meta?: ProtocolMeta;
+  variant?: 'rail' | 'sheet';
 }
-const { slug } = Astro.props;
+const { slug, meta, variant = 'rail' } = Astro.props;
+const rail = variant === 'rail';
+const linkAttr = (id: string) => (rail ? { 'data-toc-link': id } : { 'data-sheet-link': id });
 ---
-<nav class="toc no-print" aria-labelledby="toc-h" data-toc={slug}>
-  <h2 id="toc-h" class="rail-title">On this page</h2>
-  <p class="toc__progress">
-    <span class="toc__bar" aria-hidden="true"><span class="toc__fill" data-toc-fill></span></span>
-    <span data-toc-count>0 of {SECTION_IDS.length} sections read</span>
-  </p>
-  <ol class="toc__list">
-    {SECTION_IDS.map((id) => (
-      <li>
-        <a href={`#${id}`} class="toc__link" data-toc-link={id}>
-          <span class="toc__dot" aria-hidden="true"></span>
-          <span class="toc__letter">{id.charAt(0).toUpperCase()}</span>
-          <span class="toc__title">{SECTION_TITLES[id]}</span>
-          <span class="sr-only toc__read-label" data-read-label></span>
-        </a>
-      </li>
+<nav class:list={['toc', `toc--${variant}`, 'no-print']} aria-labelledby={rail ? 'toc-h' : 'toc-sheet-h'} data-toc={rail ? slug : undefined}>
+  {rail && meta && (
+    <a class="toc__id" href="#proto-top" data-family={meta.family}>
+      <Monogram label={meta.monogram} family={meta.family} size="sm" />
+      <span class="toc__id-name">{meta.bubbleLabel}</span>
+      <span class="sr-only"> (back to the top of the page)</span>
+    </a>
+  )}
+  {rail && <h2 id="toc-h" class="toc__title">On this page</h2>}
+  {rail && (
+    <p class="toc__progress">
+      <span class="toc__bar" aria-hidden="true"><span class="toc__fill" data-toc-fill></span></span>
+      <span data-toc-count>0 of {SECTION_IDS.length} sections read</span>
+    </p>
+  )}
+  <div class="toc__groups" data-toc-groups={rail ? '' : undefined}>
+    {rail && <span class="toc__marker" aria-hidden="true" data-toc-marker></span>}
+    {SECTION_GROUPS.map((g, gi) => (
+      <div class="toc__group">
+        <p class="toc__group-name" id={`${variant}-group-${gi}`}>{g.label}</p>
+        <ol class="toc__list" aria-labelledby={`${variant}-group-${gi}`}>
+          {g.ids.map((id) => (
+            <li>
+              <a href={`#${id}`} class="toc__link" {...linkAttr(id)}>
+                <span class="toc__letter">{letterOf(id)}</span>
+                <span class="toc__title-text">{SECTION_TITLES[id]}</span>
+                <span class="toc__dot" aria-hidden="true"></span>
+                <span class="sr-only toc__read-label" data-read-label></span>
+                <span class="toc__ste-note" aria-hidden="true">Hidden in STE</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
     ))}
-  </ol>
-  <button type="button" class="link-btn toc__reset" data-toc-reset>Clear read marks</button>
+  </div>
+  {rail && <button type="button" class="link-btn toc__reset" data-toc-reset>Clear read marks</button>}
 </nav>

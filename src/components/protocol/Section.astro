@@ -3,9 +3,12 @@
  * One lettered section of the protocol page (ARCHITECTURE.md Section 5).
  * Always renders <section id data-section aria-labelledby> and the lettered h2,
  * even when its data file is missing, so the coverage checker reports gaps.
+ * The heading opens with a coordinate badge (the letter) and a tick-ruled divider;
+ * the group and the position (for example "Understand 01/20") sit beside it as coordinates.
  */
-import { SECTION_TITLES, type SectionId } from '../../lib/schemas';
+import { SECTION_IDS, SECTION_TITLES, type SectionId } from '../../lib/schemas';
 import InProgress from './InProgress.astro';
+import { groupOf } from './section-groups';
 
 export interface Props {
   id: SectionId;
@@ -15,6 +18,8 @@ export interface Props {
 }
 const { id, missing, class: className } = Astro.props;
 const letter = id.charAt(0).toUpperCase();
+const position = String(SECTION_IDS.indexOf(id) + 1).padStart(2, '0');
+const group = groupOf(id)?.label ?? '';
 ---
 <section
   id={id}
@@ -23,6 +28,10 @@ const letter = id.charAt(0).toUpperCase();
   class:list={['psec', className]}
   data-state={missing ? 'in-progress' : undefined}
 >
-  <h2 id={`${id}-h`} class="psec__h"><span class="psec__letter">{letter}.</span> {SECTION_TITLES[id]}</h2>
+  <div class="psec__head">
+    <h2 id={`${id}-h`} class="psec__h"><span class="psec__coord">{letter}<span class="psec__stop">.</span></span> {SECTION_TITLES[id]}</h2>
+    <p class="psec__meta" aria-hidden="true"><span>{group}</span><span class="psec__pos">{position}/{SECTION_IDS.length}</span></p>
+  </div>
+  <div class="tick-rule psec__rule" aria-hidden="true"></div>
   {missing ? <InProgress file={missing} /> : <slot />}
 </section>

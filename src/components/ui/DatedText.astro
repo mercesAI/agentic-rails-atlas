@@ -1,0 +1,14 @@
+---
+/** Text in which every YYYY-MM-DD date is a <time> that never breaks at its hyphens. */
+export interface Props {
+  text: string;
+  class?: string;
+}
+const { text, class: className } = Astro.props;
+const parts = text.split(/(\d{4}-\d{2}-\d{2})/);
+---
+<span class={className}>{parts.map((p, i) => (i % 2 === 1 ? <time datetime={p} class="dated">{p}</time> : p))}</span>
+
+<style>
+  .dated { white-space: nowrap; }
+</style>

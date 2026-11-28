@@ -9,7 +9,8 @@ import { ORBIT_CATEGORIES, type GuideLabel, type LayoutMode, type OrbitCategoryI
 
 export const SATELLITE_R = 7;
 export const ORBIT_BAND_H = 190;
-export const ORBIT_RING_EXTRA = 90;
+/** Height the ring adds under the chart; enough for the lowest family label to clear the arc labels. */
+export const ORBIT_RING_EXTRA = 150;
 
 export interface OrbitLayout {
   nodes: Record<string, PlacedNode>;

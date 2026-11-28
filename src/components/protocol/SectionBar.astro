@@ -1,0 +1,38 @@
+---
+/**
+ * Section navigation under 1024 px: a bar that sticks under the site header, names the section in
+ * view and the read count, and shows reading progress as a thin line in the family color. It opens
+ * a sheet with the grouped contents. lib/reader.ts keeps the bar current and runs the sheet.
+ */
+import { SECTION_IDS, SECTION_TITLES, type ProtocolMeta } from '../../lib/schemas';
+import Toc from './Toc.astro';
+
+export interface Props {
+  meta: ProtocolMeta;
+}
+const { meta } = Astro.props;
+const first = SECTION_IDS[0];
+---
+<div class="proto-bar no-print" data-proto-bar data-family={meta.family}>
+  <button type="button" class="proto-bar__btn" aria-haspopup="dialog" aria-controls="toc-sheet" data-sheet-open>
+    <span class="proto-bar__letter" data-bar-letter aria-hidden="true">{first.charAt(0).toUpperCase()}</span>
+    <span class="proto-bar__text">
+      <span class="sr-only">Sections. Now reading: </span>
+      <span class="proto-bar__title" data-bar-title>{SECTION_TITLES[first]}</span>
+      <span class="proto-bar__count" data-bar-count>0 of {SECTION_IDS.length} read</span>
+    </span>
+    <span class="proto-bar__icon" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="16" height="16" focusable="false"><path d="M3 4h10M3 8h10M3 12h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+    </span>
+  </button>
+  <span class="proto-bar__track" aria-hidden="true"><span class="proto-bar__fill" data-bar-fill></span></span>
+</div>
+<dialog id="toc-sheet" class="toc-sheet" aria-labelledby="toc-sheet-h" data-no-copy-link data-family={meta.family}>
+  <div class="toc-sheet__head">
+    <h2 id="toc-sheet-h" class="toc-sheet__title">{meta.bubbleLabel}: sections</h2>
+    <button type="button" class="btn btn--sm" data-sheet-close>Close</button>
+  </div>
+  <div class="toc-sheet__body">
+    <Toc slug={meta.slug} variant="sheet" />
+  </div>
+</dialog>

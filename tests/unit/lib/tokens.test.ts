@@ -1,0 +1,67 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SECTION_IDS } from '@/lib/schemas';
+import { SECTION_GROUPS } from '@/components/protocol/section-groups';
+import { groupByFamily, shortName, stackOrder } from '@/components/site/protocol-groups';
+
+const css = readFileSync(join(process.cwd(), 'src', 'styles', 'tokens.css'), 'utf8');
+
+/** Custom properties declared in the first rule block that follows `selector`. */
+function block(selector: string): Record<string, string> {
+  const start = css.indexOf(selector);
+  expect(start, selector).toBeGreaterThan(-1);
+  const open = css.indexOf('{', start);
+  let depth = 0;
+  let end = open;
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === '{') depth += 1;
+    if (css[i] === '}') depth -= 1;
+    if (depth === 0) {
+      end = i;
+      break;
+    }
+  }
+  const body = css.slice(open + 1, end);
+  return Object.fromEntries([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+}
+
+describe('tokens.css', () => {
+  it('declares the same light theme for data-theme="light" and for the light system preference', () => {
+    const chosen = block(":root[data-theme='light']");
+    const system = block(':root:not([data-theme])');
+    expect(Object.keys(chosen).length).toBeGreaterThan(40);
+    expect(system).toEqual(chosen);
+  });
+
+  it('has the type, space, radius and elevation scales', () => {
+    const root = block(':root {');
+    for (const t of ['--text-xs', '--text-sm', '--text-base', '--text-md', '--text-lg', '--text-xl', '--text-2xl', '--text-3xl', '--text-display']) expect(root[t], t).toBeDefined();
+    for (let i = 1; i <= 12; i++) expect(root[`--space-${i}`], `--space-${i}`).toBeDefined();
+    for (const r of ['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl', '--radius-pill']) expect(root[r], r).toBeDefined();
+    for (const e of ['--elev-1', '--elev-2', '--elev-3', '--ease-out', '--ease-enter']) expect(root[e], e).toBeDefined();
+    expect(root['--text-xs']).toBe('0.75rem');
+  });
+});
+
+describe('section groups', () => {
+  it('cover all twenty sections once, in order', () => {
+    expect(SECTION_GROUPS.flatMap((g) => g.ids)).toEqual([...SECTION_IDS]);
+    expect(SECTION_GROUPS.map((g) => g.label)).toEqual(['Understand', 'Evidence', 'Risk and controls', 'Market', 'Build', 'Check']);
+  });
+});
+
+describe('protocol groups', () => {
+  const p = (slug: string, family: 'identity-trust' | 'authorization-intent' | 'checkout-orders' | 'payment-execution', order: number) => ({ slug, family, order });
+  const list = [p('x402', 'payment-execution', 2), p('erc-8004', 'identity-trust', 1), p('ap2', 'authorization-intent', 7), p('visa-tap', 'identity-trust', 3), p('ucp', 'checkout-orders', 5)];
+
+  it('orders the eight by family in stack order, then by their order field', () => {
+    expect(stackOrder(list).map((x) => x.slug)).toEqual(['erc-8004', 'visa-tap', 'ap2', 'ucp', 'x402']);
+    expect(groupByFamily(list).map((g) => [g.index, g.items.length])).toEqual([[1, 2], [2, 1], [3, 1], [4, 1]]);
+  });
+
+  it('drops a trailing parenthetical from names', () => {
+    expect(shortName('Stripe MPP (Machine Payments Protocol)')).toBe('Stripe MPP');
+    expect(shortName('ERC-8004: Trustless Agents')).toBe('ERC-8004: Trustless Agents');
+  });
+});

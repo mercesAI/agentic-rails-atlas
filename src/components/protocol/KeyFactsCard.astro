@@ -1,27 +1,87 @@
 ---
-/** Right-rail summary card. The sourced key facts table lives in section A. */
-import StatusDot from '../ui/StatusDot.astro';
+/**
+ * Key facts of the masthead, shown once on the page: stewards, latest version (its label and its
+ * date as two fields), state as of (the verification date), first announced and 24 months of
+ * timeline activity. A row of tiles on wide screens; on small screens a "Key facts" toggle keeps
+ * the masthead short. The sourced key facts table lives in section A.
+ */
 import FreshnessBadge from '../ui/FreshnessBadge.astro';
-import { FAMILY_LABELS, LAYER_LABELS, type ProtocolMeta } from '../../lib/schemas';
-import { RAIL_LABELS } from './labels';
+import ActivityStrip from '../ui/ActivityStrip.astro';
+import DatedText from '../ui/DatedText.astro';
+import { monthlyActivity } from '../ui/activity';
+import { BUILD_DATE } from '../../lib/constants';
+import { versionParts } from '../../lib/version-label';
+import type { ProtocolMeta } from '../../lib/schemas';
 
 export interface Props {
   meta: ProtocolMeta;
+  eventDates?: string[];
 }
-const { meta } = Astro.props;
+const { meta, eventDates = [] } = Astro.props;
+const v = versionParts(meta.latestVersion.label, meta.latestVersion.date);
+const MONTHS = 24;
+const activity = monthlyActivity(eventDates, BUILD_DATE, MONTHS);
+const LONG_REST = 70;
 ---
-<section class="kf-card" aria-labelledby="kf-card-h" data-family={meta.family}>
-  <h2 id="kf-card-h" class="rail-title">Key facts</h2>
-  <dl class="kf-card__list">
-    <div><dt>Stewards</dt><dd>{meta.stewards.join(', ')}</dd></div>
-    <div><dt>Status</dt><dd><StatusDot status={meta.status} note={meta.statusNote} /></dd></div>
-    <div><dt>Latest version</dt><dd>{meta.latestVersion.label} <span class="kf-card__date">({meta.latestVersion.date})</span></dd></div>
-    <div><dt>First announced</dt><dd>{meta.firstAnnounced}</dd></div>
-    <div><dt>Family</dt><dd>{FAMILY_LABELS[meta.family]}</dd></div>
-    <div><dt>Primary layer</dt><dd>{LAYER_LABELS[meta.layerPrimary]}</dd></div>
-    <div><dt>Rails</dt><dd>{meta.rails.map((r) => RAIL_LABELS[r]).join(', ')}</dd></div>
-    <div><dt>License</dt><dd>{meta.license.spec}{meta.license.code ? `; code ${meta.license.code}` : ''}</dd></div>
+<section class="facts" aria-labelledby="facts-h" data-facts data-family={meta.family}>
+  <h2 id="facts-h" class="sr-only">Key facts</h2>
+  <button type="button" class="facts__toggle" aria-expanded="false" aria-controls="facts-body" data-facts-toggle>
+    <span>Key facts</span>
+    <span class="facts__toggle-hint">Stewards, version, dates</span>
+  </button>
+  <dl class="facts__body" id="facts-body">
+    <div class="facts__tile facts__tile--stewards">
+      <dt>Stewards</dt>
+      <dd>
+        <ul class="facts__stewards">{meta.stewards.map((s) => <li>{s}</li>)}</ul>
+      </dd>
+    </div>
+    <div class="facts__tile">
+      <dt>Latest version</dt>
+      <dd>
+        <DatedText class="facts__value" text={v.head} />
+        {v.showDate && <span class="facts__sub">{v.dateLabel} <time datetime={v.date}>{v.date}</time></span>}
+        {v.rest && (
+          v.rest.length > LONG_REST ? (
+            <details class="disclosure facts__more">
+              <summary>Version details</summary>
+              <p><DatedText text={v.rest} /></p>
+            </details>
+          ) : (
+            <DatedText class="facts__note" text={v.rest} />
+          )
+        )}
+      </dd>
+    </div>
+    <div class="facts__tile">
+      <dt>State as of</dt>
+      <dd>
+        <FreshnessBadge date={meta.lastVerified} />
+        <span class="facts__sub">First announced <time datetime={meta.firstAnnounced}>{meta.firstAnnounced}</time></span>
+      </dd>
+    </div>
+    <div class="facts__tile facts__tile--activity">
+      <dt>Timeline activity</dt>
+      <dd>
+        <ActivityStrip activity={activity} size="lg" />
+        <span class="facts__sub"><strong>{activity.total}</strong> {activity.total === 1 ? 'event' : 'events'} in {MONTHS} months; <a href="#m-timeline">timeline</a></span>
+      </dd>
+    </div>
   </dl>
-  <p class="kf-card__fresh"><FreshnessBadge date={meta.lastVerified} /></p>
-  <p class="kf-card__more"><a href="#a-tldr">Sourced key facts table</a></p>
 </section>
+
+<script>
+  // Small screens: the key facts start folded under a toggle (see protocol.css); wide screens always show them.
+  function initFacts() {
+    const root = document.querySelector<HTMLElement>('[data-facts]');
+    const btn = root?.querySelector<HTMLButtonElement>('[data-facts-toggle]');
+    if (!root || !btn || btn.dataset.bound) return;
+    btn.dataset.bound = 'true';
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(open));
+      root.toggleAttribute('data-open', open);
+    });
+  }
+  document.addEventListener('astro:page-load', initFacts);
+</script>
