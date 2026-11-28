@@ -894,7 +894,7 @@ function Stage(props: StageProps) {
 
   return (
     <div className="universe__stage" data-mode={mode}>
-      <div className="universe__toolbar">
+      <div className="universe__toolbar" data-print="hide">
         <div
           className="segmented u-seg"
           role="group"
@@ -1093,7 +1093,7 @@ function Stage(props: StageProps) {
             </div>
           </div>
           {zoomable ? (
-            <div className="u-zoom" role="group" aria-label="Zoom">
+            <div className="u-zoom" role="group" aria-label="Zoom" data-print="hide">
               <button type="button" className="u-zoom__btn" onClick={() => zoomBy(1.4)} aria-label="Zoom in">+</button>
               <button type="button" className="u-zoom__btn" onClick={() => zoomBy(1 / 1.4)} aria-label="Zoom out">-</button>
               <button type="button" className="u-zoom__btn" onClick={zoomReset}>Fit</button>
@@ -1107,6 +1107,7 @@ function Stage(props: StageProps) {
         <aside
           className="universe__aside"
           aria-label="Chart details"
+          data-print="hide"
           ref={props.asideRef}
           onBlur={(e) => {
             const next = e.relatedTarget as Node | null;
