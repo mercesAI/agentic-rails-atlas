@@ -16,7 +16,7 @@ import rehypeTableWrap from '../../lib/rehype-table-wrap';
 import { getGlossary, getPublications, getSourcesMap } from '../../lib/content';
 import { loadClaimsByProtocol, loadCompare, loadControlsMap, loadProtocolInfos } from '../../components/crosscut/lib/load';
 import { isFullTerm, openStubs, type GlossaryStub } from '../../components/crosscut/lib/glossary';
-import { bulletCount, plural, splitSections, tableRows, tablesOf, withoutTables } from '../../components/crosscut/lib/logs';
+import { bulletCount, phoneSafeHtml, plural, splitSections, tableRows, tablesOf, withoutTables } from '../../components/crosscut/lib/logs';
 import { BUILD_DATE } from '../../lib/constants';
 import '../../components/crosscut/crosscut.css';
 
@@ -55,7 +55,7 @@ function logText(path: string): string | null {
 /** Markdown to HTML for the page: headings one level down, external links marked, each table region named. */
 async function render(text: string, tableName = 'Table'): Promise<string> {
   const { code } = await md.render(text);
-  return code
+  return phoneSafeHtml(code)
     .replace(/<(\/?)h3/g, '<$1h4')
     .replace(/<(\/?)h2/g, '<$1h3')
     .replace(/<a href="http/g, '<a rel="noopener noreferrer external" href="http')

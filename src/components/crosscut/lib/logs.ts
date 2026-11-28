@@ -1,7 +1,9 @@
 /**
  * The Markdown logs that /methodology/ renders (research/blocked.md, research/conflicts.md, ATLAS_ERRATA.md): split
- * at their level-2 headings and counted, so each part can sit in a disclosure that states its size.
+ * at their level-2 headings and counted, so each part can sit in a disclosure that states its size; and their HTML
+ * made safe for a phone column.
  */
+import { breakHtml } from '../../../lib/break-points';
 
 export interface LogPart {
   /** The level-2 heading, or null for the text before the first one. */
@@ -78,3 +80,20 @@ export function tablesOf(md: string): string {
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** A word at least this long with no place to break (a hex address) scrolls sideways on its own. */
+const SCROLL_MIN = 28;
+
+/**
+ * Rendered log HTML for a phone column: long URLs, paths and dotted names may wrap after their separators
+ * (lib/break-points.ts), and a long word with none (a 42-character hex address) sits in a sideways-scrolling span,
+ * so neither widens the page nor splits inside a part.
+ */
+export function phoneSafeHtml(html: string): string {
+  return breakHtml(html)
+    .split(/(<[^>]*>)/)
+    .map((chunk) =>
+      chunk.startsWith('<') ? chunk : chunk.replace(new RegExp(`[^\\s]{${SCROLL_MIN},}`, 'g'), (w) => `<span class="cc-scrollword">${w}</span>`),
+    )
+    .join('');
+}

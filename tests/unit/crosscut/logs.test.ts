@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bulletCount, plural, splitSections, tableRows, tablesOf, withoutTables } from '../../../src/components/crosscut/lib/logs';
+import { bulletCount, phoneSafeHtml, plural, splitSections, tableRows, tablesOf, withoutTables } from '../../../src/components/crosscut/lib/logs';
 
 const log = `Intro line.
 
@@ -38,5 +38,14 @@ describe('methodology logs', () => {
     expect(bulletCount('- a\n- b\n  - nested is not counted\n- c')).toBe(3);
     expect(plural(1, 'entry', 'entries')).toBe('1 entry');
     expect(plural(184, 'entry', 'entries')).toBe('184 entries');
+  });
+  it('lets long URLs wrap after their separators and puts an unbreakable word in a scrolling span', () => {
+    const url = phoneSafeHtml('<p><a href="https://www.example.org/a/b">https://www.searchenginejournal.com/some/path</a></p>');
+    expect(url).toContain('href="https://www.example.org/a/b"');
+    expect(url).toContain('<wbr>');
+    expect(url).not.toContain('cc-scrollword');
+    const hex = phoneSafeHtml('<li>a proxy at 0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58 on Base</li>');
+    expect(hex).toContain('<span class="cc-scrollword">0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58</span>');
+    expect(phoneSafeHtml('<p>short words only</p>')).toBe('<p>short words only</p>');
   });
 });
