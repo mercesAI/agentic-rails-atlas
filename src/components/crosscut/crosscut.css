@@ -235,7 +235,9 @@
 .cc-diff-row[data-status='same'] > :is(th, td) { background: color-mix(in srgb, var(--bg-sunken) 55%, var(--bg-elevated)); }
 
 /* ================================================================ radar */
-.cc-radar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--space-4); }
+/* Two cards to a row from about 1000 px (one below): three would leave the polygon, which carries the comparison, at
+   about 140 px between its axis labels. */
+.cc-radar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 29rem), 1fr)); gap: var(--space-4); }
 .cc-radar-card {
   display: grid; grid-template-rows: auto auto 1fr; gap: var(--space-3);
   padding: var(--space-5); background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: var(--elev-1);
@@ -267,9 +269,10 @@
 .cc-radar__score { font-family: var(--font-mono); font-size: var(--text-base); font-weight: 700; line-height: 1.1; color: var(--family-ink, var(--fg)); }
 /* Wide cards: the chart in the middle, the six axis labels around it at their corners. */
 @container (min-width: 25rem) {
+  /* The label columns take the card's spare width, so the labels sit beside the chart's corners, not at the edges. */
   .cc-radar {
     column-gap: var(--space-2); row-gap: 0.15rem;
-    grid-template-columns: minmax(0, 7.75rem) minmax(8rem, 1fr) minmax(0, 7.75rem);
+    grid-template-columns: minmax(7.75rem, 1fr) minmax(8rem, 15rem) minmax(7.75rem, 1fr);
     grid-template-areas: 'top top top' 'ul chart ur' 'll chart lr' 'bottom bottom bottom';
   }
   .cc-radar__svg { grid-area: 2 / 2 / 4 / 3; width: 100%; max-width: 15rem; margin: 0; }
