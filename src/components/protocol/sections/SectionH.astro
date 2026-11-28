@@ -1,8 +1,10 @@
 ---
 import Section from '../Section.astro';
+import SectionStats from '../SectionStats.astro';
 import ThreatTable from '../ThreatTable.astro';
 import ResolvedDiagramView from '../ResolvedDiagramView.astro';
 import type { ProtocolPageContext } from '../lib/load';
+import { countBy, groupThreats, MITIGATION_ORDER, MITIGATION_TEXT, mitigationMarks, type Figure, type MarkRow } from '../lib/risk';
 
 export interface Props {
   ctx: ProtocolPageContext;
@@ -10,8 +12,32 @@ export interface Props {
 const { ctx } = Astro.props;
 const data = ctx.loaded.sidecars.security;
 const trust = ctx.trustDiagram;
+
+// The opener: threats by mitigation (the marks the records use) and one row of dots per STRIDE category.
+let figures: Figure[] = [];
+let rows: MarkRow[] = [];
+if (data) {
+  const byMitigation = countBy(data.threats, (t) => t.mitigatedBySpec, MITIGATION_ORDER);
+  figures = [
+    { value: data.threats.length, label: data.threats.length === 1 ? 'Threat' : 'Threats', lead: true },
+    ...MITIGATION_ORDER.map((m) => ({ value: byMitigation[m], label: MITIGATION_TEXT[m], mark: { kind: 'mitig' as const, value: m } })),
+  ];
+  rows = groupThreats(data.threats).map((g) => {
+    const n = g.threats.length;
+    const parts = MITIGATION_ORDER.filter((m) => g.byMitigation[m] > 0).map((m) => `${g.byMitigation[m]} ${MITIGATION_TEXT[m].toLowerCase()}`);
+    return {
+      label: g.label,
+      letter: g.stride,
+      href: n > 0 ? `#${g.id}` : undefined,
+      count: n,
+      marks: mitigationMarks(g).map((m) => ({ kind: 'mitig' as const, value: m })),
+      description: `${n === 1 ? 'threat' : 'threats'}${parts.length ? `: ${parts.join(', ')}` : ''}`,
+    };
+  });
+}
 ---
 <Section id="h-security" missing={data ? null : `${ctx.contentPath}security.json`}>
+  {data && <SectionStats id="h-security-stats" figures={figures} rows={rows} rowsTitle="By STRIDE category" />}
   {data && <ThreatTable security={data} />}
   {trust && (
     <>

@@ -1,0 +1,59 @@
+---
+/**
+ * Data text in sections H to L. Every YYYY-MM-DD date becomes a <time> that never breaks at its hyphens; long
+ * identifiers get break opportunities between their parts (ui/Breakable.astro), so a phone column neither splits a
+ * name inside a part nor scrolls sideways; a long hex address, which has no part to break at, scrolls sideways in its
+ * own small box on a narrow screen (lib/risk-client.ts gives that box a tab stop only while it overflows).
+ * With `identifiers`, identifier-like tokens (paths, URLs, addresses, field names) are set as code and the rest stays
+ * text (lib/risk.ts identifierSegments).
+ */
+import Breakable from '../ui/Breakable.astro';
+import { identifierSegments } from './lib/risk';
+
+export interface Props {
+  text: string;
+  identifiers?: boolean;
+}
+const { text, identifiers = false } = Astro.props;
+
+type Piece = { kind: 'text' | 'date' | 'code' | 'hex' | 'keep'; text: string };
+const pieces: Piece[] = [];
+const add = (kind: Piece['kind'], s: string) => {
+  if (s) pieces.push({ kind, text: s });
+};
+// An upper-case hyphenated name (a header such as PAYMENT-REQUIRED, SIGN-IN-WITH-X) stays on one line.
+const KEEP = /\b([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)\b/;
+const plain = (s: string) =>
+  s.split(/(\d{4}-\d{2}-\d{2}|0x[0-9a-fA-F]{24,})/).forEach((p, i) => {
+    if (i % 2 === 1) return add(p.startsWith('0x') ? 'hex' : 'date', p);
+    p.split(KEEP).forEach((q, j) => add(j % 2 === 1 && q.length <= 24 ? 'keep' : 'text', q));
+  });
+const code = (s: string) =>
+  s.split(/(0x[0-9a-fA-F]{24,})/).forEach((p, i) => {
+    if (i % 2 === 1) return add('hex', p);
+    // Spaces at either end stay outside the code, so its tinted box hugs the identifier.
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(p)!;
+    add('text', m[1]!);
+    add('code', m[2]!);
+    add('text', m[3]!);
+  });
+for (const seg of identifiers ? identifierSegments(text) : [{ text, code: false }]) (seg.code ? code : plain)(seg.text);
+---
+{pieces.map((p) =>
+  p.kind === 'date' ? (
+    <time datetime={p.text}>{p.text}</time>
+  ) : p.kind === 'hex' ? (
+    <span class="scroll-token" data-scroll-x><code>{p.text}</code></span>
+  ) : p.kind === 'code' ? (
+    <Breakable text={p.text} code />
+  ) : p.kind === 'keep' ? (
+    <span class="keep-id">{p.text}</span>
+  ) : (
+    <Breakable text={p.text} />
+  ),
+)}
+
+<script>
+  import { initScrollTokens } from './lib/risk-client';
+  document.addEventListener('astro:page-load', () => initScrollTokens());
+</script>

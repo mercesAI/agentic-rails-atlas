@@ -1,14 +1,27 @@
 ---
 import Section from '../Section.astro';
+import SectionStats from '../SectionStats.astro';
 import ControlsTable from '../ControlsTable.astro';
+import { SUPPORT_LABELS } from '../labels';
 import type { ProtocolPageContext } from '../lib/load';
+import { countBy, SUPPORT_ORDER, type Figure } from '../lib/risk';
 
 export interface Props {
   ctx: ProtocolPageContext;
 }
 const { ctx } = Astro.props;
 const data = ctx.loaded.sidecars.controls;
+// The opener: the fourteen controls by their support level in this protocol, with the marks the table uses.
+const figures: Figure[] = [];
+if (data) {
+  const bySupport = countBy(data.native, (c) => c.support, SUPPORT_ORDER);
+  figures.push(
+    { value: data.native.length, label: 'Controls', note: 'by support level', lead: true },
+    ...SUPPORT_ORDER.map((s) => ({ value: bySupport[s], label: SUPPORT_LABELS[s], mark: { kind: 'support' as const, value: s } })),
+  );
+}
 ---
 <Section id="i-controls" missing={data ? null : `${ctx.contentPath}controls.json`}>
+  {data && <SectionStats id="i-controls-stats" figures={figures} />}
   {data && <ControlsTable controls={data} />}
 </Section>
