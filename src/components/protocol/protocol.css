@@ -98,6 +98,14 @@
 :where(.psec, .psec > astro-island, .psec [data-wide-path]) > :where(:not([data-wide], .diagram-figure, .table-wrap, .fp, .sm, .pg):not([data-wide-path])) {
   max-width: var(--proto-measure);
 }
+/* Inside a wide block, text keeps the reading width too: its paragraphs, list items and captions stop at 46rem (the
+   measure of the running text), so no line runs the whole width of a wide figure, player or explorer, while stages,
+   canvases, tables and payload blocks keep the full width. A plain length, not --proto-measure: inside a wide block
+   the rail has stepped aside, and a narrow column in the block must not lose the rail's room again. Zero specificity,
+   so a component's own max-width wins; text in tables and drawings is left alone, and the playground lays out its own. */
+:where([data-wide], .diagram-figure, .fp, .sm) :where(p, li, figcaption):not(:where(svg *, table *)) {
+  max-width: 46rem;
+}
 /* Bars between the sections (the reading bar) keep the reading column. */
 :where(.proto__sections > :not(.psec)) { max-width: var(--proto-cap); }
 /* Reading line: how far down the page the reader is, a 2 px family-colored line right under the site header
