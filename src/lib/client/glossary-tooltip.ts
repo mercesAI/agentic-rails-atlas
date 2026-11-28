@@ -7,6 +7,7 @@
  * load once from the content-hashed /data/glossary.<hash>.json that Base.astro names in the
  * tooltip element's data-src (same origin, cached by the service worker).
  */
+import { splitBackticks } from '../backticks';
 import type { TooltipTerm } from '../glossary/lookup';
 
 /** Pointer rest on a term before its tooltip shows (focus shows it at once). */
@@ -92,18 +93,20 @@ function position(tip: HTMLElement, anchor: HTMLElement): void {
   tip.dataset.side = place.side;
 }
 
-/** Renders the plain definition as text, turning `code` spans into <code> instead of showing the backticks. */
+/**
+ * Renders the plain definition as text, turning `code` spans into <code> instead of showing the backticks, the same
+ * way the glossary page does (a definition with an odd number of backticks stays plain text).
+ */
 function fillPlain(el: HTMLElement, text: string): void {
-  text.split('`').forEach((part, i) => {
-    if (!part) return;
-    if (i % 2 === 1) {
+  for (const part of splitBackticks(text)) {
+    if (part.code) {
       const code = document.createElement('code');
-      code.textContent = part;
+      code.textContent = part.text;
       el.append(code);
     } else {
-      el.append(part);
+      el.append(part.text);
     }
-  });
+  }
 }
 
 async function show(anchor: HTMLElement, pin: boolean): Promise<void> {

@@ -4,10 +4,12 @@
  * tooltips render them), with break opportunities in long identifiers (Breakable.astro).
  */
 import Breakable from './Breakable.astro';
+import { splitBackticks } from '../../lib/backticks';
 
 export interface Props {
   text: string;
 }
-const pieces = Astro.props.text.split('`');
+// A text with an odd number of backticks stays plain (one stray backtick never turns the rest into code).
+const pieces = splitBackticks(Astro.props.text);
 ---
-{pieces.map((p, i) => (p ? <Breakable text={p} code={i % 2 === 1} /> : null))}
+{pieces.map((p) => <Breakable text={p.text} code={p.code} />)}
