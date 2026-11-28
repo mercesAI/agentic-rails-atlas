@@ -287,7 +287,8 @@ test.describe('QA-017 empty search results', () => {
   test('library, compare and glossary say when nothing matches', async ({ page }) => {
     // The library and compare search boxes live in client:visible islands; typing before
     // hydration leaves the text in the input without a React change event.
-    const hydratedSearch = () => page.locator('astro-island:not([ssr]) input[type="search"]').first();
+    // Scoped to main: the command palette's field (also a hydrated search input) sits outside it, in a closed dialog.
+    const hydratedSearch = () => page.locator('main astro-island:not([ssr]) input[type="search"]').first();
     await page.goto('/library/');
     await hydratedSearch().fill('zzzzqqq');
     await expect(page.getByText(/No entries match/)).toBeVisible();
