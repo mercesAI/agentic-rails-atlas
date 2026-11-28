@@ -2,9 +2,11 @@
 /**
  * Footer numbered source list. Item N carries id="src-N" so `<Cite>` markers
  * and the citation drawer can link to it. Unknown ids still get a numbered row.
+ * Styles: ./source-list.css (they win inside .prose, where hubs and tools render the list).
  */
 import ExternalLink from '../ui/ExternalLink.astro';
 import { getPageContext } from '../../lib/citations';
+import './source-list.css';
 
 export interface Props {
   page: string;
@@ -25,33 +27,39 @@ const TYPE_LABELS: Record<string, string> = {
   video: 'Video',
   other: 'Other',
 };
+const noun = order.length === 1 ? 'source' : 'sources';
 ---
 <section class="source-list" id="sources" aria-labelledby="sources-h">
-  <h2 id="sources-h">Sources</h2>
+  <div class="source-list__head">
+    <h2 id="sources-h" class="source-list__h">Sources</h2>
+    {order.length > 0 && <p class="source-list__count">{order.length}<span class="sr-only"> {noun}</span></p>}
+  </div>
   {order.length === 0 ? (
-    <p>No sources are attached to this page yet.</p>
+    <p class="source-list__lede">No sources are attached to this page yet.</p>
   ) : (
-    <ol class="source-list__items">
-      {order.map((id, i) => {
-        const s = ctx?.sources.get(id);
-        return (
-          <li id={`src-${i + 1}`} data-source-id={id}>
-            {s ? (
-              <>
-                <ExternalLink href={s.url}>{s.title}</ExternalLink>
-                <span class="source-list__meta">
-                  {s.publisher}. {TYPE_LABELS[s.type] ?? s.type}{s.primary ? ', primary source' : ''}.
-                  {s.published && <> Published <time datetime={s.published}>{s.published}</time>.</>}
-                  {' '}Accessed <time datetime={s.accessed}>{s.accessed}</time>.
-                  {s.archiveUrl && <> <a href={s.archiveUrl} rel="noopener noreferrer external">Archived copy<span class="sr-only"> (external link)</span></a>.</>}
-                </span>
-              </>
-            ) : (
-              <span class="source-list__missing">Source record <code>{id}</code> is missing from the registry.</span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      <ol class="source-list__items">
+        {order.map((id, i) => {
+          const s = ctx?.sources.get(id);
+          return (
+            <li id={`src-${i + 1}`} data-source-id={id}>
+              {s ? (
+                <>
+                  <ExternalLink href={s.url} class="source-list__title">{s.title}</ExternalLink>
+                  <span class="source-list__meta">
+                    {s.publisher}. {TYPE_LABELS[s.type] ?? s.type}{s.primary ? ', primary source' : ''}.
+                    {s.published && <> Published <time datetime={s.published}>{s.published}</time>.</>}
+                    {' '}Accessed <time datetime={s.accessed}>{s.accessed}</time>.
+                    {s.archiveUrl && <> <a href={s.archiveUrl} rel="noopener noreferrer external">Archived copy<span class="sr-only"> (external link)</span></a>.</>}
+                  </span>
+                </>
+              ) : (
+                <span class="source-list__missing">Source record <code>{id}</code> is missing from the registry.</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </>
   )}
 </section>
