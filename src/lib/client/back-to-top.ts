@@ -9,41 +9,19 @@
  *
  * At rest the button would sit over the text being read (or, on wide screens, over the right edge of wide blocks), so
  * the stylesheet shows it only while the reader scrolls back up: `data-up` is set after 48 px of upward scrolling and
- * cleared after 12 px downward. Protocol pages from 1024 px do without it: their sticky contents list has a Top link.
+ * cleared after 12 px downward (scroll-direction.ts). Protocol pages from 1024 px do without it: their sticky contents
+ * list has a Top link.
  */
+import { watchScrollDirection } from './scroll-direction';
 
 let observer: IntersectionObserver | null = null;
 let scrollBound = false;
-/** Upward scroll that shows the button, and downward scroll that hides it again (px). */
-const UP_SHOW = 48;
-const DOWN_HIDE = 12;
 
 function bindScrollDirection(): void {
   if (scrollBound) return;
   scrollBound = true;
-  let lastY = window.scrollY;
-  let run = 0;
-  let frame = 0;
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        const y = window.scrollY;
-        const d = y - lastY;
-        lastY = y;
-        if (!d) return;
-        // A change of direction starts a new run.
-        run = Math.sign(d) === Math.sign(run) ? run + d : d;
-        const btn = document.querySelector<HTMLElement>('[data-back-to-top]');
-        if (!btn) return;
-        if (run <= -UP_SHOW) btn.setAttribute('data-up', '');
-        else if (run >= DOWN_HIDE) btn.removeAttribute('data-up');
-      });
-    },
-    { passive: true },
-  );
+  // Bound once for the life of the document: the button is looked up on each change (the router swaps the page).
+  watchScrollDirection((up) => document.querySelector<HTMLElement>('[data-back-to-top]')?.toggleAttribute('data-up', up));
 }
 
 export function initBackToTop(): void {

@@ -195,14 +195,34 @@ test.describe('reading modes on /p/x402/', () => {
     // While the bar is on screen the dock steps aside.
     await page.locator('.reading-bar').scrollIntoViewIfNeeded();
     await expect(page.locator('[data-mode-dock]')).toHaveAttribute('data-bar-shown', '');
-    // Deep in section B it sticks to the bottom of the screen and names the mode.
+    // Deep in section B, reading on, it stays off the text; scrolling back up brings it to the bottom of the screen.
     await page.locator('#b-explanation h3').nth(4).scrollIntoViewIfNeeded();
+    await page.mouse.move(400, 400);
+    await page.mouse.wheel(0, 300);
     await expect(page.locator('[data-mode-dock]')).not.toHaveAttribute('data-bar-shown', '');
+    await expect(dock).toBeHidden();
+    await page.mouse.wheel(0, -200);
+    await expect(dock).toBeVisible();
     await expect(dock).toBeInViewport();
     await expect(dock).toContainText('Practitioner');
     await dock.click();
     await expect(page.locator('.reading-bar')).toBeInViewport();
     await expect(page.getByRole('radiogroup', { name: 'Reading mode' }).getByRole('radio', { name: 'Practitioner' })).toBeFocused();
+  });
+
+  test('the dock steps aside while the keyboard focus moves through the explanation', async ({ page }) => {
+    await page.goto('/p/x402/');
+    const dock = page.locator('[data-mode-dock] a');
+    const heading = page.locator('#b-explanation h3').nth(4);
+    await heading.scrollIntoViewIfNeeded();
+    await page.mouse.move(400, 400);
+    await page.mouse.wheel(0, -200);
+    await expect(dock).toBeVisible();
+    // A link that takes the focus from the keyboard is never under the dock.
+    await heading.locator('a').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('[data-mode-dock]')).toHaveAttribute('data-focus-in', '');
+    await expect(dock).toBeHidden();
   });
 });
 

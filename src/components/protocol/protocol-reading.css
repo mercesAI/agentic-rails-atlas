@@ -116,7 +116,7 @@
 
 /* ---------------------------------------------------------------- dock back to the reading bar (end of section B) */
 /* Sticks to the bottom of the screen while section B is in view; steps aside while the bar itself is on screen
-   (lib/mode-dock.ts sets data-bar-shown). */
+   (lib/mode-dock.ts sets data-bar-shown) and while the reader reads on (below). */
 .mode-dock {
   position: sticky; bottom: var(--space-4); z-index: 25;
   display: flex; justify-content: flex-start; margin-top: var(--space-8); pointer-events: none;
@@ -147,9 +147,21 @@
   opacity: 0; visibility: hidden; pointer-events: none;
   transition: var(--tr-ui), visibility 0s linear var(--dur-fast);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .mode-dock[data-bar-shown] .mode-dock__link { translate: 0 6px; }
+/* Reading on, the dock stays off the text: it shows while the reader scrolls back up (data-up), at its own place at the
+   end of the section (data-rest) or with the keyboard focus on it, and never while the keyboard focus moves through
+   the explanation (data-focus-in), so it never covers a focused link (lib/mode-dock.ts sets all three). */
+:root.js .mode-dock:not([data-rest]):is(:not([data-up]), [data-focus-in]) .mode-dock__link:not(:focus-visible) {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: var(--tr-ui), visibility 0s linear var(--dur-fast);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .mode-dock[data-bar-shown] .mode-dock__link,
+  :root.js .mode-dock:not([data-rest]):is(:not([data-up]), [data-focus-in]) .mode-dock__link:not(:focus-visible) { translate: 0 6px; }
+}
+/* Without scripting nothing tells the direction: the link waits at the end of the section instead of floating. */
+:root:not(.js) .mode-dock { position: static; }
+/* The mark after the dock takes no room. */
+.psec > .mode-dock__end { height: 0; margin: 0; }
 
 /* ---------------------------------------------------------------- what changed recently (section A) */
 /* A subsection like the others in A (its own h3), not a callout: one line for the window and the link to the

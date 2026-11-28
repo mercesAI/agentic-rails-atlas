@@ -3,7 +3,8 @@
  * Section B: the MDX body before the "Compare and compose" marker, rendered once by the layout and passed as HTML.
  * Dates in it become <time> elements and long identifiers in inline code get break opportunities (lib/body-html.ts);
  * the first spec-only block gets the id the reading bar links to. The section ends with a docked link back to the
- * reading bar (lib/mode-dock.ts), which sticks to the bottom of the screen while the explanation is in view.
+ * reading bar (lib/mode-dock.ts), which sticks to the bottom of the screen while the explanation is in view and shows
+ * there only while the reader scrolls back up, so it never sits over the text being read.
  */
 import Section from '../Section.astro';
 import { READING_MODES, READING_MODE_LABELS } from '../../../lib/reading-mode';
@@ -27,6 +28,8 @@ const body = markFirstSpecBlock(polishBodyHtml(html), FIRST_SPEC_ID);
       <span class="sr-only">, change it in the reading bar</span>
     </a>
   </div>
+  {/* On screen once the dock rests at its own place at the end of the section (lib/mode-dock.ts watches it). */}
+  <div class="mode-dock__end" data-mode-dock-end aria-hidden="true"></div>
 </Section>
 
 <script>
