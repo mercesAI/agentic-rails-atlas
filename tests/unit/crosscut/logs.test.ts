@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bulletCount, phoneSafeHtml, plural, splitSections, tableRows, tablesOf, withoutTables } from '../../../src/components/crosscut/lib/logs';
+import { bulletCount, keepDates, phoneSafeHtml, plural, splitSections, tableRows, tablesOf, withoutTables, wrapsAtHyphens } from '../../../src/components/crosscut/lib/logs';
 
 const log = `Intro line.
 
@@ -45,7 +45,28 @@ describe('methodology logs', () => {
     expect(url).toContain('<wbr>');
     expect(url).not.toContain('cc-scrollword');
     const hex = phoneSafeHtml('<li>a proxy at 0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58 on Base</li>');
-    expect(hex).toContain('<span class="cc-scrollword">0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58</span>');
+    expect(hex).toContain('<span class="cc-scrollword" tabindex="0">0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58</span>');
     expect(phoneSafeHtml('<p>short words only</p>')).toBe('<p>short words only</p>');
+  });
+  it('leaves a long hyphenated slug to wrap at its hyphens, in a link or in text', () => {
+    const link = phoneSafeHtml(
+      '<p><a href="https://fidoalliance.org/x/">https://fidoalliance.org/fido-alliance-to-develop-standards-for-trusted-ai-agent-interactions/</a></p>',
+    );
+    expect(link).not.toMatch(/cc-(scroll|cut)word/);
+    expect(link).toContain('fido-alliance-to-develop-standards-for-trusted-ai-agent-interactions/');
+    expect(phoneSafeHtml('<td>draft-ietf-webbotauth-httpsig-protocol-01</td>')).toBe('<td>draft-ietf-webbotauth-httpsig-protocol-01</td>');
+    expect(wrapsAtHyphens('google-opens-native-ai-checkout-to-eligible-shopify-merchants-490407')).toBe(true);
+    expect(wrapsAtHyphens('address-0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58')).toBe(false);
+  });
+  it('keeps every date whole, in text and in links, but never inside a tag', () => {
+    expect(phoneSafeHtml('<td>MPP IETF draft renamed 2026-09-09</td>')).toBe('<td>MPP IETF draft renamed <time datetime="2026-09-09">2026-09-09</time></td>');
+    expect(phoneSafeHtml('<a href="https://x.org/2026-09-09">on 2026-09-09</a>')).toBe('<a href="https://x.org/2026-09-09">on <time datetime="2026-09-09">2026-09-09</time></a>');
+    expect(keepDates('snapshot 20261007012440 and 12026-01-011')).toBe('snapshot 20261007012440 and 12026-01-011');
+  });
+  it('never puts a scrolling span inside a link: an unbreakable word there is cut with an ellipsis', () => {
+    const html = phoneSafeHtml('<p>See <a href="https://basescan.org/a">0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58</a> and 0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58.</p>');
+    expect(html).toContain('<a href="https://basescan.org/a"><span class="cc-cutword">0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58</span></a>');
+    expect(html).toContain(' and <span class="cc-scrollword" tabindex="0">0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58.</span>');
+    expect(html).not.toMatch(/<a [^>]*>[^]*cc-scrollword[^]*<\/a>/);
   });
 });

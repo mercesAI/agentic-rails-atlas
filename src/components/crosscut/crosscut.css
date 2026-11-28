@@ -577,9 +577,16 @@ a.cc-pchip:active { translate: 0 0; scale: 0.96; }
 .cc-md table { font-size: var(--text-sm); }
 .cc-md table :is(td, th) { min-width: 9rem; }
 .cc-md table :is(td, th):first-child { min-width: 4rem; white-space: nowrap; }
+/* On a phone the table scrolls sideways in its region; its text columns keep a readable line, not a 9rem sliver. */
+@media (max-width: 640px) {
+  .cc-md table :is(td, th):not(:first-child) { min-width: 15rem; }
+}
 .cc-errata-intro { color: var(--fg-muted); }
-/* A long word with no place to break scrolls sideways inside its line instead of widening the page. */
-.cc-scrollword { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: bottom; white-space: nowrap; scrollbar-width: thin; }
+/* A long word with no place to break scrolls sideways inside its line instead of widening the page (a tab stop
+   while it overflows, lib/scroll-words.ts); inside a link it is cut with an ellipsis, and the link text keeps it whole. */
+.cc-scrollword, .cc-cutword { display: inline-block; max-width: 100%; vertical-align: bottom; white-space: nowrap; }
+.cc-scrollword { overflow-x: auto; scrollbar-width: thin; border-radius: var(--radius-sm); }
+.cc-cutword { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 900px) {
   .cc-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cc-figure--lead { grid-row: auto; grid-column: 1 / -1; }

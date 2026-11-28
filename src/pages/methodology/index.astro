@@ -11,6 +11,7 @@ import { breadcrumbLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import FreshnessBadge from '../../components/ui/FreshnessBadge.astro';
 import ExternalLink from '../../components/ui/ExternalLink.astro';
+import DatedText from '../../components/ui/DatedText.astro';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import rehypeTableWrap from '../../lib/rehype-table-wrap';
 import { getGlossary, getPublications, getSourcesMap } from '../../lib/content';
@@ -52,14 +53,22 @@ function logText(path: string): string | null {
     .replace(/First prompt said/g, 'Initial brief said')
     .replace(/the first prompt/g, 'the initial brief');
 }
-/** Markdown to HTML for the page: headings one level down, external links marked, each table region named. */
-async function render(text: string, tableName = 'Table'): Promise<string> {
+/**
+ * Markdown to HTML for the page: headings one level down, external links marked, and each table region named. A
+ * table with no caption and no heading above it in its part gets the generic name "Table" from rehypeTableWrap; with
+ * `tableName` (a round of errata) it takes that name instead, so the regions of different parts are told apart.
+ */
+async function render(text: string, tableName?: string): Promise<string> {
   const { code } = await md.render(text);
-  return phoneSafeHtml(code)
+  const html = phoneSafeHtml(code)
     .replace(/<(\/?)h3/g, '<$1h4')
     .replace(/<(\/?)h2/g, '<$1h3')
-    .replace(/<a href="http/g, '<a rel="noopener noreferrer external" href="http')
-    .replace(/aria-label="Table, scrolls sideways when wide"/g, `aria-label="${tableName.replace(/"/g, '&quot;')}"`);
+    .replace(/<a href="http/g, '<a rel="noopener noreferrer external" href="http');
+  if (!tableName) return html;
+  const name = tableName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  return html
+    .replace(/aria-label="Table( \(table \d+\))?"/g, (_, n = '') => `aria-label="${name}${n}"`)
+    .replace(/<caption class="sr-only">Table( \(table \d+\))?<\/caption>/g, (_, n = '') => `<caption class="sr-only">${name}${n}</caption>`);
 }
 
 const blockedText = logText('/research/blocked.md');
@@ -245,7 +254,7 @@ const SECTIONS = [
             <summary><span class="cc-log__title">{r.p.short}</span><span class="cc-log__size">{plural(r.c.unverified, 'unverified claim')}</span></summary>
             <ul class="cc-log__body">
               {r.claims.filter((c) => c.confidence === 'unverified').map((c) => (
-                <li>{c.text} <code>{c.id}</code>{c.asOf && <> (as of <time datetime={c.asOf}>{c.asOf}</time>)</>}</li>
+                <li><DatedText text={c.text} /> <code>{c.id}</code>{c.asOf && <> (as of <time datetime={c.asOf}>{c.asOf}</time>)</>}</li>
               ))}
             </ul>
           </details>
@@ -269,7 +278,7 @@ const SECTIONS = [
               <thead><tr><th scope="col">Outcome</th><th scope="col">Host</th><th scope="col">Reason</th><th scope="col">Used by</th></tr></thead>
               <tbody>
                 {linkIssues.map((r) => (
-                  <tr><td>{r.outcome === 'fail' ? 'Failure' : 'Warning'}</td><td>{r.host}</td><td>{r.reason ?? `HTTP ${r.status}`}</td><td><code>{r.refs.join(', ')}</code></td></tr>
+                  <tr><td>{r.outcome === 'fail' ? 'Failure' : 'Warning'}</td><td>{r.host}</td><td>{r.reason ?? `HTTP ${r.status}`}</td><td><code><DatedText text={r.refs.join(', ')} /></code></td></tr>
                 ))}
               </tbody>
             </table>
@@ -334,7 +343,7 @@ const SECTIONS = [
         <div class="cc-logs">
           {errataRounds.map((r) => (
             <details class="disclosure cc-log" id={r.id}>
-              <summary><span class="cc-log__title">{r.title}</span><span class="cc-log__size">{plural(r.rows, 'correction')}</span></summary>
+              <summary><DatedText class="cc-log__title" text={r.title} /><span class="cc-log__size">{plural(r.rows, 'correction')}</span></summary>
               <div class="cc-md cc-log__body cc-log__body--wide" set:html={r.html} />
             </details>
           ))}
@@ -351,5 +360,9 @@ const SECTIONS = [
 
 <script>
   import { initFoldLinks } from '../../components/crosscut/lib/fold-links';
-  document.addEventListener('astro:page-load', initFoldLinks);
+  import { initScrollWords } from '../../components/crosscut/lib/scroll-words';
+  document.addEventListener('astro:page-load', () => {
+    initFoldLinks();
+    initScrollWords();
+  });
 </script>
