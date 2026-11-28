@@ -21,7 +21,7 @@ const TEXT_ROOM_COMPACT = 22;
 /** Space between the captions of a lower cluster and its family label, kept clear at every chart width. */
 const FAMILY_LABEL_GAP = 30;
 
-function emptyGuides(): LayoutGuides {
+export function emptyGuides(): LayoutGuides {
   return { rings: [], labels: [], hlines: [], vlines: [], spans: [] };
 }
 
@@ -45,7 +45,7 @@ function rowLabel(x: number, y: number, text: string): LayoutGuides['labels'][nu
   return { x, y, text, anchor: 'start', kind: 'row', ...(lines ? { lines } : {}) };
 }
 
-function byOrder(a: UniverseProtocol, b: UniverseProtocol): number {
+export function byOrder(a: UniverseProtocol, b: UniverseProtocol): number {
   return a.order - b.order || a.slug.localeCompare(b.slug);
 }
 
@@ -175,11 +175,14 @@ export const RAILS_X1 = 1110;
 export const RAILS_Y0 = 90;
 export const RAILS_ROW = 118;
 
-export function railsY(layer: Layer): number {
+/** Row of a layer on the Rails map; layers outside the identity-to-settlement span snap to the nearest end. */
+export function railsRow(layer: Layer): number {
   const i = RAILS_LAYERS.indexOf(layer);
-  // Layers outside the identity-to-settlement span snap to the nearest end.
-  const idx = i >= 0 ? i : layerIndex(layer) < layerIndex('identity-trust') ? 0 : RAILS_LAYERS.length - 1;
-  return RAILS_Y0 + idx * RAILS_ROW;
+  return i >= 0 ? i : layerIndex(layer) < layerIndex('identity-trust') ? 0 : RAILS_LAYERS.length - 1;
+}
+
+export function railsY(layer: Layer): number {
+  return RAILS_Y0 + railsRow(layer) * RAILS_ROW;
 }
 
 export function railsX(score: number): number {
