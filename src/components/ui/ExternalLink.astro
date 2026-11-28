@@ -17,8 +17,14 @@ const { href, class: className, title } = Astro.props;
 /** YYYY-MM-DD dates in the text (never inside a tag) stay whole: they never break at their hyphens. */
 const keepDates = (html: string) => html.replace(/(^|>)([^<]+)/g, (_m, open: string, text: string) => open + text.replace(/\d{4}-\d{2}-\d{2}/g, '<span class="keep-id">$&</span>'));
 const label = Astro.slots.has('default') ? keepDates(breakHtml(await Astro.slots.render('default'), PATH_SEPARATORS)) : '';
+/**
+ * The glyph is joined to the last word. A last word of 20 or more characters (an identifier such as
+ * DEFAULT_MAX_AMOUNT_PER_PAYMENT) may need a whole phone line, so its glyph stays free to wrap below it instead.
+ */
+const lastWord = label.replace(/<[^>]*>/g, '').replace(/&[#a-z0-9]+;/gi, 'x').trim().split(/\s+/).pop() ?? '';
+const loose = lastWord.length >= 20;
 ---
-<a href={href} class:list={['ext', className]} rel="noopener noreferrer external" title={title}><Fragment set:html={label} /></a>
+<a href={href} class:list={['ext', loose && 'ext--loose', className]} rel="noopener noreferrer external" title={title}><Fragment set:html={label} /></a>
 
 <style is:global>
   /* The glyph is the masked start padding of an inline box whose only content is a word joiner (U+2060): it is part
@@ -30,6 +36,10 @@ const label = Astro.slots.has('default') ? keepDates(breakHtml(await Astro.slots
     background-color: currentColor; opacity: 0.75;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5h5v5M9.5 2.5 3 9' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right center / 0.7em 0.7em no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5h5v5M9.5 2.5 3 9' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right center / 0.7em 0.7em no-repeat;
+  }
+  .ext--loose::after {
+    display: inline-block; width: 0.7em; height: 0.7em; padding: 0; margin-left: 0.2em; vertical-align: 0.05em;
+    -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain;
   }
   /* Forced colors would paint the glyph's fill as the page background: keep it in the link color. */
   @media (forced-colors: active) {
