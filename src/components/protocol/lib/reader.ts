@@ -638,7 +638,7 @@ export function initProtocolReader(): () => void {
       } catch {
         const details = src?.closest('details');
         if (details) details.open = true;
-        announce(`Copy is blocked here.${details ? ` The ${what ?? 'text'} is shown so you can select it.` : ''}`);
+        announce(`Copy is blocked here.${details ? ` The ${what || 'text'} is shown so you can select it.` : ''}`);
       }
     }
   };
