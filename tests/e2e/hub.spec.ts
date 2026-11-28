@@ -61,13 +61,28 @@ test('persona heatmap uses text values', async ({ page }) => {
 
 test('orbit cards link to mini pages or external primary sources', async ({ page }) => {
   await page.goto('/orbit/');
-  await expect(page.locator('.orbit-card__link a[href="/orbit/erc-3643/"]')).toHaveCount(1);
+  // A card with a page is one link (its title) that covers the card.
+  await expect(page.locator('.orbit-card.card--link .card__link[href="/orbit/erc-3643/"]')).toHaveCount(1);
   const external = page.locator('.orbit-card__link a.ext');
   expect(await external.count()).toBeGreaterThan(0);
   await expect(external.first()).toHaveAttribute('rel', /external/);
   await page.goto('/orbit/erc-3643/');
   await expect(page.locator('table').first()).toContainText('ERC-8004');
   await expect(page.getByRole('heading', { name: /come from T-REX/i })).toBeVisible();
+});
+
+test('orbit notes start folded, open in place and carry no copy-link buttons', async ({ page }) => {
+  await page.goto('/orbit/');
+  const note = page.locator('details.orbit-card__more').first();
+  await expect(note).not.toHaveAttribute('open', '');
+  await expect(note.locator('summary')).toHaveText(/Read the note .*\(\d+ words\)/);
+  await note.locator('summary').click();
+  await expect(note).toHaveAttribute('open', '');
+  await expect(note.locator('.orbit-card__body')).toBeVisible();
+  await expect(page.locator('.orbit-grid .copy-link')).toHaveCount(0);
+  // Relation chips show short names and carry the full name for assistive technology.
+  const chip = page.locator('.orbit-card .hub-rel a[href="/p/visa-tap/"]').first();
+  await expect(chip).toHaveAccessibleName(/^Visa TAP \(Visa Trusted Agent Protocol\)$/);
 });
 
 test('learn checklist progress survives a reload', async ({ page }) => {

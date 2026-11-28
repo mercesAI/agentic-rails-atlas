@@ -1,8 +1,8 @@
 ---
 /**
- * /orbit/: related protocols and standards as cards, grouped by category.
- * Starred items link to their mini page; the rest link to their primary
- * external source with an external-link marker (ATLAS_FOLLOWUP.md 2.3.5).
+ * /orbit/: related protocols and standards as index cards, grouped by category. An item with a page of its own
+ * is a linked card (the title link covers the card) with a visible page mark; any other card folds its note into
+ * a disclosure and links to its primary external source.
  */
 import { render } from 'astro:content';
 import Page from '../../layouts/Page.astro';
@@ -11,94 +11,181 @@ import { SITE_NAME } from '../../lib/constants';
 import Cite from '../../components/ui/Cite.astro';
 import Callout from '../../components/ui/Callout.astro';
 import Mode from '../../components/ui/Mode.astro';
+import Chip from '../../components/ui/Chip.astro';
 import ExternalLink from '../../components/ui/ExternalLink.astro';
 import BreakableCode from '../../components/ui/BreakableCode.astro';
+import Breakable from '../../components/ui/Breakable.astro';
 import SourceList from '../../components/protocol/SourceList.astro';
+import { stackOrder } from '../../components/site/protocol-groups';
 import { getClaimsMap, getOrbitEntries, getProtocols, getSourcesMap, scanCiteIds } from '../../lib/content';
 import { claimIdsToSourceIds, dedupe, setPageSources } from '../../lib/citations';
-import { groupOrbit, orbitLink, RELATION_LABELS } from '../../components/hub/lib/orbit';
-import { BUILD_DATE } from '../../lib/constants';
+import { chipSuffix, groupOrbit, groupRelations, noteWords, orbitLink, statusParts, ORBIT_CATEGORY_SHORT_LABELS } from '../../components/hub/lib/orbit';
+import { dateSpan, versionFields } from '../../components/hub/lib/dates';
 import '../../components/hub/hub.css';
 
 const page = Astro.url.pathname;
 const entries = await getOrbitEntries();
 const sources = await getSourcesMap();
 const claims = await getClaimsMap();
-const protocols = await getProtocols();
+const protocols = stackOrder(await getProtocols());
 const protocolBySlug = new Map(protocols.map((p) => [p.slug, p]));
+const rank = (slug: string) => protocols.findIndex((p) => p.slug === slug);
 const items = await Promise.all(
-  entries.map(async (e) => ({ ...e.data, entry: e, Content: e.data.starred ? null : (await render(e)).Content })),
+  entries.map(async (e) => ({
+    ...e.data,
+    entry: e,
+    Content: e.data.starred ? null : (await render(e)).Content,
+    words: e.data.starred ? 0 : noteWords(e.body),
+  })),
 );
 const groups = groupOrbit(items);
 const order = dedupe(
   groups.flatMap((g) => g.items.flatMap((i) => [...i.sources, ...(i.starred ? [] : claimIdsToSourceIds(scanCiteIds(i.entry.body), claims))])),
 ).filter((id) => id.startsWith('src-'));
 setPageSources(order, { page, sources, claims });
-const starred = items.filter((i) => i.starred).length;
-// Inline code in the card bodies may wrap between the parts of a long identifier.
+const withPage = items.filter((i) => i.starred).length;
+const relationCount = items.reduce((n, i) => n + i.relations.length, 0);
+const verified = dateSpan(items.map((i) => i.lastVerified));
+// Inline code in the notes may wrap between the parts of a long identifier.
 const components = { Cite, Callout, Mode, code: BreakableCode };
 ---
 <Page
   title="Orbit"
+  header="hub"
   seoTitle={`Orbit: the standards and programs around agent payments, from MCP and A2A to FIDO, EMVCo and ERC-3643 | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: 'Orbit', path: '/orbit/' }])]}
   eyebrow="Related protocols and standards"
-  lede="The protocols, programs and standards that circle the eight: agent messaging, identity, wallet permissions, machine money, card programs and the court cases that shape them. Starred items have a short page of their own."
-  lastVerified={BUILD_DATE}
+  lede="The protocols, programs and standards that circle the eight: agent messaging, identity, wallet permissions, machine money, card programs and the court cases that shape them. Cards marked Page open a short page of their own."
   prose={false}
-  wide
 >
-  <div class="hub">
-    <p class="hub__summary">
-      {items.length === 0 ? 'Orbit items are being written.' : `${items.length} items in ${groups.length} groups; ${starred} with a page of their own. Cards without one link to their primary source.`}
-    </p>
-    {groups.map((g) => (
-      <section class="orbit-group" id={g.category} aria-labelledby={`${g.category}-h`}>
-        <h2 id={`${g.category}-h`}>{g.label}</h2>
-        <ul class="orbit-grid">
-          {g.items.map((i) => {
-            const link = orbitLink(i, sources);
-            const Content = i.Content;
-            return (
-              <li>
-                <article class="orbit-card" data-starred={i.starred || undefined} id={`orbit-${i.slug}`} aria-labelledby={`orbit-${i.slug}-h`}>
-                  <header class="orbit-card__head">
-                    <h3 class="orbit-card__name" id={`orbit-${i.slug}-h`}>{i.name}</h3>
-                    {i.starred && <span class="orbit-card__star">Has a page</span>}
-                  </header>
-                  <p class="orbit-card__line">{i.oneLiner}</p>
-                  <dl class="orbit-card__meta">
-                    <dt>Steward</dt><dd>{i.steward}</dd>
-                    <dt>Status</dt><dd>{i.status}</dd>
-                    {i.latestVersion && <><dt>Latest</dt><dd>{i.latestVersion.label} (<time datetime={i.latestVersion.date}>{i.latestVersion.date}</time>)</dd></>}
-                  </dl>
-                  {Content && <div class="orbit-card__body"><Content components={components} /></div>}
-                  {i.relations.length > 0 && (
-                    <ul class="orbit-rel" aria-label={`How ${i.name} relates to the eight`}>
-                      {i.relations.map((r) => {
-                        const p = protocolBySlug.get(r.to);
-                        return (
-                          <li data-family={p?.family}>
-                            <a href={`/p/${r.to}/`} title={r.note}><span class="orbit-rel__type">{RELATION_LABELS[r.type] ?? r.type}</span> {p?.name ?? r.to}</a>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  {link && (
-                    <p class="orbit-card__link">
-                      {link.external
-                        ? <ExternalLink href={link.href}>Primary source<span class="sr-only"> for {i.name}</span></ExternalLink>
-                        : <a href={link.href}>Read the {i.name} page</a>}
-                    </p>
-                  )}
-                </article>
-              </li>
-            );
-          })}
+  <div slot="aside" class="hub-glance">
+    <p class="page-glance__title">Orbit at a glance</p>
+    <dl class="page-glance__figures">
+      <div><dt>Items</dt><dd>{items.length}</dd></div>
+      <div><dt>With a page</dt><dd>{withPage}</dd></div>
+      <div><dt>Relations to the eight</dt><dd>{relationCount}</dd></div>
+      <div><dt>Groups</dt><dd>{groups.length}</dd></div>
+    </dl>
+    {verified && (
+      <p class="hub-glance__foot">
+        Entries verified <time datetime={verified.from}>{verified.from}</time>{verified.to !== verified.from && <> to <time datetime={verified.to}>{verified.to}</time></>}
+      </p>
+    )}
+  </div>
+
+  <div class="hub-body orbit">
+    {items.length === 0 ? (
+      <p class="hub-empty">Orbit items are being written.</p>
+    ) : (
+      <nav class="hub-index" aria-label="Orbit groups">
+        <ul class="hub-index__list">
+          {groups.map((g) => (
+            <li>
+              <a class="hub-index__link" href={`#${g.category}`}>
+                <span>{ORBIT_CATEGORY_SHORT_LABELS[g.category]}</span>
+                <span class="hub-index__n">{g.items.length}</span>
+              </a>
+            </li>
+          ))}
         </ul>
-      </section>
-    ))}
+      </nav>
+    )}
+
+    {groups.map((g) => {
+      const pages = g.items.filter((i) => i.starred).length;
+      return (
+        <section class="hub-group" id={g.category} aria-labelledby={`${g.category}-h`}>
+          <header class="hub-group__head">
+            <h2 id={`${g.category}-h`}>{g.label}</h2>
+            <p class="hub-group__count">{g.items.length} {g.items.length === 1 ? 'item' : 'items'}{pages > 0 && `, ${pages} with a page`}</p>
+          </header>
+          <ul class="orbit-grid" data-no-copy-link>
+            {g.items.map((i) => {
+              const link = orbitLink(i, sources);
+              const Content = i.Content;
+              const status = statusParts(i.status);
+              const v = i.latestVersion ? versionFields(i.latestVersion.label, i.latestVersion.date) : null;
+              const rel = groupRelations(i.relations, rank);
+              return (
+                <li data-reveal>
+                  <article
+                    class:list={['card', 'hub-card', 'orbit-card', { 'card--link': i.starred }]}
+                    data-starred={i.starred || undefined}
+                    id={`orbit-${i.slug}`}
+                    aria-labelledby={`orbit-${i.slug}-h`}
+                  >
+                    <header class="orbit-card__head">
+                      <h3 class="card__title orbit-card__name" id={`orbit-${i.slug}-h`}>
+                        {i.starred ? <a class="card__link" href={`/orbit/${i.slug}/`}>{i.name}</a> : i.name}
+                      </h3>
+                      {i.starred && <span class="hub-page-mark" aria-hidden="true">Page<span class="hub-page-mark__arrow">&rarr;</span></span>}
+                    </header>
+                    <p class="card__text orbit-card__line">{i.oneLiner}</p>
+                    <dl class="orbit-card__facts">
+                      <div class="orbit-card__status">
+                        <dt class="sr-only">Status</dt>
+                        <dd><span class="hub-dot" data-tone={status.tone} aria-hidden="true"></span><span class="hub-clamp"><strong>{status.head}</strong><Breakable text={status.tail} /></span></dd>
+                      </div>
+                      <div>
+                        <dt>Steward</dt>
+                        <dd class="hub-clamp"><Breakable text={i.steward} /></dd>
+                      </div>
+                      {v && (
+                        <div>
+                          <dt>Latest</dt>
+                          <dd class="hub-clamp">
+                            <Breakable text={v.head} />{v.rest && <span class="hub-muted-inline"> · <Breakable text={v.rest} /></span>}{v.showDate && <span class="hub-muted-inline"> · <time datetime={v.date}>{v.date}</time></span>}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                    {rel.length > 0 && (
+                      <dl class="hub-rel" aria-label={`How ${i.name} relates to the eight`}>
+                        {rel.map((r) => (
+                          <div class="hub-rel__group">
+                            <dt>{r.label}</dt>
+                            <dd>
+                              <ul class="hub-rel__chips">
+                                {r.items.map((x) => {
+                                  const p = protocolBySlug.get(x.to);
+                                  const short = p?.bubbleLabel ?? x.to;
+                                  const suffix = p ? chipSuffix(short, p.name) : '';
+                                  return (
+                                    <li>
+                                      <Chip href={`/p/${x.to}/`} family={p?.family}>{short}{suffix && <span class="sr-only">{suffix}</span>}</Chip>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                    {Content && (
+                      <details class="disclosure orbit-card__more">
+                        <summary><span>Read the note<span class="sr-only"> on {i.name}</span> <span class="orbit-card__words">({i.words} words)</span></span></summary>
+                        <div class="orbit-card__body"><Content components={components} /></div>
+                      </details>
+                    )}
+                    {link?.external && (
+                      <p class="orbit-card__link">
+                        <ExternalLink href={link.href}>Primary source<span class="sr-only"> for {i.name}</span></ExternalLink>
+                      </p>
+                    )}
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      );
+    })}
     <SourceList page={page} />
   </div>
 </Page>
+
+<script>
+  import { initFolds } from '../../components/hub/lib/folds';
+  document.addEventListener('astro:page-load', () => initFolds('.orbit-card__more'));
+</script>

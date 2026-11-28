@@ -1,5 +1,9 @@
 ---
-/** /orbit/<slug>/: mini page for a starred orbit item (what it is, status, how it relates to the eight, sources). */
+/**
+ * /orbit/<slug>/: mini page for an orbit item with a page of its own. From 1100 px the note keeps a reading measure
+ * and a sticky fact card sits beside it (status, steward, latest version, primary source, relations to the eight);
+ * the relations table with its notes follows the note, then previous and next items of the same group.
+ */
 import { render } from 'astro:content';
 import Page from '../../layouts/Page.astro';
 import { articleLd, breadcrumbLd, trimDescription } from '../../lib/seo';
@@ -7,13 +11,16 @@ import { SITE_NAME } from '../../lib/constants';
 import Cite from '../../components/ui/Cite.astro';
 import Callout from '../../components/ui/Callout.astro';
 import Mode from '../../components/ui/Mode.astro';
+import Chip from '../../components/ui/Chip.astro';
 import ExternalLink from '../../components/ui/ExternalLink.astro';
 import Breakable from '../../components/ui/Breakable.astro';
 import BreakableCode from '../../components/ui/BreakableCode.astro';
 import SourceList from '../../components/protocol/SourceList.astro';
+import { shortName, stackOrder } from '../../components/site/protocol-groups';
 import { getClaimsMap, getOrbitEntries, getProtocols, getSourcesMap, scanCiteIds } from '../../lib/content';
 import { claimIdsToSourceIds, dedupe, setPageSources } from '../../lib/citations';
-import { ORBIT_CATEGORY_LABELS, RELATION_LABELS, type OrbitCategoryId } from '../../components/hub/lib/orbit';
+import { chipSuffix, groupOrbit, groupRelations, neighbors, statusParts, ORBIT_CATEGORY_LABELS, RELATION_LABELS, type OrbitCategoryId } from '../../components/hub/lib/orbit';
+import { versionFields } from '../../components/hub/lib/dates';
 import '../../components/hub/hub.css';
 
 export async function getStaticPaths() {
@@ -26,43 +33,129 @@ const item = entry.data;
 const page = Astro.url.pathname;
 const sources = await getSourcesMap();
 const claims = await getClaimsMap();
-const protocols = await getProtocols();
+const protocols = stackOrder(await getProtocols());
 const protocolBySlug = new Map(protocols.map((p) => [p.slug, p]));
+const rank = (slug: string) => protocols.findIndex((p) => p.slug === slug);
 setPageSources(dedupe([...claimIdsToSourceIds(scanCiteIds(entry.body), claims), ...item.sources]).filter((id) => id.startsWith('src-')), { page, sources, claims });
 const { Content } = await render(entry);
 const primary = item.sources.map((id) => sources.get(id)).find((s) => s?.primary) ?? sources.get(item.sources[0] ?? '');
 const category = ORBIT_CATEGORY_LABELS[item.category as OrbitCategoryId] ?? item.category;
+const status = statusParts(item.status);
+const v = item.latestVersion ? versionFields(item.latestVersion.label, item.latestVersion.date) : null;
+const rel = groupRelations(item.relations, rank);
+// Previous and next among the items of the same group that have a page, in the hub's order.
+const group = groupOrbit((await getOrbitEntries()).map((e) => e.data)).find((g) => g.category === item.category);
+const { prev, next } = neighbors((group?.items ?? []).filter((i) => i.starred), item.slug);
 ---
-<Page title={item.name} seoTitle={`${item.name}: how it relates to agent payment protocols | ${SITE_NAME}`} ogType="article" eyebrow={`Orbit: ${category}`} lede={item.oneLiner} lastVerified={item.lastVerified} jsonLd={[articleLd({ path: `/orbit/${item.slug}/`, headline: item.name, description: trimDescription(item.oneLiner), dateModified: item.lastVerified, about: item.name }), breadcrumbLd([{ name: 'Orbit', path: '/orbit/' }, { name: item.name, path: `/orbit/${item.slug}/` }])]}>
-  <dl class="orbit-facts">
-    <dt>Steward</dt><dd><Breakable text={item.steward} /></dd>
-    <dt>Status</dt><dd><Breakable text={item.status} /></dd>
-    {item.latestVersion && <><dt>Latest version</dt><dd><Breakable text={item.latestVersion.label} /> (<time class="keep-id" datetime={item.latestVersion.date}>{item.latestVersion.date}</time>)</dd></>}
-    {primary && <><dt>Primary source</dt><dd><ExternalLink href={primary.url}>{primary.title}</ExternalLink></dd></>}
-  </dl>
-
-  <Content components={{ Cite, Callout, Mode, code: BreakableCode }} />
-
-  <h2 id="relations">Relations at a glance</h2>
-  {item.relations.length === 0 ? (
-    <p>No documented relation to any of the eight protocols.</p>
-  ) : (
-    <div class="table-wrap" role="region" aria-labelledby="relations-caption" tabindex="0">
-      <table>
-        <caption id="relations-caption">How {item.name} relates to each protocol</caption>
-        <thead><tr><th scope="col">Protocol</th><th scope="col">Relation</th><th scope="col">Note</th></tr></thead>
-        <tbody>
-          {item.relations.map((r) => (
-            <tr>
-              <th scope="row"><a href={`/p/${r.to}/`}>{protocolBySlug.get(r.to)?.name ?? r.to}</a></th>
-              <td>{RELATION_LABELS[r.type] ?? r.type}</td>
-              <td>{r.note}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+<Page
+  title={item.name}
+  header="hub"
+  seoTitle={`${item.name}: how it relates to agent payment protocols | ${SITE_NAME}`}
+  ogType="article"
+  back={{ href: `/orbit/#${item.category}`, label: `Orbit: ${category}` }}
+  lede={item.oneLiner}
+  lastVerified={item.lastVerified}
+  prose={false}
+  jsonLd={[articleLd({ path: `/orbit/${item.slug}/`, headline: item.name, description: trimDescription(item.oneLiner), dateModified: item.lastVerified, about: item.name }), breadcrumbLd([{ name: 'Orbit', path: '/orbit/' }, { name: item.name, path: `/orbit/${item.slug}/` }])]}
+>
+  <div class="orbit-page">
+    <div class="orbit-page__rail" data-no-copy-link>
+      <section class="card orbit-facts" aria-labelledby="orbit-facts-h">
+        <h2 class="orbit-facts__title" id="orbit-facts-h">At a glance</h2>
+        <dl class="orbit-facts__list">
+          <div>
+            <dt>Status</dt>
+            <dd class="orbit-facts__status"><span class="hub-dot" data-tone={status.tone} aria-hidden="true"></span><span><strong>{status.head}</strong><Breakable text={status.tail} /></span></dd>
+          </div>
+          <div>
+            <dt>Steward</dt>
+            <dd><Breakable text={item.steward} /></dd>
+          </div>
+          {v && (
+            <div>
+              <dt>Latest version</dt>
+              <dd>
+                <span class="orbit-facts__value"><Breakable text={v.head} /></span>
+                {v.showDate && <span class="orbit-facts__sub">{v.dateLabel} <time datetime={v.date}>{v.date}</time></span>}
+                {v.rest && <span class="orbit-facts__sub"><Breakable text={v.rest} /></span>}
+              </dd>
+            </div>
+          )}
+          {primary && (
+            <div>
+              <dt>Primary source</dt>
+              <dd><ExternalLink href={primary.url}>{primary.title}</ExternalLink></dd>
+            </div>
+          )}
+        </dl>
+        {rel.length > 0 && (
+          <div class="orbit-facts__rel">
+            <h3 class="orbit-facts__subtitle">Relations to the eight</h3>
+            <dl class="hub-rel">
+              {rel.map((r) => (
+                <div class="hub-rel__group">
+                  <dt>{r.label}</dt>
+                  <dd>
+                    <ul class="hub-rel__chips">
+                      {r.items.map((x) => {
+                        const p = protocolBySlug.get(x.to);
+                        const short = p?.bubbleLabel ?? x.to;
+                        const suffix = p ? chipSuffix(short, p.name) : '';
+                        return <li><Chip href={`/p/${x.to}/`} family={p?.family}>{short}{suffix && <span class="sr-only">{suffix}</span>}</Chip></li>;
+                      })}
+                    </ul>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <a class="more-link orbit-facts__more" href="#relations">What each relation means</a>
+          </div>
+        )}
+      </section>
     </div>
-  )}
-  <p><a href={`/orbit/#orbit-${item.slug}`}>Back to the orbit</a></p>
+
+    <div class="orbit-page__main">
+      <div class="prose orbit-page__note">
+        <Content components={{ Cite, Callout, Mode, code: BreakableCode }} />
+
+        <h2 id="relations">Relations at a glance</h2>
+        {item.relations.length === 0 ? (
+          <p>No documented relation to any of the eight protocols.</p>
+        ) : (
+          <div class="table-wrap" role="region" aria-labelledby="relations-caption" tabindex="0">
+            <table class="orbit-rel-table">
+              <caption id="relations-caption">How {item.name} relates to each protocol</caption>
+              <thead><tr><th scope="col">Protocol</th><th scope="col">Relation</th><th scope="col">Note</th></tr></thead>
+              <tbody>
+                {item.relations.map((r) => (
+                  <tr>
+                    <th scope="row"><a href={`/p/${r.to}/`}>{shortName(protocolBySlug.get(r.to)?.name ?? r.to)}</a></th>
+                    <td>{RELATION_LABELS[r.type] ?? r.type}</td>
+                    <td>{r.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <nav class="hub-pager" aria-label={`More in ${category}`}>
+        {prev ? (
+          <a class="card card--link hub-pager__link" href={`/orbit/${prev.slug}/`} rel="prev">
+            <span class="hub-pager__dir"><span aria-hidden="true">&larr;</span> Previous</span>
+            <span class="hub-pager__title">{prev.name}</span>
+          </a>
+        ) : <span class="hub-pager__gap" aria-hidden="true"></span>}
+        <a class="hub-pager__all" href={`/orbit/#orbit-${item.slug}`}>Back to the orbit</a>
+        {next ? (
+          <a class="card card--link hub-pager__link hub-pager__link--next" href={`/orbit/${next.slug}/`} rel="next">
+            <span class="hub-pager__dir">Next <span aria-hidden="true">&rarr;</span></span>
+            <span class="hub-pager__title">{next.name}</span>
+          </a>
+        ) : <span class="hub-pager__gap" aria-hidden="true"></span>}
+      </nav>
+    </div>
+  </div>
   <SourceList page={page} />
 </Page>
