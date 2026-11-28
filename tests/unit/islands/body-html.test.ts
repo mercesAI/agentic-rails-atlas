@@ -23,6 +23,16 @@ describe('polishBodyHtml', () => {
     );
     expect(polishBodyHtml('<p>invalid_exact_evm_recipient_mismatch</p>')).toBe('<p>invalid_exact_evm_recipient_mismatch</p>');
     expect(polishBodyHtml('<p><code>x402Version</code></p>')).toBe('<p><code>x402Version</code></p>');
+    expect(polishBodyHtml('<p><code>TransferWithAuthorization(address,uint256)</code></p>')).toBe(
+      '<p><code>Transfer<wbr>With<wbr>Authorization(<wbr>address,<wbr>uint256)</code></p>',
+    );
+  });
+
+  it('leaves field names in table header cells whole', () => {
+    const html = '<table><tbody><tr><th scope="row"><code>authorization.validBefore</code></th><td><code>payment.instruments.credential</code></td></tr></tbody></table>';
+    expect(polishBodyHtml(html)).toBe(
+      '<table><tbody><tr><th scope="row"><code>authorization.validBefore</code></th><td><code>payment.<wbr>instruments.<wbr>credential</code></td></tr></tbody></table>',
+    );
   });
 
   it('keeps a date inside inline code on one line', () => {

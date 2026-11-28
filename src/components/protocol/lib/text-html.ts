@@ -17,11 +17,22 @@ const KEEP_MAX = 20;
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** One word without dates: separator breaks, else camelCase breaks, else a kept token, else plain. */
+/**
+ * The parts of one long word between which it may wrap: after the separators of a path, a dotted name or a
+ * snake_case field (lib/break-points.ts); in a word without those, between the words of a camelCase name and after
+ * the commas and the opening bracket of a signature ("TransferWith|Authorization(|address,|uint256)"). A short
+ * word is one part.
+ */
+export function wordPieces(word: string): string[] {
+  const pieces = breakParts(word);
+  if (pieces.length > 1 || word.length < BREAK_MIN) return pieces;
+  return word.split(/(?<=[a-z0-9])(?=[A-Z][a-z])|(?<=[,(])(?=[\w$])/).filter(Boolean);
+}
+
+/** One word without dates: its parts joined by break opportunities, a kept token, or plain. */
 function wordHtml(word: string): string {
   if (!word) return '';
-  let pieces = breakParts(word);
-  if (pieces.length === 1 && word.length >= BREAK_MIN) pieces = word.split(/(?<=[a-z0-9])(?=[A-Z][a-z])/);
+  const pieces = wordPieces(word);
   if (pieces.length > 1) return pieces.map(escape).join('<wbr>');
   if (/\S-\S/.test(word) && /\d/.test(word) && word.length <= KEEP_MAX) return `<span class="keep-id">${escape(word)}</span>`;
   return escape(word);

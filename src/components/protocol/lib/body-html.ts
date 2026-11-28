@@ -2,13 +2,14 @@
  * Build-time touches to the rendered HTML of section B (the MDX body), so the explanation reads well at every width:
  * - every YYYY-MM-DD date in running text becomes a <time> element, which never breaks at its hyphens (a date in
  *   inline code is held whole the same way, without the element);
- * - long identifiers in inline code (snake_case error codes, dotted names, paths) get break opportunities between
- *   their parts (lib/break-points.ts), so a phone line wraps after an underscore or a slash instead of mid-word;
+ * - long identifiers in inline code (snake_case error codes, dotted names, paths, camelCase signatures) get break
+ *   opportunities between their parts (wordPieces in text-html.ts), so a phone line wraps after an underscore, a
+ *   slash or a comma instead of mid-word;
  * - the first spec-only block gets an id, so the reading bar can link to it in Spec-deep mode.
  * Code blocks (<pre>), scripts, styles and existing <time> elements are left alone; tags and attribute values are
  * never changed. Pure string functions, unit tested in tests/unit/islands/body-html.test.ts.
  */
-import { breakParts } from '../../../lib/break-points';
+import { wordPieces } from './text-html';
 
 /** Id of the first block that Spec-deep adds to section B (the reading bar links to it in that mode). */
 export const FIRST_SPEC_ID = 'b-spec-first';
@@ -29,21 +30,31 @@ function datesToTime(text: string): string {
   return text.replace(DATE, (d) => `<time datetime="${d}">${d}</time>`);
 }
 
-/** Break opportunities in one text chunk of inline code; a date inside it stays on one line. */
+/** Break opportunities in one text chunk of inline code (text-html.ts wordPieces); a date inside it stays on one line. */
 function codeText(text: string): string {
-  return breakParts(text)
-    .map((piece) => piece.replace(DATE, (d) => `<span class="keep-id">${d}</span>`))
-    .join('<wbr>');
+  return text
+    .split(/(\s+)/)
+    .map((token) =>
+      /^\s*$/.test(token)
+        ? token
+        : wordPieces(token)
+            .map((piece) => piece.replace(DATE, (d) => `<span class="keep-id">${d}</span>`))
+            .join('<wbr>'),
+    )
+    .join('');
 }
 
 /**
  * Applies the date and inline-code rules to an HTML fragment. Text inside <pre>, <script>, <style>, <textarea> and
- * <time> is copied unchanged; text inside <code> (outside <pre>) gets identifier breaks; other text gets <time> dates.
+ * <time> is copied unchanged; text inside <code> (outside <pre>) gets identifier breaks, except in a table header
+ * cell (a field name is the key of its row: it stays whole and the table scrolls instead, and Chrome would break at
+ * a <wbr> even under white-space: nowrap); other text gets <time> dates.
  */
 export function polishBodyHtml(html: string): string {
   const out: string[] = [];
   const skip: string[] = [];
   let code = 0;
+  let th = 0;
   for (const chunk of html.split(/(<[^>]*>)/)) {
     if (!chunk) continue;
     if (chunk.startsWith('<')) {
@@ -58,10 +69,11 @@ export function polishBodyHtml(html: string): string {
           if (at >= 0) skip.splice(at, 1);
         } else if (!selfClosing) skip.push(name);
       } else if (name === 'code' && !selfClosing) code += closing ? -1 : 1;
+      else if (name === 'th' && !selfClosing) th = Math.max(0, th + (closing ? -1 : 1));
       continue;
     }
     if (skip.length) out.push(chunk);
-    else if (code > 0) out.push(codeText(chunk));
+    else if (code > 0) out.push(th > 0 ? chunk : codeText(chunk));
     else out.push(datesToTime(chunk));
   }
   return out.join('');
