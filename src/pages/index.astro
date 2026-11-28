@@ -623,10 +623,13 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .pcard__facts time { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 500; }
   .pcard .activity { width: 100%; }
   .card.pcard { display: flex; flex-direction: column; }
-  /* In a narrow card a value may take two lines; every value then holds two lines, so the footers of a lane keep one
-     height and their dashed dividers line up (the footer sits at the foot of the card). */
-  @container (max-width: 25rem) {
-    .pcard__facts dd { min-height: calc(2 * 1.6em); min-height: 2lh; }
+  /* In a narrow card beside others a value may take two lines; every value then holds two lines, so the footers of a
+     lane keep one height and their dashed dividers line up (the footer sits at the foot of the card). A card alone in
+     its row (phones) keeps its own height. */
+  @media (min-width: 720px) {
+    @container (max-width: 25rem) {
+      .lane__cards:not([data-count='1']) .pcard__facts dd { min-height: 2lh; }
+    }
   }
   /* Hover and press: the card lifts with a family glow, the plate deepens, the bubble turns and the arrow travels. */
   .pcard:hover .pcard__plate { background: var(--family-block-strong); }
