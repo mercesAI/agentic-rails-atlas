@@ -1,36 +1,62 @@
 ---
-/** Section L: stewards, implementers, SDKs, dated metrics, costs and an optional chart. */
+/**
+ * Section L: stewards, implementers, SDKs, dated metrics, costs and an optional chart. The opener counts what the
+ * section lists. Metrics are stat rows: the figure at 20 px with its unit and date under it, the definition and
+ * caveats beside it; a unit is never glued after a figure that already says it in words.
+ */
 import Section from '../Section.astro';
+import SectionStats from '../SectionStats.astro';
 import MetricChart from '../MetricChart.astro';
+import RiskText from '../RiskText.astro';
 import Cite from '../../ui/Cite.astro';
 import ConfidenceBadge from '../../ui/ConfidenceBadge.astro';
 import ExternalLink from '../../ui/ExternalLink.astro';
 import type { ProtocolPageContext } from '../lib/load';
+import { countBy, IMPLEMENTER_STATUS_ORDER, IMPLEMENTER_STATUS_TEXT, metricFigure, plural, type Figure } from '../lib/risk';
 
 export interface Props {
   ctx: ProtocolPageContext;
 }
 const { ctx } = Astro.props;
 const data = ctx.loaded.sidecars.ecosystem;
-const STATUS: Record<string, string> = { announced: 'Announced', pilot: 'Pilot', beta: 'Beta', live: 'Live', unknown: 'Unknown' };
 const REGISTRY: Record<string, string> = { npm: 'npm', pypi: 'PyPI', crates: 'crates.io', go: 'Go', rubygems: 'RubyGems', maven: 'Maven', other: 'Other' };
-const nf = new Intl.NumberFormat('en-US');
 const costs = Array.isArray(data?.costs) ? data.costs : [];
+const figures: Figure[] = [];
+if (data) {
+  const byStatus = countBy(data.implementers, (i) => i.status, IMPLEMENTER_STATUS_ORDER);
+  const statusNote = IMPLEMENTER_STATUS_ORDER.filter((s) => byStatus[s] > 0)
+    .map((s) => `${byStatus[s]} ${IMPLEMENTER_STATUS_TEXT[s].toLowerCase()}`)
+    .join(', ');
+  const disputed = data.metrics.filter((m) => m.disputed).length;
+  figures.push(
+    { value: data.implementers.length, label: data.implementers.length === 1 ? 'Implementer' : 'Implementers', note: statusNote || undefined, lead: true },
+    { value: data.stewards.length, label: data.stewards.length === 1 ? 'Steward' : 'Stewards' },
+    { value: data.sdks.length, label: 'SDKs and packages' },
+    { value: data.metrics.length, label: data.metrics.length === 1 ? 'Dated metric' : 'Dated metrics', note: disputed ? `${disputed} disputed` : undefined },
+    { value: costs.length, label: costs.length === 1 ? 'Cost item' : 'Cost items' },
+  );
+}
 ---
 <Section id="l-ecosystem" missing={data ? null : `${ctx.contentPath}ecosystem.json`}>
   {data && (
     <>
+      <SectionStats id="l-ecosystem-stats" figures={figures} />
       <h3 id="l-ecosystem-stewards">Stewards</h3>
-      <ul>{data.stewards.map((s) => <li><strong>{s.name}</strong>: {s.role} <Cite ids={s.sources.join(' ')} /></li>)}</ul>
+      <ul class="stewards">{data.stewards.map((s) => <li><strong><RiskText text={s.name} /></strong>: <RiskText text={s.role} /> <Cite ids={s.sources.join(' ')} /></li>)}</ul>
       <h3 id="l-ecosystem-implementers">Implementers and deployments</h3>
       {data.implementers.length === 0 ? <p>No implementer is recorded yet.</p> : (
-        <div class="table-wrap" role="region" aria-labelledby="impl-caption" tabindex="0">
-          <table>
-            <caption id="impl-caption">Implementers ({data.implementers.length})</caption>
-            <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
-            <tbody>
+        <div class="table-wrap risk-table risk-table--stack impl-table">
+          <table role="table">
+            <caption id="impl-caption" class="sr-only">Implementers ({data.implementers.length})</caption>
+            <colgroup><col class="impl-table__c-name" /><col /><col class="impl-table__c-status" /></colgroup>
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Name</th><th scope="col" role="columnheader">Role</th><th scope="col" role="columnheader">Status</th></tr></thead>
+            <tbody role="rowgroup">
               {data.implementers.map((i) => (
-                <tr><th scope="row">{i.name}</th><td>{i.role} <Cite ids={i.sources.join(' ')} /></td><td>{STATUS[i.status]}</td></tr>
+                <tr role="row">
+                  <th scope="row" role="rowheader"><RiskText text={i.name} /></th>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Role</span><RiskText text={i.role} /> <Cite ids={i.sources.join(' ')} /></td>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Status</span><span class="impl-status" data-status={i.status}><span class="impl-status__dot" aria-hidden="true"></span>{IMPLEMENTER_STATUS_TEXT[i.status]}</span></td>
+                </tr>
               ))}
             </tbody>
           </table>
@@ -39,50 +65,66 @@ const costs = Array.isArray(data?.costs) ? data.costs : [];
       {data.sdks.length > 0 && (
         <>
           <h3 id="l-ecosystem-sdks">SDKs and packages</h3>
-          <ul class="sdk-list">
-            {data.sdks.map((s) => (
-              <li><span class="sdk-list__reg">{REGISTRY[s.registry]}</span> <ExternalLink href={s.url}><code>{s.name}</code></ExternalLink>{s.version && <> version <code>{s.version}</code></>}{s.note && <>: {s.note}</>}</li>
-            ))}
-          </ul>
+          <div class="table-wrap risk-table risk-table--stack sdk-table">
+            <table role="table">
+              <caption class="sr-only">SDKs and packages ({data.sdks.length})</caption>
+              <colgroup><col class="sdk-table__c-name" /><col class="sdk-table__c-reg" /><col class="sdk-table__c-version" /><col /></colgroup>
+              <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Package</th><th scope="col" role="columnheader">Registry</th><th scope="col" role="columnheader">Version</th><th scope="col" role="columnheader">Note</th></tr></thead>
+              <tbody role="rowgroup">
+                {data.sdks.map((s) => (
+                  <tr role="row">
+                    <th scope="row" role="rowheader" class="sdk-table__name"><ExternalLink href={s.url}><code>{s.name}</code></ExternalLink></th>
+                    <td role="cell" class="sdk-table__reg"><span class="cell-label" aria-hidden="true">Registry</span>{REGISTRY[s.registry]}</td>
+                    <td role="cell" class:list={['sdk-table__version', !s.version && 'is-empty']}>{s.version && <><span class="cell-label" aria-hidden="true">Version</span><code>{s.version}</code></>}</td>
+                    <td role="cell" class:list={[!s.note && 'is-empty']}>{s.note && <><span class="cell-label" aria-hidden="true">Note</span><RiskText text={s.note} /></>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
       <h3 id="l-ecosystem-metrics">Metrics</h3>
       {data.metrics.length === 0 ? <p>No dated metric is recorded yet.</p> : (
-        <div class="table-wrap" role="region" aria-labelledby="metrics-caption" tabindex="0">
-          <table>
-            <caption id="metrics-caption">Metrics, each with its date and definition</caption>
-            <thead><tr><th scope="col">Metric</th><th scope="col">Value</th><th scope="col">As of</th><th scope="col">Definition and caveats</th></tr></thead>
-            <tbody>
-              {data.metrics.map((m) => (
-                <tr data-disputed={m.disputed ? 'true' : undefined}>
-                  <th scope="row">{m.metric}</th>
-                  <td class="num">{typeof m.value === 'number' ? nf.format(m.value) : m.value} {m.unit}</td>
-                  <td><time datetime={m.asOf}>{m.asOf}</time></td>
-                  <td>
-                    {m.definition} <Cite ids={m.sources.join(' ')} />
-                    {m.caveat && <span class="metric-caveat"> Caveat: {m.caveat}</span>}
-                    {m.disputed && <span class="metric-caveat"> Disputed{m.disputeSources && m.disputeSources.length > 0 && <> <Cite ids={m.disputeSources.join(' ')} /></>}.</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <dl class="metrics" data-wide>
+          {data.metrics.map((m) => {
+            const f = metricFigure(m);
+            return (
+              <div class="metric" data-disputed={m.disputed ? 'true' : undefined}>
+                <dt class="metric__name"><RiskText text={m.metric} /></dt>
+                <dd class="metric__figure">
+                  <span class="metric__value" data-numeric={f.numeric ? 'true' : undefined}><RiskText text={f.value} /></span>
+                  <span class="metric__meta">
+                    {f.unit && <span class="metric__unit"><RiskText text={f.unit} /></span>}
+                    <span>as of <time datetime={m.asOf}>{m.asOf}</time></span>
+                    {m.disputed && <span class="badge metric__disputed"><span class="mark" data-mitig="no" aria-hidden="true"></span>Disputed</span>}
+                  </span>
+                </dd>
+                <dd class="metric__def">
+                  <p><RiskText text={m.definition} /> <Cite ids={m.sources.join(' ')} /></p>
+                  {m.caveat && <p class="metric-caveat"><span class="metric__label">Caveat</span> <RiskText text={m.caveat} /></p>}
+                  {m.disputed && m.disputeSources && m.disputeSources.length > 0 && <p class="metric-caveat"><span class="metric__label">Disputed</span> <Cite ids={m.disputeSources.join(' ')} /></p>}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
       )}
       <h3 id="l-ecosystem-costs">Costs</h3>
       {costs.length === 0 ? <p>No dated cost figure is recorded yet.</p> : (
-        <div class="table-wrap" role="region" aria-labelledby="costs-caption" tabindex="0">
-          <table>
-            <caption id="costs-caption">Costs, who pays them, and how sure we are</caption>
-            <thead><tr><th scope="col">Item</th><th scope="col">Value</th><th scope="col">Who pays</th><th scope="col">As of</th><th scope="col">Confidence and caveat</th></tr></thead>
-            <tbody>
+        <div class="table-wrap risk-table risk-table--stack costs-table">
+          <table role="table">
+            <caption id="costs-caption" class="sr-only">Costs, who pays them, and how sure we are ({plural(costs.length, 'item')})</caption>
+            <colgroup><col class="costs-table__c-item" /><col class="costs-table__c-value" /><col class="costs-table__c-who" /><col class="costs-table__c-date" /><col /></colgroup>
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Item</th><th scope="col" role="columnheader">Value</th><th scope="col" role="columnheader">Who pays</th><th scope="col" role="columnheader">As of</th><th scope="col" role="columnheader">Confidence and caveat</th></tr></thead>
+            <tbody role="rowgroup">
               {costs.map((c) => (
-                <tr>
-                  <th scope="row">{c.item}</th>
-                  <td>{c.value} <Cite ids={c.sources.join(' ')} /></td>
-                  <td>{c.whoPays}</td>
-                  <td><time datetime={c.asOf}>{c.asOf}</time></td>
-                  <td><ConfidenceBadge confidence={c.confidence} /> {c.caveat}</td>
+                <tr role="row">
+                  <th scope="row" role="rowheader"><RiskText text={c.item} /></th>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Value</span><RiskText text={c.value} /> <Cite ids={c.sources.join(' ')} /></td>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Who pays</span><RiskText text={c.whoPays} /></td>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">As of</span><time datetime={c.asOf}>{c.asOf}</time></td>
+                  <td role="cell"><span class="cell-label" aria-hidden="true">Confidence and caveat</span><ConfidenceBadge confidence={c.confidence} /> <RiskText text={c.caveat} /></td>
                 </tr>
               ))}
             </tbody>

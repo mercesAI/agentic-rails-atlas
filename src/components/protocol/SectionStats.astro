@@ -1,0 +1,58 @@
+---
+/**
+ * The opener of a risk or market section (H, I, J, L): a row of figures counted from the section's own data, so the
+ * reader sees the shape of the section before its records. A figure may carry the mark the section's records use
+ * (mitigation or support), so the opener doubles as their legend. Optional mark rows (section H: one row per STRIDE
+ * category, one dot per threat) link to the groups they count. Figures are plain counts: no box, no uppercase.
+ * The counts come from lib/risk.ts, next to the code that groups the records they count.
+ */
+import type { Figure, MarkKind, MarkRow } from './lib/risk';
+
+export interface Props {
+  figures: Figure[];
+  rows?: MarkRow[];
+  /** Title of the mark rows ("By STRIDE category"). */
+  rowsTitle?: string;
+  /** Id prefix for the rows title. */
+  id: string;
+}
+const { figures, rows = [], rowsTitle, id } = Astro.props;
+const markAttr = (m: { kind: MarkKind; value: string }) => (m.kind === 'mitig' ? { 'data-mitig': m.value } : { 'data-support': m.value });
+---
+<div class:list={['sec-stats', rows.length > 0 && 'sec-stats--rows']} data-wide>
+  <div class="sec-stats__body">
+    <dl class="sec-stats__figures">
+      {figures.map((f) => (
+        <div class:list={['sec-stats__fig', f.lead && 'sec-stats__fig--lead']} data-reveal>
+          <dt class="sec-stats__label">
+            {f.mark && <span class="mark" {...markAttr(f.mark)} aria-hidden="true"></span>}
+            <span>{f.label}{f.note && <span class="sec-stats__note">{f.note}</span>}</span>
+          </dt>
+          <dd class="sec-stats__value">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+    {rows.length > 0 && (
+      <div class="sec-stats__rows" data-reveal>
+        {rowsTitle && <p class="sec-stats__rows-title" id={`${id}-rows`}>{rowsTitle}</p>}
+        <ul class="sec-stats__list" role="list" aria-labelledby={rowsTitle ? `${id}-rows` : undefined}>
+          {rows.map((r) => {
+            const Tag = r.href ? 'a' : 'span';
+            return (
+              <li>
+                <Tag href={r.href} class="sec-stats__row">
+                  {r.letter && <span class="sec-stats__letter" aria-hidden="true">{r.letter}</span>}
+                  <span class="sec-stats__name">{r.label}</span>
+                  <span class="sec-stats__dots" aria-hidden="true">
+                    {r.marks.map((m) => <span class="mark mark--dot" {...markAttr(m)}></span>)}
+                  </span>
+                  <span class="sec-stats__count">{r.count}<span class="sr-only"> {r.description}</span></span>
+                </Tag>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    )}
+  </div>
+</div>

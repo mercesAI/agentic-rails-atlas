@@ -1,14 +1,26 @@
 ---
 import Section from '../Section.astro';
+import SectionStats from '../SectionStats.astro';
 import ComplianceTable from '../ComplianceTable.astro';
+import { JURISDICTION_LABELS } from '../labels';
 import type { ProtocolPageContext } from '../lib/load';
+import { groupRules, jurisdictionCounts, plural, type Figure } from '../lib/risk';
 
 export interface Props {
   ctx: ProtocolPageContext;
 }
 const { ctx } = Astro.props;
 const data = ctx.loaded.sidecars.compliance;
+// The opener: the rules in all, then the rules per jurisdiction.
+const figures: Figure[] = [];
+if (data) {
+  figures.push(
+    { value: data.rows.length, label: data.rows.length === 1 ? 'Rule' : 'Rules', note: `in ${plural(groupRules(data.rows).length, 'topic')}`, lead: true },
+    ...jurisdictionCounts(data.rows).map((j) => ({ value: j.count, label: JURISDICTION_LABELS[j.jurisdiction] ?? j.jurisdiction })),
+  );
+}
 ---
 <Section id="j-compliance" missing={data ? null : `${ctx.contentPath}compliance.json`}>
+  {data && <SectionStats id="j-compliance-stats" figures={figures} />}
   {data && <ComplianceTable compliance={data} />}
 </Section>

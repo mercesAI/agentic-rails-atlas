@@ -1,59 +1,447 @@
-/* Protocol page risk sections: security, controls, compliance, observability, and the metric chart. */
+/*
+  Protocol page risk and market sections: H security, I controls, J compliance, K observability, L ecosystem.
+  Loaded after the shell (protocol.css) and the other topic files. Colors, sizes and durations come from tokens.css;
+  tables start from the table primitive in prose.css (frame, header band, row hover).
 
-/* ---------------------------------------------------------------- security, controls, compliance, observability */
-.threat-table th[scope='row'] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-weight: 400; min-width: 16rem; }
-.threat__title { font-weight: 600; }
-.threat__desc, .threat__pre, .threat__impact { font-size: 0.875rem; color: var(--fg-muted); }
-.stride { font-family: var(--font-mono); font-weight: 700; text-decoration: none; }
-.mitig, .support { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; font-size: 0.875rem; }
-.mitig__mark, .support__mark { width: 0.65rem; height: 0.65rem; border-radius: 50%; border: 1.5px solid var(--c, var(--fg-subtle)); }
-.mitig[data-mitigated='yes'], .support[data-support='native'] { --c: var(--support-native); }
-.mitig[data-mitigated='yes'] .mitig__mark, .support[data-support='native'] .support__mark { background: var(--c); }
-.mitig[data-mitigated='partial'], .support[data-support='partial'] { --c: var(--support-partial); }
-.mitig[data-mitigated='partial'] .mitig__mark, .support[data-support='partial'] .support__mark { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
-.support[data-support='external'] { --c: var(--support-external); }
-.support[data-support='external'] .support__mark { border-style: double; border-width: 3px; }
-.mitig[data-mitigated='no'], .support[data-support='none'] { --c: var(--support-none); }
-.mitig[data-mitigated='no'] .mitig__mark, .support[data-support='none'] .support__mark { border-style: dashed; }
-.scenario-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
-@media (min-width: 900px) { .scenario-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.scenario-card { padding: 0.9rem 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 0.9375rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; align-content: start; }
-.scenario-card h4 { margin: 0 !important; }
-.scenario-card ol { padding-left: 1.2rem; list-style: decimal; }
-.finding-list, .gap-list, .indexer-list, .sdk-list, .relation-list { padding-left: 1.2rem; list-style: disc; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
-.finding-list > li, .gap-list > li, .indexer-list > li, .sdk-list > li, .relation-list > li { min-width: 0; overflow-wrap: anywhere; }
-.finding-list time { font-family: var(--font-mono); font-size: 0.85em; color: var(--fg-muted); }
-.control-points { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
-.control-points dt { font-weight: 600; }
-.control-points dd { margin: 0.1rem 0 0; color: var(--fg-muted); }
-.checklist { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-.checklist li { display: grid; grid-template-columns: 1rem 1fr; gap: 0.6rem; align-items: start; }
-.checklist__box { width: 0.9rem; height: 0.9rem; margin-top: 0.3rem; border: 1.5px solid var(--fg-subtle); border-radius: 2px; }
-.compliance-table__topic th { background: var(--bg-sunken); font-family: var(--font-heading); }
-.obs-score { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.obs-score__value { font-size: 1rem; color: var(--fg-muted); }
-.obs-score__num { font-family: var(--font-heading); font-size: 2rem; color: var(--fg); margin-right: 0.2rem; }
+  Patterns shared by the five sections:
+  - .mark: the mitigation and support marks (filled, half, double ring, dashed ring), never color alone.
+  - .sec-stats: the section opener, figures counted from the section's data (SectionStats.astro).
+  - .risk-table: a record table that never scrolls sideways. Its layout is fixed, its words wrap, its header sticks
+    under the site header from 1024 px, and in a narrow column (a container query, so it follows the column and not
+    the window) it becomes a list of records, each cell a labeled block (opt in with .risk-table--stack).
+  - .facts-list: labeled lines (Preconditions, Impact) inside a record.
+  - .dated-list: dated entries with the date in a gutter column (research findings, advisories).
+  Text sizes have floors written in: nothing here renders under 14 px except uppercase labels and badges (12 px).
+*/
+
+/* ---------------------------------------------------------------- marks */
+.mark {
+  --c: var(--fg-subtle);
+  flex: none; display: inline-block; box-sizing: border-box; width: 0.8rem; height: 0.8rem;
+  border-radius: 50%; border: 1.5px solid var(--c);
+}
+.mark[data-mitig='yes'], .mark[data-support='native'] { --c: var(--support-native); background: var(--c); }
+.mark[data-mitig='partial'], .mark[data-support='partial'] { --c: var(--support-partial); background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
+.mark[data-support='external'] { --c: var(--support-external); border-style: double; border-width: 3px; }
+.mark[data-mitig='no'], .mark[data-support='none'] { --c: var(--support-none); border-style: dashed; }
+.mark--dot { width: 1rem; height: 1rem; }
+@media (forced-colors: active) {
+  .mark { --c: CanvasText; forced-color-adjust: none; }
+  .mark[data-mitig='yes'], .mark[data-support='native'] { background: CanvasText; }
+  .mark[data-mitig='partial'], .mark[data-support='partial'] { background: linear-gradient(90deg, CanvasText 50%, transparent 50%); }
+}
+.mitig, .support { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; color: var(--fg-muted); }
+
+/* ---------------------------------------------------------------- the section opener */
+.sec-stats { container: sec-stats / inline-size; }
+.psec > .sec-stats { margin-bottom: var(--space-7); }
+.sec-stats__body { display: grid; gap: var(--space-7) var(--space-9); }
+.sec-stats__figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: var(--space-5) var(--space-6); margin: 0; }
+@container sec-stats (min-width: 50rem) {
+  .sec-stats--rows .sec-stats__body { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-items: start; }
+  /* Without rows beside them, all figures share one row across the wide column. */
+  .sec-stats:not(.sec-stats--rows) .sec-stats__figures { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+.sec-stats__fig {
+  display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-2);
+  padding-top: var(--space-3); border-top: 1px solid var(--border-strong);
+}
+.sec-stats__fig--lead { border-top: 2px solid var(--family-fill, var(--accent)); padding-top: calc(var(--space-3) - 1px); }
+.sec-stats__value {
+  margin: 0; font-family: var(--font-heading); font-size: 2rem; font-weight: 650; line-height: 1;
+  letter-spacing: var(--tracking-tight); color: var(--fg);
+}
+.sec-stats__fig--lead .sec-stats__value { font-size: 2.5rem; color: var(--family-ink, var(--fg)); }
+.sec-stats__label { display: flex; align-items: flex-start; gap: 0.5rem; font-size: var(--text-sm); line-height: 1.4; color: var(--fg-muted); }
+.sec-stats__label .mark { margin-top: 0.15rem; }
+.sec-stats__note { display: block; color: var(--fg-subtle); }
+.sec-stats__rows-title { margin: 0 0 var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--fg-muted); }
+.sec-stats__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sec-stats__row {
+  display: grid; grid-template-columns: 1.6rem minmax(0, 12.5rem) 1.75rem minmax(0, 1fr); align-items: center; gap: var(--space-3);
+  min-height: 2.25rem; padding-block: 0.2rem;
+  color: var(--fg); text-decoration: none; border-radius: var(--radius-sm); transition: var(--tr-ui);
+}
+/* The hover plate reaches past the text by a spread shadow, so the rows keep the column's edges and never widen it. */
+a.sec-stats__row:hover { background: var(--surface-hover); box-shadow: 0 0 0 var(--space-2) var(--surface-hover); color: var(--fg); }
+a.sec-stats__row:hover .sec-stats__name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a.sec-stats__row:active { scale: 0.99; }
+.sec-stats__letter {
+  display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: var(--radius-sm);
+  font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 700; color: var(--family-ink, var(--fg)); background: var(--family-block, var(--surface));
+}
+.sec-stats__name { font-size: 0.9375rem; font-weight: 500; }
+.sec-stats__count { grid-column: 3; grid-row: 1; font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; text-align: right; color: var(--fg-muted); }
+.sec-stats__dots { grid-column: 4; grid-row: 1; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+@container sec-stats (max-width: 30rem) {
+  .sec-stats__row { grid-template-columns: 1.6rem minmax(0, 1fr) 1.5rem auto; column-gap: var(--space-2); }
+}
+
+/* ---------------------------------------------------------------- record tables */
+/* Never a scroll box: the columns are fixed, words wrap (long identifiers have break points, RiskText.astro), and
+   clipping at the frame replaces scrolling, which also lets the header stick to the window. */
+.risk-table { container: risk-table / inline-size; overflow: clip; overflow-clip-margin: var(--space-1); }
+.risk-table table { table-layout: fixed; }
+.risk-table thead th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.risk-table tbody td, .risk-table tbody th { overflow-wrap: break-word; }
+.risk-table .cell-label { display: none; }
+.risk-table :is(td, th) time { font-variant-numeric: tabular-nums; }
+@media screen and (min-width: 1024px) {
+  .risk-table thead th { position: sticky; top: calc(var(--header-h) + 3px); z-index: 2; box-shadow: inset 0 -1px 0 var(--border); }
+  .risk-table thead th { border-top: 0; }
+}
+/* A narrow column: each row becomes a record (row header as its title, every other cell a labeled block). */
+@container risk-table (max-width: 40rem) {
+  .risk-table--stack :is(table, tbody, tr, th, td) { display: block; width: auto; }
+  .risk-table--stack colgroup { display: none; }
+  .risk-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .risk-table--stack tbody tr { padding: var(--space-4); border-top: 1px solid var(--border); }
+  .risk-table--stack tbody:first-of-type tr:first-child { border-top: 0; }
+  .risk-table--stack :is(th, td) { padding: 0; border: 0; font-size: 0.9375rem; }
+  .risk-table--stack tbody th[scope='row'] { font-size: 1rem; }
+  .risk-table--stack tbody tr > * + * { margin-top: var(--space-3); }
+  .risk-table--stack .cell-label { display: block; }
+}
+.cell-label {
+  margin-bottom: 0.2rem; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600;
+  letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-subtle);
+}
+
+/* Group header rows (STRIDE categories). */
+.risk-table tbody tr.risk-group:hover { background: none; }
+.risk-table .risk-group th {
+  padding: var(--space-5) var(--space-4) var(--space-3); font-weight: 400;
+  background: color-mix(in srgb, var(--family-fill, var(--accent)) 7%, var(--bg-elevated));
+  border-top: 1px solid var(--border-strong);
+}
+.risk-group__letter {
+  display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-right: var(--space-3); vertical-align: -0.2rem;
+  border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 700;
+  color: var(--family-ink, var(--fg)); background: var(--family-block-strong, var(--surface));
+}
+.risk-group__name { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; color: var(--fg); }
+.risk-group__count { margin-left: var(--space-3); font-size: var(--text-sm); color: var(--fg-muted); }
+@media (min-width: 1024px) { .risk-group { scroll-margin-top: 3rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .risk-group:target th { animation: target-flash 1.8s var(--ease-out) 1; }
+}
+
+/* ---------------------------------------------------------------- H: threats */
+.threats col.threats__c-record { width: 56%; }
+.threats col.threats__c-notes { width: 44%; }
+.threats tbody th.threat__record { font-weight: 400; }
+.threat__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-2); }
+.threat__title { font-family: var(--font-heading); font-size: 1.0625rem; font-weight: 650; line-height: 1.3; letter-spacing: -0.005em; color: var(--fg); }
+.threat__desc { margin: 0; }
+.threat__notes { color: var(--fg); }
+/* Under about 52rem of table width the notes move below the record instead of a second, narrow column. */
+@container risk-table (max-width: 52rem) {
+  .threats :is(table, tbody, tr, th, td) { display: block; width: auto; }
+  .threats colgroup { display: none; }
+  .threats thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .threats tbody tr.threat { padding: var(--space-4) var(--space-5) var(--space-5); border-top: 1px solid var(--border); }
+  .threats tbody tr.risk-group + tr.threat { border-top: 0; }
+  .threats :is(th, td) { padding: 0; border: 0; }
+  .threats .risk-group th { padding: var(--space-5) var(--space-5) var(--space-3); border-top: 1px solid var(--border-strong); }
+  .threats tbody:first-of-type .risk-group th { border-top: 0; }
+  .threats .threat__notes { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px dashed var(--border); }
+  .threats .cell-label { display: block; }
+}
+
+/* Labeled lines inside a record: the label in a narrow column, the text beside it. */
+.facts-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; }
+.facts-list > div { display: contents; }
+.facts-list dt { font-size: var(--text-sm); font-weight: 600; line-height: 1.6; color: var(--fg-muted); }
+.facts-list dd { margin: 0; }
+.facts-list ul { margin: 0; padding-left: 1.1rem; list-style: disc; }
+.psec .facts-list li + li { margin-top: 0.15rem; }
+.facts-list ul li::marker { color: var(--fg-subtle); }
+.facts-list--stack { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
+.facts-list--stack dd + dt { margin-top: var(--space-2); }
+/* A phone record: the label runs into its line ("Impact Funds go..."), so no line is spent on the label alone. */
+@container risk-table (max-width: 30rem) {
+  .facts-list { display: block; }
+  .facts-list > div { display: block; }
+  .facts-list > div + div { margin-top: var(--space-2); }
+  .facts-list dt { display: inline; margin-right: 0.4em; }
+  .facts-list dd { display: inline; }
+  .facts-list dd ul { margin-top: 0.15rem; }
+}
+
+/* Attack scenarios: cards on the page surface, three across in the wide column. */
+.scenario-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--space-4); }
+@media (min-width: 1280px) { .scenario-cards[data-count='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.scenario-card {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3);
+  padding: var(--space-5); font-size: 0.9375rem; line-height: 1.6;
+  background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: var(--elev-1);
+}
+.psec .scenario-card h4 { margin: 0; font-size: var(--text-md); line-height: 1.3; }
+.scenario-card .facts-list { margin: 0; }
+.scenario-card__steps { margin: 0.1rem 0 0; padding-left: 1.25rem; list-style: decimal; display: grid; gap: 0.3rem; }
+.scenario-card__steps li::marker { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--fg-subtle); }
+
+/* ---------------------------------------------------------------- I: controls */
+.controls-table col.controls-table__c-control { width: 28%; }
+.controls-table col.controls-table__c-support { width: 9.5rem; }
+.controls-table tbody th { color: var(--fg); }
+.controls-link { margin-top: var(--space-4); }
+.gap-list { padding-left: 1.2rem; list-style: disc; display: grid; gap: var(--space-3); }
+.psec .gap-list > li + li { margin-top: 0; }
+.gap-list > li::marker { color: var(--fg-subtle); }
+
+/* The control points: a numbered pipeline, stages across from about 56rem of width and down a rail below that. */
+.pipeline-wrap { container: pipeline / inline-size; }
+.pipeline { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
+.psec .pipeline > li + li { margin-top: 0; }
+.pipeline__stage { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--space-4); align-content: start; }
+.pipeline__stage > p { grid-column: 2; margin: 0; max-width: 46rem; }
+.pipeline__n {
+  position: relative; z-index: 1; grid-column: 1; grid-row: 1 / span 3; align-self: start;
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 700;
+  color: var(--family-ink, var(--fg)); background: var(--family-block-strong, var(--surface));
+  box-shadow: 0 0 0 4px var(--bg), inset 0 0 0 1px var(--family-line, var(--border));
+}
+/* The connector between two stops: down the rail, or across from the stop to the next stage. */
+.pipeline__stage:not(:last-child)::before {
+  content: ''; position: absolute; left: calc(1.25rem - 1px); top: 2.5rem; bottom: calc(-1 * var(--space-5)); width: 2px;
+  background: var(--family-line, var(--border-strong));
+}
+.pipeline__name { padding-top: 0.45rem; font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; line-height: 1.3; color: var(--fg); }
+.pipeline__stage > .pipeline__what { margin-top: var(--space-1); font-weight: 600; color: var(--fg); line-height: 1.5; }
+.pipeline__stage > .pipeline__how { margin-top: var(--space-2); font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); }
+@container pipeline (min-width: 56rem) {
+  .pipeline { grid-template-columns: repeat(var(--stages, 5), minmax(0, 1fr)); gap: var(--space-6); }
+  .pipeline__stage { grid-template-columns: minmax(0, 1fr); }
+  .pipeline__stage > p { grid-column: 1; }
+  .pipeline__n { grid-row: auto; margin-bottom: var(--space-3); }
+  .pipeline__name { padding-top: 0; }
+  .pipeline__stage:not(:last-child)::before { left: 3rem; right: calc(-1 * var(--space-6) + 0.5rem); top: calc(1.25rem - 1px); bottom: auto; width: auto; height: 2px; }
+}
+
+/* The implementer checklist: real checkboxes, kept in this browser only. */
+.checklist { display: grid; gap: var(--space-3); }
+.checklist__items { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.psec .checklist__items > li + li { margin-top: 0; }
+.checklist__item {
+  display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--space-3); align-items: start;
+  padding-block: var(--space-2); border-radius: var(--radius-md);
+  transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.checklist__item:hover { background: var(--surface-hover); box-shadow: 0 0 0 var(--space-3) var(--surface-hover); }
+.checklist__box { width: 1.25rem; height: 1.25rem; margin: 0.3rem 0 0; accent-color: var(--family-fill, var(--accent)); cursor: pointer; }
+.checklist__text { line-height: 1.6; }
+.checklist__text label { cursor: pointer; }
+.checklist__item[data-done] .checklist__text { color: var(--fg-muted); }
+.checklist__item[data-done] .checklist__text strong { color: var(--fg-muted); text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); }
+.checklist__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); color: var(--fg-muted); }
+.checklist__foot [data-checklist-count] { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+:root:not(.js) .checklist__foot { display: none; }
+
+/* ---------------------------------------------------------------- J: compliance */
+/* The note stands once before any rule, as a caution callout (prose.css) without its box. */
+.legal-note {
+  padding: var(--space-3) var(--space-4); font-size: 0.9375rem; line-height: 1.55;
+  background: color-mix(in srgb, var(--fresh-amber) 9%, var(--bg-elevated)); border-left: 3px solid var(--fresh-amber);
+  border-radius: var(--radius-md);
+}
+.rules { display: grid; gap: var(--space-7); margin-top: var(--space-7); }
+.rules__group { display: grid; gap: var(--space-4); }
+.rules__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
+.psec .rules__topic { margin: 0; font-size: var(--text-lg); line-height: 1.3; }
+.rules__count { font-size: var(--text-sm); color: var(--fg-muted); }
+/* Cards in rows of two in the wide column (one on a phone), read across and down in the order of the data. */
+.rules__list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-3) var(--space-4); }
+.psec .rules__list > li + li { margin-top: 0; }
+.rule {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: var(--elev-1);
+}
+.rule__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.rule__meta .conf-badge { font-size: var(--text-sm); }
+.rule__text { margin: 0; font-size: 0.9375rem; line-height: 1.6; }
+
+/* ---------------------------------------------------------------- K: observability */
+.obs-score {
+  container: obs-score / inline-size;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4) var(--space-8); align-items: start;
+  padding: var(--space-5) var(--space-6); background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: var(--elev-1);
+}
+@media (min-width: 720px) { .obs-score { grid-template-columns: 11rem minmax(0, 1fr); } }
+.obs-score__figure { display: grid; gap: var(--space-2); justify-items: start; }
+.obs-score__value { margin: 0; font-size: var(--text-md); color: var(--fg-muted); line-height: 1; }
+.obs-score__num { margin-right: 0.2rem; font-family: var(--font-heading); font-size: 2.75rem; font-weight: 650; letter-spacing: var(--tracking-tight); color: var(--family-ink, var(--fg)); }
 .obs-score__meter { display: flex; gap: 4px; }
-.obs-score__seg { width: 2.25rem; height: 0.5rem; border-radius: 2px; border: 1px solid var(--border-strong); }
-.obs-score__seg[data-on] { background: var(--family-fill, var(--accent)); border-color: var(--family-fill, var(--accent)); }
-.obs-score__reasons { padding-left: 1.2rem; list-style: disc; font-size: 0.9375rem; }
-.sdk-list__reg { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg-muted); }
+.obs-score__seg { width: 1.75rem; height: 0.5rem; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--border-strong); }
+.obs-score__seg[data-on] { background: var(--family-fill, var(--accent)); box-shadow: none; }
+.obs-score__label { margin: 0; font-size: var(--text-sm); color: var(--fg-muted); }
+.obs-score__reasons { margin: 0; padding-left: 1.2rem; list-style: disc; display: grid; gap: var(--space-2); font-size: 0.9375rem; line-height: 1.6; }
+.psec .obs-score__reasons > li + li { margin-top: 0; }
+.obs-score__reasons > li::marker { color: var(--fg-subtle); }
 
-.metric-chart { margin-top: 1.5rem; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.metric-chart__title { font-family: var(--font-heading); font-weight: 600; }
-.metric-chart__unit { font-family: var(--font-body); font-weight: 400; color: var(--fg-muted); font-size: 0.875rem; }
-.metric-chart__legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; list-style: none; padding: 0; margin: 0.5rem 0; font-size: 0.875rem; color: var(--fg-muted); }
+/* Public signals: one record each, what and where beside how from about 48rem of width. */
+.signals { container: signals / inline-size; display: grid; }
+.signal { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-4) 0; border-top: 1px solid var(--border); }
+.signal:first-child { border-top: 0; padding-top: var(--space-1); }
+.signal__what { font-family: var(--font-heading); font-size: 1.0625rem; font-weight: 650; line-height: 1.35; color: var(--fg); }
+.signal dd { min-width: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+.signal__value { font-size: 0.9375rem; line-height: 1.6; }
+.signal__where .signal__value { color: var(--fg); }
+@container signals (min-width: 48rem) {
+  .signal { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-8); align-items: start; }
+  .signal__what, .signal__where { grid-column: 1; }
+  .signal__how { grid-column: 2; grid-row: 1 / span 2; }
+}
+.field-label {
+  font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--tracking-label);
+  text-transform: uppercase; color: var(--fg-subtle);
+}
+.private-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-4) var(--space-7); font-size: 0.9375rem; line-height: 1.6; }
+.psec .private-list > li + li { margin-top: 0; }
+.private-list > li { padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.indexer-list { list-style: none; padding: 0; display: grid; }
+.psec .indexer-list > li + li { margin-top: 0; }
+.indexer { display: grid; gap: var(--space-2); padding: var(--space-4) 0; border-top: 1px solid var(--border); }
+.indexer:first-child { border-top: 0; padding-top: var(--space-1); }
+.indexer > p { margin: 0; }
+.indexer__signal { font-weight: 600; color: var(--fg); }
+.indexer__from { font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted); }
+.id-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.psec .id-chips > li + li { margin-top: 0; }
+.id-chips > li {
+  display: inline-flex; align-items: center; min-height: 1.75rem; max-width: 100%; padding: 0.1rem 0.65rem;
+  font-size: var(--text-sm); line-height: 1.4; color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.id-chips code { padding: 0; background: none; font-size: max(0.875rem, 1em); }
+/* Code inside these records never drops under 14 px (code is 0.92em of the text around it). */
+:is(.signal__value, .indexer__from, .dated-list__body) code { font-size: max(0.875rem, 0.92em); }
+
+/* ---------------------------------------------------------------- L: ecosystem */
+.stewards { padding-left: 1.2rem; list-style: disc; display: grid; gap: var(--space-3); }
+.psec .stewards > li + li { margin-top: 0; }
+.stewards > li::marker { color: var(--fg-subtle); }
+.impl-table col.impl-table__c-name { width: 30%; }
+.impl-table col.impl-table__c-status { width: 8.5rem; }
+.impl-table tbody th { color: var(--fg); }
+.impl-status { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; }
+.impl-status__dot { --dot: var(--status-draft); flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent); }
+.impl-status[data-status='live'] { --dot: var(--status-live); }
+.impl-status[data-status='beta'] .impl-status__dot { --dot: var(--status-beta); }
+.impl-status[data-status='pilot'] .impl-status__dot { --dot: var(--status-pilot); }
+.impl-status[data-status='live'] .impl-status__dot { --dot: var(--status-live); }
+.impl-status[data-status='announced'] .impl-status__dot { background: transparent; border: 1.5px solid var(--dot); box-shadow: none; }
+.impl-status[data-status='unknown'] .impl-status__dot { background: transparent; border: 1.5px dashed var(--fg-subtle); box-shadow: none; }
+.sdk-table col.sdk-table__c-name { width: 27%; }
+.sdk-table col.sdk-table__c-reg { width: 7rem; }
+.sdk-table col.sdk-table__c-version { width: 9rem; }
+.sdk-table tbody th { font-weight: 500; }
+.sdk-table code { font-size: max(0.875rem, 0.92em); }
+/* A package name may wrap after its slashes (ExternalLink adds the break points); the table primitive keeps codes in
+   row headers whole, which suits field names, not repository paths. */
+.sdk-table tbody th code { white-space: normal; }
+.sdk-table__reg { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--fg-muted); }
+@container risk-table (max-width: 40rem) {
+  .risk-table--stack td.is-empty { display: none; }
+  .sdk-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }
+  .sdk-table tbody tr > * + * { margin-top: 0; }
+  .sdk-table tbody tr > :not(.sdk-table__name, .sdk-table__reg) { grid-column: 1 / -1; margin-top: var(--space-2); }
+  .sdk-table .sdk-table__reg .cell-label { display: none; }
+}
+
+/* Metrics: stat rows, the figure at 20 px with unit and date under it, the definition and caveats beside it. */
+.metrics { container: metrics / inline-size; display: grid; }
+.metric { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-8); padding: var(--space-5) 0; border-top: 1px solid var(--border); }
+.metric:first-child { border-top: 0; padding-top: var(--space-1); }
+.metric__name { font-size: 0.9375rem; font-weight: 600; line-height: 1.4; color: var(--fg-muted); }
+.metric dd { margin: 0; }
+.metric__figure { display: grid; gap: var(--space-1); }
+.metric__value { font-family: var(--font-heading); font-size: var(--text-lg); font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; color: var(--fg); }
+.metric__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); color: var(--fg-muted); }
+.metric__unit { color: var(--fg); }
+.metric__disputed { gap: 0.35rem; font-size: var(--text-xs); }
+.metric__disputed .mark { width: 0.7rem; height: 0.7rem; --c: var(--confidence-reported); }
+.metric__def { font-size: 0.9375rem; line-height: 1.6; }
+.metric__def > p { margin: 0; }
+.metric__def > p + p { margin-top: var(--space-2); }
+.metric__label { font-weight: 600; color: var(--fg); }
+/* The caveat is running text: never under 14 px. */
+.psec .metric-caveat { display: block; margin-top: var(--space-2); font-size: max(0.875rem, 0.92em); color: var(--fg-muted); }
+@container metrics (min-width: 48rem) {
+  .metric { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto 1fr; align-items: start; }
+  .metric__name, .metric__figure { grid-column: 1; }
+  .metric__def { grid-column: 2; grid-row: 1 / span 2; }
+}
+.costs-table col.costs-table__c-item { width: 19%; }
+.costs-table col.costs-table__c-value { width: 21%; }
+.costs-table col.costs-table__c-who { width: 18%; }
+.costs-table col.costs-table__c-date { width: 7.5rem; }
+.costs-table tbody th { color: var(--fg); }
+.costs-table .conf-badge { font-size: var(--text-sm); margin-right: 0.25rem; }
+
+/* The chart: a card on the page surface; the drawing keeps at least its own size (labels stay 12 px). */
+.metric-chart { margin-top: var(--space-7); padding: var(--space-5); background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: var(--elev-1); }
+.metric-chart__title { font-family: var(--font-heading); font-size: var(--text-md); font-weight: 650; color: var(--fg); }
+.metric-chart__legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; list-style: none; padding: 0; margin: 0.5rem 0; font-size: var(--text-sm); color: var(--fg-muted); }
 .metric-chart__legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
-.metric-chart__scroll { overflow-x: auto; position: relative; }
-.metric-chart__svg { width: 100%; min-width: 520px; height: auto; display: block; }
+.metric-chart__scroll {
+  position: relative; margin-top: var(--space-3); overflow-x: auto; border-radius: var(--radius-sm);
+  background:
+    linear-gradient(to right, var(--bg-elevated) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg-elevated) 30%, transparent) right center / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.18), transparent) left center / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.18), transparent) right center / 0.75rem 100% no-repeat scroll;
+}
+.metric-chart__svg { display: block; width: 100%; min-width: 40rem; max-width: 56rem; height: auto; }
 .metric-chart__grid { stroke: var(--border); stroke-width: 1; }
 .metric-chart__axis { stroke: var(--border-strong); stroke-width: 1; }
 .metric-chart__tick { font-family: var(--font-mono); font-size: 12px; fill: var(--fg-muted); }
 .metric-chart__axis-label { font-size: 13px; fill: var(--fg-muted); }
 .metric-chart__direct { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); }
 .metric-chart__mark { stroke: var(--bg-elevated); stroke-width: 2; }
-.metric-chart__source { margin-top: 0.4rem; font-size: 0.875rem; color: var(--fg-muted); }
-.metric-chart__table summary { cursor: pointer; font-size: 0.875rem; color: var(--link); margin-top: 0.4rem; }
+.metric-chart__source { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--fg-muted); }
+.metric-chart__table { margin-top: var(--space-3); }
+.metric-chart__table > summary { font-size: var(--text-sm); }
+.metric-chart__table .table-wrap { margin-top: var(--space-3); }
+
+/* ---------------------------------------------------------------- dated entries (findings, advisories) */
+.dated-list { list-style: none; padding: 0; display: grid; }
+.dated-list__item {
+  display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); gap: var(--space-1) var(--space-5);
+  max-width: calc(46rem + 7.25rem + var(--space-5));
+  padding: var(--space-4) 0; border-top: 1px solid var(--border);
+}
+.dated-list__item:first-child { border-top: 0; padding-top: var(--space-1); }
+.dated-list__item--undated .dated-list__body { grid-column: 1 / -1; }
+.dated-list__date { padding-top: 0.2rem; font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; color: var(--fg-muted); }
+.dated-list__body { min-width: 0; }
+.dated-list__body > p { margin: 0; }
+.dated-list__body > p + p { margin-top: var(--space-1); }
+.dated-list__title { font-weight: 600; color: var(--fg); line-height: 1.45; }
+@media (max-width: 559.98px) {
+  .dated-list__item { grid-template-columns: minmax(0, 1fr); }
+}
+.advisory__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.advisory__id { font-size: var(--text-sm); font-weight: 600; }
+.advisory__none { font-weight: 600; color: var(--fg); }
+.advisories .badge, .advisories .conf-badge { font-size: var(--text-sm); }
+.advisory__sev[data-sev='critical'], .advisory__sev[data-sev='high'] { color: var(--fg); border-color: var(--border-strong); font-weight: 650; }
+
+/* ---------------------------------------------------------------- identifiers that cannot break */
+/* A long hex address has no part to break at: on a narrow screen it scrolls in its own box (keyboard focus is
+   added while it overflows, lib/risk-client.ts) instead of breaking inside the number or widening the page. */
+.scroll-token { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: bottom; white-space: nowrap; scrollbar-width: thin; }
+.scroll-token > code { white-space: nowrap; overflow-wrap: normal; }
+
+/* ---------------------------------------------------------------- the relation list of section P (styles kept here) */
+.relation-list { padding-left: 1.2rem; list-style: disc; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+.relation-list > li { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- print */
-@media print { .scenario-card { break-inside: avoid; } }
+@media print {
+  .risk-table { overflow: visible; }
+  .risk-table thead th { position: static; }
+  .scenario-card { break-inside: avoid; box-shadow: none; border: 1px solid #999; }
+  .sec-stats__fig { break-inside: avoid; }
+}

@@ -1,6 +1,11 @@
 ---
-/** Section K: 0 to 5 observability score with reasons; public versus private signals; what an indexer could capture. */
+/**
+ * Section K: the 0 to 5 observability score with its meter and reasons; the public signals as a list of records
+ * (what, where, how), with only identifier-like tokens of "where" set as code; what stays private by design; and what
+ * an indexer or monitor could capture, its identifiers as chips.
+ */
 import Cite from '../ui/Cite.astro';
+import RiskText from './RiskText.astro';
 import type { ObservabilityFile } from '../../lib/schemas';
 
 export interface Props {
@@ -8,33 +13,37 @@ export interface Props {
 }
 const { obs } = Astro.props;
 ---
-<div class="obs-score">
-  <p class="obs-score__value"><span class="obs-score__num">{obs.score}</span> of 5 <span class="sr-only">observability score</span></p>
-  <span class="obs-score__meter" aria-hidden="true">
-    {[1, 2, 3, 4, 5].map((i) => <span class="obs-score__seg" data-on={i <= obs.score ? 'true' : undefined}></span>)}
-  </span>
-  <ul class="obs-score__reasons">{obs.scoreReasons.map((r) => <li>{r}</li>)}</ul>
+<div class="obs-score" data-wide>
+  <div class="obs-score__figure">
+    <p class="obs-score__value"><span class="obs-score__num">{obs.score}</span> of 5</p>
+    <span class="obs-score__meter" aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((i) => <span class="obs-score__seg" data-on={i <= obs.score ? 'true' : undefined}></span>)}
+    </span>
+    <p class="obs-score__label">Observability score</p>
+  </div>
+  <ul class="obs-score__reasons">{obs.scoreReasons.map((r) => <li><RiskText text={r} /></li>)}</ul>
 </div>
 <h3 id="k-observability-public">Publicly observable</h3>
-<div class="table-wrap" role="region" aria-labelledby="obs-public-caption" tabindex="0">
-  <table>
-    <caption id="obs-public-caption">Public signals</caption>
-    <thead><tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">How</th></tr></thead>
-    <tbody>
-      {obs.public.map((p) => (
-        <tr><th scope="row">{p.what}</th><td><code>{p.where}</code></td><td>{p.how} <Cite ids={p.sources.join(' ')} /></td></tr>
-      ))}
-    </tbody>
-  </table>
-</div>
+<dl class="signals" data-wide>
+  {obs.public.map((p) => (
+    <div class="signal">
+      <dt class="signal__what"><RiskText text={p.what} /></dt>
+      <dd class="signal__where"><span class="field-label">Where</span><span class="signal__value"><RiskText text={p.where} identifiers /></span></dd>
+      <dd class="signal__how"><span class="field-label">How</span><span class="signal__value"><RiskText text={p.how} /> <Cite ids={p.sources.join(' ')} /></span></dd>
+    </div>
+  ))}
+</dl>
 <h3 id="k-observability-private">Private by design</h3>
-<ul>{obs.private.map((p) => <li><strong>{p.what}.</strong> {p.why}</li>)}</ul>
+<ul class="private-list" data-wide>{obs.private.map((p) => <li><strong><RiskText text={p.what} />.</strong> <RiskText text={p.why} /></li>)}</ul>
 <h3 id="k-observability-indexer">What an indexer or monitor could capture</h3>
 <ul class="indexer-list">
   {obs.indexerCaptures.map((c) => (
-    <li>
-      <strong>{c.signal}</strong> from {c.from}: {c.identifiers.map((id, i) => <>{i > 0 && ', '}<code>{id}</code></>)}
-      {c.sources.length > 0 && <> <Cite ids={c.sources.join(' ')} /></>}
+    <li class="indexer">
+      <p class="indexer__signal"><RiskText text={c.signal} /></p>
+      <p class="indexer__from">From <RiskText text={c.from} identifiers />{c.sources.length > 0 && <> <Cite ids={c.sources.join(' ')} /></>}</p>
+      {c.identifiers.length > 0 && (
+        <ul class="id-chips" aria-label="Identifiers">{c.identifiers.map((id) => <li><RiskText text={id} identifiers /></li>)}</ul>
+      )}
     </li>
   ))}
 </ul>

@@ -1,42 +1,42 @@
 ---
-/** Section J: jurisdiction rows grouped by topic, with the "not legal advice" note once. */
+/**
+ * Section J: the rules as cards grouped by topic (a heading per topic with its count), each card with its
+ * jurisdiction as a chip and its confidence, and the "not legal advice" note once, before any rule.
+ */
+import Chip from '../ui/Chip.astro';
 import Cite from '../ui/Cite.astro';
 import ConfidenceBadge from '../ui/ConfidenceBadge.astro';
-import { ComplianceTopic, Jurisdiction, type ComplianceFile } from '../../lib/schemas';
+import RiskText from './RiskText.astro';
+import type { ComplianceFile } from '../../lib/schemas';
 import { COMPLIANCE_TOPIC_LABELS, JURISDICTION_LABELS } from './labels';
+import { groupRules, plural } from './lib/risk';
 
 export interface Props {
   compliance: ComplianceFile;
 }
 const { compliance } = Astro.props;
-const topics = ComplianceTopic.options;
-const jurisdictions = Jurisdiction.options;
-const groups = topics
-  .map((t) => ({
-    topic: t,
-    rows: compliance.rows
-      .filter((r) => r.topic === t)
-      .sort((a, b) => jurisdictions.indexOf(a.jurisdiction) - jurisdictions.indexOf(b.jurisdiction)),
-  }))
-  .filter((g) => g.rows.length);
+const groups = groupRules(compliance.rows);
 ---
 <p class="legal-note"><strong>Not legal advice.</strong> This is a study summary of public rules as of the dates cited. Ask counsel about your situation.</p>
-<p>{compliance.summary}</p>
-<div class="table-wrap compliance-table" role="region" aria-labelledby="compliance-caption" tabindex="0">
-  <table>
-    <caption id="compliance-caption">Rules by topic and jurisdiction</caption>
-    <thead><tr><th scope="col">Jurisdiction</th><th scope="col">What applies</th><th scope="col">Confidence</th></tr></thead>
-    {groups.map((g) => (
-      <tbody>
-        <tr class="compliance-table__topic"><th scope="colgroup" colspan="3">{COMPLIANCE_TOPIC_LABELS[g.topic]}</th></tr>
-        {g.rows.map((r) => (
-          <tr>
-            <th scope="row">{JURISDICTION_LABELS[r.jurisdiction]}</th>
-            <td>{r.text} <Cite ids={r.sources.join(' ')} /></td>
-            <td><ConfidenceBadge confidence={r.confidence} /></td>
-          </tr>
+<p><RiskText text={compliance.summary} /></p>
+<div class="rules" data-wide>
+  {groups.map((g) => (
+    <div class="rules__group">
+      <div class="rules__head">
+        <h3 id={g.id} class="rules__topic">{COMPLIANCE_TOPIC_LABELS[g.topic]}</h3>
+        <span class="rules__count">{plural(g.rules.length, 'rule')}</span>
+      </div>
+      <ul class="rules__list" role="list">
+        {g.rules.map((r) => (
+          <li class="rule">
+            <div class="rule__meta">
+              <Chip class="rule__where">{JURISDICTION_LABELS[r.jurisdiction]}</Chip>
+              <ConfidenceBadge confidence={r.confidence} />
+            </div>
+            <p class="rule__text"><RiskText text={r.text} /> <Cite ids={r.sources.join(' ')} /></p>
+          </li>
         ))}
-      </tbody>
-    ))}
-  </table>
+      </ul>
+    </div>
+  ))}
 </div>
