@@ -69,6 +69,9 @@
     transition: opacity var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
   }
   .proto__right[data-yield='now'] .proto__right-inner { transition: none; }
+  /* With scripting, the page script fills the rail for the section in view after load; until then (data-ready) it
+     stays hidden, so its cards appear filled instead of growing and pushing each other down on the first screen. */
+  :root.js .proto__right-inner:not([data-ready]) { opacity: 0; visibility: hidden; }
   /* Without scripting the rail can neither follow the reader nor step aside: it keeps only its link to the page's
      source list and stays at the top of its column (beside section A), instead of sliding over wide blocks. */
   :root:not(.js) .rail-now { display: none; }

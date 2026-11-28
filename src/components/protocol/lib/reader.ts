@@ -383,6 +383,7 @@ export function initProtocolReader(): () => void {
   };
 
   let current = '';
+  let sourcesBuilt: Promise<void> = Promise.resolve();
   const setCurrent = (id: string) => {
     if (!id || id === current) return;
     current = id;
@@ -399,7 +400,7 @@ export function initProtocolReader(): () => void {
       if (bar.letter) bar.letter.textContent = id.charAt(0).toUpperCase();
       if (bar.title && h) bar.title.textContent = headingText(h).replace(/^[A-Z]\.\s*/, '');
       buildRail(section);
-      void buildSources(section);
+      sourcesBuilt = buildSources(section);
     }
     moveMarker(railLinks.get(id));
   };
@@ -473,6 +474,9 @@ export function initProtocolReader(): () => void {
     window.clearTimeout(dwellTimer);
   });
   evaluate();
+  // The rail is filled for the section in view before it shows (protocol.css keeps it hidden until data-ready), so
+  // filling it after load never moves anything on screen; it fades in once its sources are listed.
+  void sourcesBuilt.catch(() => undefined).finally(() => rail.inner?.setAttribute('data-ready', ''));
 
   // ---------------------------------------------------------------- jumps and deep links
   let settleCancel: (() => void) | null = null;
