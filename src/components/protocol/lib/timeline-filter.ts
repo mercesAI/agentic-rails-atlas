@@ -2,7 +2,8 @@
  * Kind filters of the section M timeline (Timeline.astro): one row of toggle chips (button[aria-pressed]) with counts
  * from the build. Picking a kind shows only its events; the year and month headings then say how many of theirs are
  * shown, and blocks left empty step aside. "All" shows everything again, and so does following a link to an event
- * that the filter hides. The polite status line says what is shown. The chips are hidden without scripting, and
+ * that the filter hides. The polite status line says what is shown. The chips are not shown without scripting (CSS,
+ * from the root's js class, so they hold their place from the first paint), and
  * print always shows every event (protocol-lists.css hides filtered events on screens only).
  * Safe to call on every astro:page-load; returns a cleanup function.
  */
@@ -65,12 +66,10 @@ export function initTimelineFilter(doc: Document = document): () => void {
   view.addEventListener('click', onLink, true);
   view.addEventListener('hashchange', onHash);
 
-  bar.hidden = false;
   return () => {
     bar.removeEventListener('click', onChip);
     view.removeEventListener('click', onLink, true);
     view.removeEventListener('hashchange', onHash);
     apply('', false);
-    bar.hidden = true;
   };
 }

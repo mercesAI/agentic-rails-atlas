@@ -220,8 +220,10 @@
 .tl__legend-k { min-width: 7.5rem; font-weight: 600; color: var(--fg); }
 .tl__legend-item { display: inline-flex; align-items: center; gap: 0.45rem; }
 .tl__legend-note { color: var(--fg-muted); }
+/* The chips need the page script: without scripting they are not shown; with it they take their place before the
+   first paint (the root's js class is set then), so nothing below moves when the script starts (deep links below M). */
 .tl__filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
-.tl__filters[hidden] { display: none; }
+:root:not(.js) .tl__filters { display: none; }
 /* Confidence words at the 14 px text floor (the badge's own size is smaller). */
 .tl-dot {
   display: inline-block; flex: none; width: 0.7rem; height: 0.7rem; box-sizing: border-box; border-radius: 50%;
