@@ -84,6 +84,8 @@ test.describe('protocol page template', () => {
           await sm.scrollIntoViewIfNeeded();
           const second = sm.locator('.sm__tbtn').nth(1);
           if (await second.count()) {
+            // The state explorer is an island too: a click before it hydrates and binds its handlers is lost.
+            await expect(page.locator('astro-island[component-url*="StateMachineExplorer"]').filter({ has: page.locator('.sm') }).first()).not.toHaveAttribute('ssr');
             await second.click();
             await expect(second).toHaveAttribute('aria-pressed', 'true');
             await expect(sm.locator('.sm__detail')).toContainText('Trigger');
@@ -278,8 +280,9 @@ test.describe('diagrams stay readable', () => {
   test('a wide state diagram is fitted to the column; "Actual size" restores readable text and sideways scrolling', async ({ page }) => {
     const figure = await stateFigure(page);
     const canvas = figure.getByRole('region', { name: /diagram preview/ });
-    await expect(canvas).toHaveAttribute('tabindex', '0');
     await expect(canvas).toHaveAttribute('data-fit', '');
+    // A fitted canvas does not scroll, so it is not a tab stop; it becomes one once it scrolls (actual size).
+    await expect(canvas).not.toHaveAttribute('tabindex', /./);
     const fitted = await figure.evaluate((f) => {
       const svg = [...f.querySelectorAll('svg')].find((s) => s.getBoundingClientRect().width > 0)!;
       const region = f.querySelector('.diagram-figure__canvas')!;
@@ -291,6 +294,7 @@ test.describe('diagrams stay readable', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(canvas).not.toHaveAttribute('data-fit', '');
+    await expect(canvas).toHaveAttribute('tabindex', '0');
     const size = await figure.evaluate((f) => {
       const svg = [...f.querySelectorAll('svg')].find((s) => s.getBoundingClientRect().width > 0)!;
       // A state's own label (the first label in document order belongs to an edge, and is often empty).
@@ -313,8 +317,22 @@ test.describe('diagrams stay readable', () => {
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    // The dialog opens at Fit width (at most 100 %); Zoom in is one step (x1.25) up from there.
+    const level = dialog.locator('.diagram-dialog__level');
+    await expect(level).toHaveText(/^\d+%$/);
+    // The fitted scale follows the body's width (a scrollbar may appear once the drawing is in): read it once settled.
+    let fitted = 0;
+    await expect(async () => {
+      const first = Number(await dialog.getAttribute('data-scale'));
+      await page.waitForTimeout(150);
+      fitted = Number(await dialog.getAttribute('data-scale'));
+      expect(fitted).toBe(first);
+    }).toPass();
+    expect(fitted).toBeGreaterThan(0);
+    expect(fitted).toBeLessThanOrEqual(1);
+    await expect(level).toHaveText(`${Math.round(fitted * 100)}%`);
     await dialog.getByRole('button', { name: 'Zoom in' }).click();
-    await expect(dialog.locator('.diagram-dialog__level')).toHaveText('125%');
+    await expect(level).toHaveText(`${Math.round(fitted * 1.25 * 100)}%`);
     await dialog.getByRole('button', { name: 'Reset zoom' }).click();
     await expect(dialog.locator('.diagram-dialog__level')).toHaveText('100%');
     await page.keyboard.press('Escape');

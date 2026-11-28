@@ -46,6 +46,8 @@ for (const p of PAGES) {
 test('timeline switches to the list view and filters by search', async ({ page }) => {
   await page.goto('/timeline/');
   await expect(page.locator('.tl-marker').first()).toBeVisible();
+  // The controls start once the event file has loaded.
+  await expect(page.locator('.tl[data-ready]')).toBeAttached();
   await page.getByRole('button', { name: 'List', exact: true }).click();
   await expect(page.locator('.tl-list .tl-event').first()).toBeVisible();
   await page.getByRole('button', { name: 'All years' }).click();
@@ -115,6 +117,8 @@ test('learn checklist progress survives a reload', async ({ page }) => {
   await page.goto('/learn/');
   const box = page.locator('#learn-f-http-402');
   await expect(box).toHaveAccessibleName(/^Done: HTTP 402/);
+  // A box checked before the island hydrates and binds its handler is not saved.
+  await page.locator('astro-island[component-url*="LearnPath"]:not([ssr])').first().waitFor({ state: 'attached' });
   await box.check();
   await page.reload();
   await expect(page.locator('#learn-f-http-402')).toBeChecked();
