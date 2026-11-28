@@ -291,8 +291,15 @@ export function initProtocolReader(): () => void {
     }
     wideBySection = map;
   };
-  const wideObserver = typeof MutationObserver === 'undefined' || !sectionsEl ? null : new MutationObserver(() => (wideBySection = null));
-  wideObserver?.observe(sectionsEl!, { childList: true, subtree: true });
+  // Collect again when a wide block comes or goes (an island renders); text and drawings inside one do not count.
+  const touchesWide = (n: Node) => n instanceof Element && (n.matches(WIDE_BLOCKS) || n.querySelector(WIDE_BLOCKS) !== null);
+  const wideObserver =
+    typeof MutationObserver === 'undefined' || !sectionsEl
+      ? null
+      : new MutationObserver((records) => {
+          if (records.some((r) => [...r.addedNodes, ...r.removedNodes].some(touchesWide))) wideBySection = null;
+        });
+  if (sectionsEl) wideObserver?.observe(sectionsEl, { childList: true, subtree: true });
   cleanups.push(() => wideObserver?.disconnect());
 
   // '' shown; 'soft' fading out because a wide block is close; 'now' hidden at once because one is beside it.
@@ -693,6 +700,8 @@ export function initProtocolReader(): () => void {
     const ste = html.dataset.readingMode === 'ste';
     if (steCompare && ste) steCompare.open = true;
     placeSteRow(ste);
+    // The mode shows other blocks (Spec-deep plates draw a box only in their mode): collect the wide ones again.
+    wideBySection = null;
     // Section B is hidden in STE mode: its contents links say so and leave the tab order.
     for (const a of linksFor.get('b-explanation') ?? []) {
       if (ste) {
