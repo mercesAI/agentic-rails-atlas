@@ -17,6 +17,13 @@ describe('textHtml', () => {
     expect(textHtml('ResourceInfo')).toBe('ResourceInfo');
   });
 
+  it('lets a long hexadecimal value wrap only between groups of eight digits', () => {
+    expect(textHtml('owner 0x547289319C3e6aedB179C0b8e8aF0B5ACd062603, then')).toBe(
+      'owner 0x54728931<wbr>9C3e6aed<wbr>B179C0b8<wbr>e8aF0B5A<wbr>Cd062603, then',
+    );
+    expect(textHtml('0x1234')).toBe('0x1234');
+  });
+
   it('keeps short hyphenated ids with a digit whole', () => {
     expect(textHtml('ERC-8004 and draft-01')).toBe('<span class="keep-id">ERC-8004</span> and <span class="keep-id">draft-01</span>');
     expect(textHtml('state-of-the-art')).toBe('state-of-the-art');

@@ -1,14 +1,16 @@
 ---
 /**
  * Section D: ste.mdx inside SteView, a side-by-side comparison with section B, and the STE check report.
- * The comparison is a wide block (both columns get a readable width from 1280 px); backtick spans in either text
- * show as code and dates stay whole (TextWithCode).
+ * The STE text gets the touches of section B (lib/body-html.ts): dates as <time>, identifiers in inline code that
+ * wrap between their parts. The comparison is a wide block (both columns get a readable width from 1280 px);
+ * backtick spans in either text show as code and dates stay whole (TextWithCode).
  */
 import Section from '../Section.astro';
 import SteView from '../../ste/SteView.astro';
 import SteCompare from '../../ste/SteCompare.astro';
 import TextWithCode from '../../ui/TextWithCode.astro';
 import { mdxParagraphToText, practitionerParagraphs } from '../lib/split-body';
+import { polishBodyHtml } from '../lib/body-html';
 import type { ProtocolPageContext } from '../lib/load';
 
 export interface Props {
@@ -16,6 +18,7 @@ export interface Props {
 }
 const { ctx } = Astro.props;
 const ste = ctx.loaded.ste;
+const steHtml = Astro.slots.has('default') ? polishBodyHtml(await Astro.slots.render('default')) : '';
 const standard = practitionerParagraphs(ctx.loaded.entry.body, 2);
 const firstDesc = /<SteDescription\b[^>]*>([\s\S]*?)<\/SteDescription>/.exec(ste?.body ?? '')?.[1] ?? '';
 const steParas = firstDesc
@@ -26,7 +29,7 @@ const steParas = firstDesc
 ---
 <Section id="d-ste" missing={ste ? null : `${ctx.contentPath}ste.mdx`}>
   <SteView protocol={ctx.slug}>
-    <slot />
+    <Fragment set:html={steHtml} />
   </SteView>
   {standard.length > 0 && steParas.length > 0 && (
     <details class="disclosure ste-side" data-ste-compare data-wide data-print-open>

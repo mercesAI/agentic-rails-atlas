@@ -24,9 +24,25 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
  * word is one part.
  */
 export function wordPieces(word: string): string[] {
+  const hex = hexPieces(word);
+  if (hex) return hex;
   const pieces = breakParts(word);
   if (pieces.length > 1 || word.length < BREAK_MIN) return pieces;
   return word.split(/(?<=[a-z0-9])(?=[A-Z][a-z])|(?<=[,(])(?=[\w$])/).filter(Boolean);
+}
+
+/** A long hexadecimal value (an address or a hash): it may wrap between groups of eight digits, never elsewhere. */
+const HEX = /^(\W*)(0x[0-9a-fA-F]{20,})(\W*)$/;
+
+/** The pieces of a long hexadecimal word ("0x54728931", "9C3e6aed", ...), or null for any other word. */
+export function hexPieces(word: string): string[] | null {
+  const m = HEX.exec(word);
+  if (!m) return null;
+  const [, lead = '', value = '', tail = ''] = m;
+  const groups = value.slice(2).match(/.{1,8}/g) ?? [];
+  const pieces = [`${lead}0x${groups[0] ?? ''}`, ...groups.slice(1)];
+  pieces[pieces.length - 1] += tail;
+  return pieces;
 }
 
 /** One word without dates: its parts joined by break opportunities, a kept token, or plain. */

@@ -35,6 +35,12 @@ describe('polishBodyHtml', () => {
     );
   });
 
+  it('lets a long hexadecimal address in running text wrap between groups of eight digits', () => {
+    expect(polishBodyHtml('<p>at 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432.</p>')).toBe(
+      '<p>at 0x8004A169<wbr>FB4a3325<wbr>136EB29f<wbr>A0ceB6D2<wbr>e539a432.</p>',
+    );
+  });
+
   it('keeps a date inside inline code on one line', () => {
     expect(polishBodyHtml('<p><code>2026-08-25</code></p>')).toBe('<p><code><span class="keep-id">2026-08-25</span></code></p>');
   });

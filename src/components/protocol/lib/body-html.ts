@@ -1,7 +1,8 @@
 /**
  * Build-time touches to the rendered HTML of section B (the MDX body), so the explanation reads well at every width:
  * - every YYYY-MM-DD date in running text becomes a <time> element, which never breaks at its hyphens (a date in
- *   inline code is held whole the same way, without the element);
+ *   inline code is held whole the same way, without the element), and a long hexadecimal address or hash may wrap
+ *   only between groups of eight digits;
  * - long identifiers in inline code (snake_case error codes, dotted names, paths, camelCase signatures) get break
  *   opportunities between their parts (wordPieces in text-html.ts), so a phone line wraps after an underscore, a
  *   slash or a comma instead of mid-word;
@@ -9,7 +10,7 @@
  * Code blocks (<pre>), scripts, styles and existing <time> elements are left alone; tags and attribute values are
  * never changed. Pure string functions, unit tested in tests/unit/islands/body-html.test.ts.
  */
-import { wordPieces } from './text-html';
+import { hexPieces, wordPieces } from './text-html';
 
 /** Id of the first block that Spec-deep adds to section B (the reading bar links to it in that mode). */
 export const FIRST_SPEC_ID = 'b-spec-first';
@@ -25,9 +26,17 @@ function tagName(chunk: string): string {
   return /^<\/?([A-Za-z][^\s/>]*)/.exec(chunk)?.[1]?.toLowerCase() ?? '';
 }
 
-/** Wraps the dates in one text chunk (HTML-escaped text between tags). */
+/** A long hexadecimal value in running text (an address or a hash). */
+const HEX_TOKEN = /(?<![\w])0x[0-9a-fA-F]{20,}(?![\w])/g;
+
+/**
+ * One text chunk of running text (HTML-escaped text between tags): its dates become <time> elements and a long
+ * hexadecimal value may wrap between groups of eight digits (hexPieces in text-html.ts).
+ */
 function datesToTime(text: string): string {
-  return text.replace(DATE, (d) => `<time datetime="${d}">${d}</time>`);
+  return text
+    .replace(DATE, (d) => `<time datetime="${d}">${d}</time>`)
+    .replace(HEX_TOKEN, (h) => (hexPieces(h) ?? [h]).join('<wbr>'));
 }
 
 /** Break opportunities in one text chunk of inline code (text-html.ts wordPieces); a date inside it stays on one line. */
