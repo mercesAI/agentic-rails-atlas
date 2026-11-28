@@ -440,6 +440,9 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
       const w = Number(svg.dataset.naturalWidth);
       const vb = svg.viewBox.baseVal;
       if (!w || !vb.width) return;
+      // The copy carries the figure's inline width when the page shows it at the label floor; the zoom sizes it by its
+      // attributes, so that width must go (it would hold the drawing at the floor and letterbox it at every zoom).
+      svg.style.removeProperty('width');
       svg.setAttribute('width', String(Math.round(w * scale)));
       svg.setAttribute('height', String(Math.round(((vb.height / vb.width) * w) * scale)));
     });

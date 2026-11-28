@@ -445,8 +445,17 @@ test.describe('diagrams stay readable', () => {
     expect(fitted).toBeGreaterThanOrEqual(0.875);
     expect(fitted).toBeLessThanOrEqual(1);
     await expect(level).toHaveText(`${Math.round(fitted * 100)}%`);
+    // The drawing is drawn at the level shown, also when the page shows the figure at the label floor.
+    const drawnScale = () =>
+      dialog.locator('.diagram-dialog__body svg').first().evaluate((svg: SVGSVGElement) => {
+        const r = svg.getBoundingClientRect();
+        const vb = svg.viewBox.baseVal;
+        return Math.min(r.width, (r.height * vb.width) / vb.height) / Number(svg.dataset.naturalWidth);
+      });
+    expect(Math.abs((await drawnScale()) - fitted)).toBeLessThan(0.01);
     await dialog.getByRole('button', { name: 'Zoom in' }).click();
     await expect(level).toHaveText(`${Math.round(fitted * 1.25 * 100)}%`);
+    expect(Math.abs((await drawnScale()) - fitted * 1.25)).toBeLessThan(0.01);
     await dialog.getByRole('button', { name: 'Reset zoom' }).click();
     await expect(dialog.locator('.diagram-dialog__level')).toHaveText('100%');
     await page.keyboard.press('Escape');
