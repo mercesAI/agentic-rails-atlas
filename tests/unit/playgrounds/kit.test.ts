@@ -32,7 +32,7 @@ describe('playground kit', () => {
       for (const item of mod.LEAD) {
         expect(Number.isInteger(item.n) && item.n > 0, `${slug}: ${item.many}`).toBe(true);
         expect(item.one.length > 0 && item.many.length > 0, slug).toBe(true);
-        expect(item.many, slug).not.toMatch(/[–—]/);
+        expect(item.many, slug).not.toMatch(/[\u2013\u2014]/);
       }
     }
   });
