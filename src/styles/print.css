@@ -32,4 +32,10 @@
   .cite a { color: #000; }
   .cite a::after, a[href^='#']::after, a[href^='/']::after { content: none !important; }
   details > *:not(summary) { display: block; }
+  /* Closed disclosures print open: in current Chrome their content sits in ::details-content, which the rule above does
+     not reach. A diagram's text alternative and repository file stay closed (the drawing prints; a drawing still
+     missing opens its text alternative before printing, MermaidDiagram.astro), and so does a flow's player. */
+  details:not(.diagram-figure__alt, .diagram-figure__file, .resolved-diagram__play)::details-content {
+    content-visibility: visible; block-size: auto; overflow: visible;
+  }
 }
