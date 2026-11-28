@@ -10,6 +10,7 @@ import { breadcrumbLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import SourceList from '../../components/protocol/SourceList.astro';
 import Cite from '../../components/ui/Cite.astro';
+import Breakable from '../../components/ui/Breakable.astro';
 import ControlsMap from '../../components/crosscut/ControlsMap';
 import ControlsGrid from '../../components/crosscut/ControlsGrid';
 import { MonoTile } from '../../components/crosscut/parts';
@@ -32,6 +33,11 @@ const withPoints = protocols
   .map((p) => ({ p, points: sidecars.find((s) => s.protocol === p.slug)?.controlPoints ?? [] }))
   .filter((r) => r.points.length > 0);
 const pointCount = withPoints.reduce((n, r) => n + r.points.length, 0);
+/**
+ * A control point's text in pieces for Breakable: long runs of letters on their own, so a camelCase hook name that
+ * a bracket or a comma touches ("onBeforePaymentCreation)") still wraps between its words in a 320 px stage column.
+ */
+const letterRuns = (text: string) => text.split(/(\p{L}{20,})/u).filter(Boolean);
 
 const numbers = await registerSources(page, [
   ...cells.flatMap((c) => c.sources),
@@ -167,8 +173,8 @@ const inProgress = protocols.filter((p) => !covered.has(p.slug));
                         ) : (
                           items.map((cp) => (
                             <div class="cc-points__item">
-                              <p class="cc-points__what">{cp.what}</p>
-                              <p class="cc-points__how">{cp.how} {cp.sources.length > 0 && <Cite ids={cp.sources.join(' ')} />}</p>
+                              <p class="cc-points__what">{letterRuns(cp.what).map((s) => <Breakable text={s} />)}</p>
+                              <p class="cc-points__how">{letterRuns(cp.how).map((s) => <Breakable text={s} />)} {cp.sources.length > 0 && <Cite ids={cp.sources.join(' ')} />}</p>
                             </div>
                           ))
                         )}
