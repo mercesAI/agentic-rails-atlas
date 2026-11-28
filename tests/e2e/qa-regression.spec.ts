@@ -125,6 +125,28 @@ test.describe('header menus', () => {
     await expect(page.locator('#nav-protocols')).toBeHidden();
   });
 
+  test('the one-row header fits from 1100 px: no two header items overlap', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 1100, 'one-row header only');
+    await page.goto('/p/x402/');
+    for (let w = 1100; w <= 1340; w += 20) {
+      await page.setViewportSize({ width: w, height: 800 });
+      const overlaps = await page.evaluate(() => {
+        const items = [...document.querySelectorAll<HTMLElement>('.brand, .site-nav__list > li > :is(a, button), .search-btn--panel, .site-header__controls')]
+          .filter((e) => e.getClientRects().length > 0)
+          .map((e) => ({ name: (e.textContent ?? '').trim().slice(0, 12) || e.className, r: e.getBoundingClientRect() }));
+        const out: string[] = [];
+        for (let i = 0; i < items.length; i++)
+          for (let k = i + 1; k < items.length; k++) {
+            const a = items[i]!.r;
+            const b = items[k]!.r;
+            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) out.push(`${items[i]!.name} x ${items[k]!.name}`);
+          }
+        return out;
+      });
+      expect(overlaps, `header items overlap at ${w} px`).toEqual([]);
+    }
+  });
+
   test('the phone sheet lists the eight protocols, says Close, and returns focus on Escape', async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) >= 1100, 'menu sheet only');
     await page.goto('/');
