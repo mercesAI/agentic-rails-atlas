@@ -3,14 +3,14 @@
   ground, faint orbits and graticule, graduated edges, thin relation lines, family hues on the
   bubbles only. Text never renders under 12 px: HTML captions have pixel floors and the SVG guide
   labels are divided by the chart's scale. Motion uses token durations, which drop to 0 under
-  prefers-reduced-motion. Under 640 px the chart on the page is drawn in portrait (the section
+  prefers-reduced-motion. Under 710 px the chart on the page is drawn in portrait (the section
   "phones" below); the wide chart stays one tap away in a dialog.
 */
 .universe { position: relative; }
 /* Without JavaScript the chart's links work, but its switches, hints and the dialog would not. */
 :root:not(.js) .universe :is(.universe__toolbar, .universe__hint, .universe__wide) { display: none; }
 
-/* The way into the wide chart on a phone and the portrait chart's how-to (both hidden from 640 px). */
+/* The way into the wide chart on a phone and the portrait chart's how-to (both hidden from 710 px). */
 .universe__wide, .universe__hint { display: none; }
 
 /* The phone dialog: the whole chart fits the width when it opens; zoom buttons sit on the chart. */
@@ -262,10 +262,11 @@
 .ub[data-compact='true'] .ub__label { font-size: clamp(12.5px, 1.2cqw, 17px); }
 .ub__label--mono { font-family: var(--font-mono); font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }
 .ub[data-compact='true'] .ub__label--mono { font-size: clamp(12px, 1.1cqw, 15px); }
-/* A one-word label too long for its disc (ERC-8004 in Constellation): under 880 px of chart the disc shows the
-   monogram and the name moves under it, as in the compact views, so the word never runs into the ring. */
+/* A one-word label too long for its disc (ERC-8004 in Constellation): under 870 px of chart (a disc of 87 px holds
+   the word with 2 px to spare) the disc shows the monogram and the name moves under it, as in the compact views, so
+   the word never runs into the ring. */
 .ub__label--alt, .ub__name--alt { display: none; }
-@container (max-width: 880px) {
+@container (max-width: 869px) {
   .ub__label--full { display: none; }
   .ub__label--alt { display: block; }
   .ub__name--alt { display: block; }
@@ -382,7 +383,7 @@
   .universe__aside .ucard__intro:not(.ucard__intro--full) { -webkit-line-clamp: 2; line-clamp: 2; }
   .universe__aside .ucard__facts { gap: 0.4rem var(--space-4); padding-block: 0.5rem; line-height: 1.35; }
 }
-@media (min-width: 640px) and (max-width: 1359.98px) {
+@media (min-width: 710px) and (max-width: 1359.98px) {
   .universe__aside { height: 22.5rem; border-top: 1px solid var(--border); }
   .universe__aside .ucard__intro:not(.ucard__intro--full) { -webkit-line-clamp: 2; line-clamp: 2; }
   .universe__aside > .ucard { position: absolute; inset: var(--space-5) 0 0; overflow: hidden; }
@@ -506,30 +507,39 @@
 .ulegend__ring[data-ring='double'] { border-style: double; border-width: 4px; }
 .ulegend__line line { stroke: var(--fg-muted); stroke-width: 1.5; }
 .ulegend__note { max-width: 20rem; }
+/* The legend's disclosure is closed in the markup (the same at every width): under 710 px a tap opens it; from 710 px
+   its summary steps aside and its content always shows. A browser without ::details-content keeps the summary. */
+.ulegend-fold > summary { min-height: 2.75rem; font-size: var(--text-sm); }
+@supports selector(::details-content) {
+  @media (min-width: 710px) {
+    .ulegend-fold > summary { display: none; }
+    .universe .ulegend-fold::details-content { content-visibility: visible; block-size: auto; overflow: visible; }
+  }
+}
 
 /* ---------------------------------------------------------------- phones: the portrait chart */
 /*
-  Under 640 px the chart on the page is drawn in portrait: the island writes each bubble's and satellite's portrait
+  Under 710 px the chart on the page is drawn in portrait: the island writes each bubble's and satellite's portrait
   place as CSS variables (--pl, --pt, --pw; --sl, --st) next to its wide place, and these rules apply them, so the
   server markup is already the portrait chart and nothing moves when the island wakes. The positions still glide
   between views. The dialog's chart (.universe__stage--dialog) always stays wide.
 */
-@media (max-width: 639.98px) {
+@media (max-width: 709.98px) {
   .universe__wide { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-5); }
   .universe__wide-note { font-size: var(--text-sm); color: var(--fg-muted); }
 
   .universe__stage--inline .universe__toolbar { position: relative; gap: var(--space-2); margin-bottom: var(--space-3); }
   .universe__stage--inline .u-seg { width: 100%; }
-  /* The persona panel spans the toolbar under it, wherever its summary lands when the row wraps. */
+  /* The persona panel spans the toolbar under it, wherever its summary lands when the row wraps, and rides above
+     the plate. */
   .universe__stage--inline .u-persona { position: static; }
-  .universe__stage--inline .u-persona__panel { left: 0; right: 0; width: auto; max-width: none; }
+  .universe__stage--inline .u-persona__panel { z-index: 31; left: 0; right: 0; width: auto; max-width: none; }
   .universe__stage--inline .u-seg .segmented__btn { min-height: 2.375rem; padding: 0 0.4rem; }
   .universe__hint { display: block; margin: 0 0 var(--space-3); font-size: var(--text-sm); line-height: 1.45; color: var(--fg-muted); }
 
   /* The plate is the card's stacking context (it isolates its graticule): it rides above the page content after it,
-     under the back-to-top button (30), the header and the menus; the persona panel rides above the plate. */
+     under the back-to-top button (30), the header and the menus. */
   .universe__stage--inline .universe__body { z-index: 29; padding: var(--space-3); }
-  .universe__stage--inline .u-persona__panel { z-index: 31; }
   .universe__stage--inline .universe__canvas { aspect-ratio: var(--pratio) !important; max-width: min(100%, 26.25rem); }
   .universe__stage--inline .ub { left: var(--pl) !important; top: var(--pt) !important; width: var(--pw) !important; }
   .universe__stage--inline .usat { left: var(--sl) !important; top: var(--st) !important; }
@@ -549,7 +559,7 @@
 
   /* The inspector becomes a card at the foot of the screen while a bubble or satellite is selected. */
   .universe__stage--inline .universe__aside {
-    position: fixed; z-index: 32; inset: auto 0 0 0;
+    position: fixed; z-index: 32; inset: auto 0 0 0; max-width: 40rem; margin-inline: auto;
     max-height: min(50svh, 28rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
     padding: 0 var(--gutter) env(safe-area-inset-bottom);
     background: var(--bg-elevated); border-radius: var(--radius-xl) var(--radius-xl) 0 0;
@@ -571,9 +581,8 @@
   }
   .universe__stage--inline .ucard__rel-list { overflow: visible; }
 
-  /* The legend folds: a tap away, so the chart is not followed by a screen of keys. */
+  /* The legend is a tap away, so the chart is not followed by a screen of keys. */
   .ulegend-fold { margin-top: var(--space-4); }
-  .ulegend-fold > summary { min-height: 2.75rem; font-size: var(--text-sm); }
   .ulegend-fold .ulegend { margin-top: var(--space-2); }
 }
 /* Four view names do not fit one row on a narrow phone: two by two, the pressed one filled. */

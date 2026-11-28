@@ -5,7 +5,7 @@
  * transition morph (bubble-<slug> into the monogram of the protocol page) all work natively.
  * Layout math is in ./lib and runs the same on the server and the client.
  *
- * One set of bubbles carries two geometries: the wide chart and, under 640 px, a portrait chart (./lib/portrait)
+ * One set of bubbles carries two geometries: the wide chart and, under 710 px, a portrait chart (./lib/portrait)
  * whose positions ride along as CSS variables, so the server markup already draws the right one on a phone. There
  * the inspector is a card at the foot of the screen, and a dialog still offers the wide chart with pan and zoom.
  */
@@ -87,7 +87,7 @@ interface Geometry {
 const STATUS_ORDER: Status[] = ['draft', 'beta', 'pilot', 'live', 'mixed'];
 const RING_ORDER: RingStyle[] = ['solid', 'dashed', 'double', 'dotted'];
 /** Under this width the inline chart is drawn in portrait (universe.css uses the same query). */
-const PORTRAIT_QUERY = '(max-width: 639.98px)';
+const PORTRAIT_QUERY = '(max-width: 709.98px)';
 const DIRECTED: ReadonlySet<RelationType> = new Set<RelationType>(['embeds', 'uses-as-rail', 'lineage']);
 /** The leaving guide layer is removed after its fade even if no animationend arrives. */
 const LEAVE_FALLBACK_MS = 700;
@@ -226,7 +226,7 @@ export default function BubbleUniverse({
 
   const personaName = personas.find((p) => p.id === persona)?.name ?? '';
 
-  // Under 640 px the inline chart turns portrait, and the wide chart lives in a dialog behind a button.
+  // Under 710 px the inline chart turns portrait, and the wide chart lives in a dialog behind a button.
   useEffect(() => {
     const mq = window.matchMedia(PORTRAIT_QUERY);
     const update = () => setPortrait(mq.matches);
@@ -1023,7 +1023,7 @@ function Stage(props: StageProps) {
     [drawTall, activeEdges, tall],
   );
 
-  // Pan and zoom (dialog under 640 px only). Buttons give a non-drag alternative. It opens fitted:
+  // Pan and zoom (the dialog on phones only). Buttons give a non-drag alternative. It opens fitted:
   // the whole chart width shows, and the zoom buttons or a pinch bring the labels up to reading size.
   useEffect(() => {
     const vp = viewportRef.current;
@@ -1366,75 +1366,75 @@ function Stage(props: StageProps) {
         </aside>
       </div>
 
-      <Legend edgeTypes={edgeTypes} showOrbit={showOrbit} folded={isPortrait} />
+      <Legend edgeTypes={edgeTypes} showOrbit={showOrbit} />
     </div>
   );
 }
 
-function Legend({ edgeTypes, showOrbit, folded }: { edgeTypes: RelationType[]; showOrbit: boolean; folded: boolean }) {
-  const body = (
-    <div className="ulegend" aria-label="Legend" role="group">
-      <div className="ulegend__group">
-        <p className="ulegend__title">Fill: layer family</p>
-        <ul>
-          {FAMILIES.map((f) => (
-            <li key={f} data-family={f}>
-              <span className="ulegend__swatch" aria-hidden="true" />
-              {FAMILY_LABELS[f]}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="ulegend__group">
-        <p className="ulegend__title">Ring: rails</p>
-        <ul>
-          {RING_ORDER.map((r) => (
-            <li key={r}>
-              <span className="ulegend__ring" data-ring={r} aria-hidden="true" />
-              {RING_LABELS[r]}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="ulegend__group">
-        <p className="ulegend__title">Status</p>
-        <ul>
-          {STATUS_ORDER.map((s) => (
-            <li key={s}>
-              <span className="ub__status" data-status={s}>
-                <span className="ub__dot" aria-hidden="true" />
-                {STATUS_LABELS[s]}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="ulegend__group">
-        <p className="ulegend__title">Relation lines, on hover or focus</p>
-        <ul>
-          {edgeTypes.map((t) => (
-            <li key={t}>
-              <svg className="ulegend__line" viewBox="0 0 36 8" width="36" height="8" aria-hidden="true" focusable="false">
-                <line x1="1" y1="4" x2="35" y2="4" strokeDasharray={RELATION_DASH[t] || undefined} />
-              </svg>
-              {RELATION_LABELS[t]}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="ulegend__group">
-        <p className="ulegend__title">Size</p>
-        <p className="ulegend__note">Equal base size, a little larger for each extra layer covered. Not sized by adoption.</p>
-        {showOrbit ? <p className="ulegend__note"><span className="usat__dot usat__dot--legend" aria-hidden="true" /> Orbit: related standards, grouped by category.</p> : null}
-      </div>
-    </div>
-  );
-  // A phone keeps the legend one tap away, so the chart is not followed by a screen of keys.
-  if (!folded) return body;
+/**
+ * The legend sits in a disclosure that is closed in the markup: from 710 px it always shows (universe.css), and
+ * on a phone it is one tap away, so the chart is not followed by a screen of keys. The server markup is the same
+ * at every width, so nothing changes height when the island wakes.
+ */
+function Legend({ edgeTypes, showOrbit }: { edgeTypes: RelationType[]; showOrbit: boolean }) {
   return (
     <details className="disclosure ulegend-fold">
       <summary>Legend</summary>
-      {body}
+      <div className="ulegend" aria-label="Legend" role="group">
+        <div className="ulegend__group">
+          <p className="ulegend__title">Fill: layer family</p>
+          <ul>
+            {FAMILIES.map((f) => (
+              <li key={f} data-family={f}>
+                <span className="ulegend__swatch" aria-hidden="true" />
+                {FAMILY_LABELS[f]}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ulegend__group">
+          <p className="ulegend__title">Ring: rails</p>
+          <ul>
+            {RING_ORDER.map((r) => (
+              <li key={r}>
+                <span className="ulegend__ring" data-ring={r} aria-hidden="true" />
+                {RING_LABELS[r]}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ulegend__group">
+          <p className="ulegend__title">Status</p>
+          <ul>
+            {STATUS_ORDER.map((s) => (
+              <li key={s}>
+                <span className="ub__status" data-status={s}>
+                  <span className="ub__dot" aria-hidden="true" />
+                  {STATUS_LABELS[s]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ulegend__group">
+          <p className="ulegend__title">Relation lines, on hover or focus</p>
+          <ul>
+            {edgeTypes.map((t) => (
+              <li key={t}>
+                <svg className="ulegend__line" viewBox="0 0 36 8" width="36" height="8" aria-hidden="true" focusable="false">
+                  <line x1="1" y1="4" x2="35" y2="4" strokeDasharray={RELATION_DASH[t] || undefined} />
+                </svg>
+                {RELATION_LABELS[t]}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ulegend__group">
+          <p className="ulegend__title">Size</p>
+          <p className="ulegend__note">Equal base size, a little larger for each extra layer covered. Not sized by adoption.</p>
+          {showOrbit ? <p className="ulegend__note"><span className="usat__dot usat__dot--legend" aria-hidden="true" /> Orbit: related standards, grouped by category.</p> : null}
+        </div>
+      </div>
     </details>
   );
 }
