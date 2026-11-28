@@ -323,11 +323,13 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
     >
       <div className="fp__toolbar" role="toolbar" aria-label={`Flow player controls: ${flow.title}`}>
         <div className="fp__transport">
-          <button type="button" className="btn fp__icon-btn" onClick={() => dispatch({ type: 'first' })} disabled={atStart}>
+          {/* At the ends of the flow the step buttons are aria-disabled, not disabled, so a button that has nothing left to do
+              keeps the keyboard focus (and the arrow keys keep working) instead of dropping it to the page. */}
+          <button type="button" className="btn fp__icon-btn" onClick={() => !atStart && dispatch({ type: 'first' })} aria-disabled={atStart}>
             <Glyph d={GLYPH.first} />
             <span className="sr-only">First step</span>
           </button>
-          <button type="button" className="btn fp__nav-btn" onClick={() => dispatch({ type: 'prev' })} disabled={atStart}>
+          <button type="button" className="btn fp__nav-btn" onClick={() => !atStart && dispatch({ type: 'prev' })} aria-disabled={atStart}>
             <Glyph d={GLYPH.back} /> <span className="fp__btn-text">Back</span>
           </button>
           <button
@@ -340,10 +342,10 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
             <Glyph d={state.playing ? GLYPH.pause : GLYPH.play} fill={!state.playing} />
             {state.playing ? 'Pause' : atEnd ? 'Replay' : 'Play'}
           </button>
-          <button type="button" className="btn fp__nav-btn" onClick={() => dispatch({ type: 'next' })} disabled={atEnd}>
+          <button type="button" className="btn fp__nav-btn" onClick={() => !atEnd && dispatch({ type: 'next' })} aria-disabled={atEnd}>
             <span className="fp__btn-text">Next</span> <Glyph d={GLYPH.next} />
           </button>
-          <button type="button" className="btn fp__icon-btn" onClick={() => dispatch({ type: 'last' })} disabled={atEnd}>
+          <button type="button" className="btn fp__icon-btn" onClick={() => !atEnd && dispatch({ type: 'last' })} aria-disabled={atEnd}>
             <Glyph d={GLYPH.last} />
             <span className="sr-only">Last step</span>
           </button>
