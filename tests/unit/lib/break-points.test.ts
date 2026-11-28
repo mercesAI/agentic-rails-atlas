@@ -29,6 +29,8 @@ describe('breakParts', () => {
     expect(breakParts('agenticPaymentContainer')).toEqual(['agentic', 'Payment', 'Container']);
     expect(breakParts('maxTimeoutSeconds')).toEqual(['maxTimeoutSeconds']);
     expect(breakParts('see transferWithAuthorization', PATH_SEPARATORS)).toEqual(['see transferWithAuthorization']);
+    // A hex address has digits between its letters: no words to break between.
+    expect(breakParts('0x547289319C3e6aedB179C0b8e8aF0B5ACd062603')).toEqual(['0x547289319C3e6aedB179C0b8e8aF0B5ACd062603']);
   });
 
   it('keeps a URL scheme whole and breaks only paths in link text', () => {

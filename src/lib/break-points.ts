@@ -15,8 +15,9 @@ export const BREAK_MIN = 16;
 /** A part at least this long splits again at the next, weaker kind of separator. */
 const PART_MAX = 24;
 /**
- * An identifier (or a part of one) with no separator left that is at least this long breaks between the words of its
- * camelCase instead ("transferWith" over "Authorization"), so it never falls back to a split inside a word.
+ * An identifier (or a part of one) of letters only, with no separator left, that is at least this long breaks between
+ * the words of its camelCase instead ("transferWith" over "Authorization"), so it never falls back to a split inside a
+ * word.
  */
 export const CAMEL_MIN = 20;
 
@@ -55,11 +56,11 @@ function cutPoints(word: string, separators: ReadonlySet<string>, min: number): 
       cuts.push(...local);
       return;
     }
-    // No separator left in this stretch: a long camelCase run breaks before each capital that follows a lowercase
-    // letter or a digit.
-    if (!camel || to - from < CAMEL_MIN) return;
-    for (let i = Math.max(from, first) + 1; i < to - 1; i++) {
-      if (/\p{Lu}/u.test(word[i]!) && /[\p{Ll}\p{N}]/u.test(word[i - 1]!)) cuts.push(i);
+    // No separator left in this stretch: a long camelCase run of letters breaks before each capital that follows a
+    // lowercase letter. Only letters: a hex address or a hash has no words to break between (pages box those).
+    if (!camel || to - from < CAMEL_MIN || !/^\p{L}+$/u.test(word.slice(from, to))) return;
+    for (let i = from + 1; i < to - 1; i++) {
+      if (/\p{Lu}/u.test(word[i]!) && /\p{Ll}/u.test(word[i - 1]!)) cuts.push(i);
     }
   };
   split(0, word.length, 0);
