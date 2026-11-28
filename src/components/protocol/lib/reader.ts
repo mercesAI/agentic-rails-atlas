@@ -741,8 +741,20 @@ export function initProtocolReader(): () => void {
   document.addEventListener('atlas:reading-mode', onMode);
   cleanups.push(() => document.removeEventListener('atlas:reading-mode', onMode));
 
+  // The contents list fades at its foot while rows wait below (protocol.css, data-more), so a list taller than the
+  // screen shows that it scrolls.
+  const markTocMore = () => {
+    if (toc) toc.toggleAttribute('data-more', toc.scrollHeight - toc.scrollTop - toc.clientHeight > 4);
+  };
+  toc?.addEventListener('scroll', markTocMore, { passive: true });
+  markTocMore();
+  cleanups.push(() => toc?.removeEventListener('scroll', markTocMore));
+
   // The marker follows layout changes of the contents list (fonts, a resize).
-  const onResize = () => moveMarker(railLinks.get(current));
+  const onResize = () => {
+    moveMarker(railLinks.get(current));
+    markTocMore();
+  };
   window.addEventListener('resize', onResize);
   document.fonts?.ready.then(onResize).catch(() => undefined);
   cleanups.push(() => window.removeEventListener('resize', onResize));
