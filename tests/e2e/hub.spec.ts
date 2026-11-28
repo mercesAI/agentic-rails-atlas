@@ -88,10 +88,32 @@ test('orbit notes start folded, open in place and carry no copy-link buttons', a
 test('learn checklist progress survives a reload', async ({ page }) => {
   await page.goto('/learn/');
   const box = page.locator('#learn-f-http-402');
+  await expect(box).toHaveAccessibleName(/^Done: HTTP 402/);
   await box.check();
   await page.reload();
   await expect(page.locator('#learn-f-http-402')).toBeChecked();
   await expect(page.locator('#level-3')).toBeVisible();
+});
+
+test('a learn quiz gate opens its quiz in its own row and moves focus to the quiz heading', async ({ page }) => {
+  await page.goto('/learn/');
+  await page.locator('astro-island[component-url*="LearnPath"]:not([ssr])').first().waitFor({ state: 'attached' });
+  const gate = page.locator('.learn-gate').first();
+  const open = gate.getByRole('button', { name: 'Take the quiz here' });
+  // No control points at a panel that does not exist yet.
+  await expect(open).not.toHaveAttribute('aria-controls', /./);
+  await open.click();
+  const panel = gate.locator('.learn-quiz');
+  await expect(panel).toBeVisible();
+  await expect(gate.getByRole('button', { name: 'Close quiz' })).toHaveAttribute('aria-controls', (await panel.getAttribute('id')) ?? 'missing');
+  await expect(panel.locator('h4')).toBeFocused();
+  const row = await gate.locator('.learn-gate__row').boundingBox();
+  const box = await panel.boundingBox();
+  expect(Math.abs(box!.y - (row!.y + row!.height))).toBeLessThan(4);
+  const dangling = await page.evaluate(() =>
+    [...document.querySelectorAll('[aria-controls]')].filter((el) => !document.getElementById(el.getAttribute('aria-controls') ?? '')).length,
+  );
+  expect(dangling).toBe(0);
 });
 
 test('notes page lists, searches and deletes stored notes', async ({ page }) => {
@@ -108,10 +130,22 @@ test('notes page lists, searches and deletes stored notes', async ({ page }) => 
   });
   await page.goto('/notes/');
   await expect(page.locator('.note-row')).toHaveCount(2);
+  // Edit puts the caret in the note's editor.
+  await page.getByRole('button', { name: /^Edit/ }).first().click();
+  await expect(page.locator('.note-row textarea')).toBeFocused();
+  await page.getByRole('button', { name: 'Cancel' }).click();
   await page.getByLabel('Search notes').fill('gas');
   await expect(page.locator('.note-row')).toHaveCount(1);
   await page.getByRole('button', { name: /Delete/ }).click();
   await page.getByRole('button', { name: 'Confirm delete' }).click();
   await page.getByLabel('Search notes').fill('');
   await expect(page.locator('.note-row')).toHaveCount(1);
+});
+
+test('the notes page without notes offers a first note and an import', async ({ page }) => {
+  await page.goto('/notes/');
+  const empty = page.locator('.notes-empty');
+  await expect(empty).toBeVisible();
+  await expect(empty.getByRole('link', { name: /Write a note on the .+ page/ })).toHaveAttribute('href', /\/p\/[a-z0-9-]+\/#t-notes$/);
+  await expect(empty.getByRole('button', { name: 'Import a file' })).toBeVisible();
 });
