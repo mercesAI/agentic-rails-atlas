@@ -2,7 +2,8 @@
 
 .prose {
   overflow-wrap: break-word;
-  max-width: var(--content-width);
+  /* On protocol pages never into the right rail's column (--proto-cap, components/protocol/protocol.css). */
+  max-width: min(var(--content-width), var(--proto-cap, 100%));
   font-size: 1.0625rem;
   line-height: var(--leading-relaxed);
   color: var(--fg);
@@ -99,6 +100,8 @@
   color: var(--fg-muted); background: var(--bg-sunken);
 }
 .table-wrap tbody th { font-weight: 560; }
+/* Dates in tables stay whole ("2026-11-28", never "2026-" over "11-28"); a narrow table scrolls instead. */
+.prose table time, .table-wrap time { white-space: nowrap; }
 .table-wrap tbody tr { transition: background-color var(--dur-fast) var(--ease-out); }
 .table-wrap tbody tr:hover { background: var(--surface-hover); }
 
@@ -142,14 +145,19 @@ pre:not(.astro-code) {
 .callout[data-kind='changed'] .callout__glyph { background: var(--c); }
 .callout__body > * + * { margin-top: 0.6em; }
 
-/* Citation markers: never split across lines; a 24 px tap area that does not move the text. */
+/* Citation markers: never split across lines, never parted from the word before them (a word joiner as
+   generated content, so the page text stays clean), and a 24 px tall tap area that takes no line height:
+   the link's box is padded to 24 px and pulled back by as much (line-height 0). Hover tints only the band
+   around the numbers. */
 .cite { font-size: max(0.75rem, 0.7em); line-height: 0; margin-left: 0.12em; white-space: nowrap; overflow-wrap: normal; }
+.cite::before { content: '\2060'; content: '\2060' / ''; }
 .cite a {
-  display: inline-block; padding: 0.35em 0.2em; margin: -0.35em 0;
+  display: inline-block; padding: 12px 0.2em; margin: -12px 0;
   font-family: var(--font-mono); text-decoration: none; color: var(--link); border-radius: var(--radius-sm);
+  background: linear-gradient(transparent, transparent) center / 100% 1.4em no-repeat;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.cite a:hover { background: var(--selection); color: var(--link-hover); }
+.cite a:hover { background-image: linear-gradient(var(--selection), var(--selection)); color: var(--link-hover); }
 .cite a:active { scale: 0.94; }
 .cite a[data-missing] { color: var(--confidence-unverified); }
 .cite__flag {

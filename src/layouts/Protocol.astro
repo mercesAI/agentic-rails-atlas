@@ -85,6 +85,7 @@ const eventDates = (ctx.loaded.sidecars.timeline?.events ?? []).filter((e) => e.
 ---
 <Base title={meta.name} seoTitle={seoTitle} description={description} image={ogImage} ogType="article" jsonLd={jsonLd} wide mainClass="site-main--protocol">
   <div class="proto" data-protocol-page={meta.slug} data-family={meta.family}>
+    <div class="proto-readline no-print" aria-hidden="true" data-print="hide"><span class="proto-readline__fill" data-readline-fill></span></div>
     <ProtocolHeader meta={meta} eventDates={eventDates} />
     <SectionBar meta={meta} />
     <div class="proto__grid">
@@ -145,17 +146,17 @@ const eventDates = (ctx.loaded.sidecars.timeline?.events ?? []).filter((e) => e.
     </div>
     <p id="proto-live" class="sr-only" aria-live="polite"></p>
   </div>
+  {/* Inside the slot, so the bundled module lands in the body (a script after </Base> would follow </html>). */}
+  <script>
+    import { initProtocolReader } from '../components/protocol/lib/reader';
+    let cleanup: (() => void) | undefined;
+    document.addEventListener('astro:page-load', () => {
+      cleanup?.();
+      cleanup = initProtocolReader();
+    });
+    document.addEventListener('astro:before-swap', () => {
+      cleanup?.();
+      cleanup = undefined;
+    });
+  </script>
 </Base>
-
-<script>
-  import { initProtocolReader } from '../components/protocol/lib/reader';
-  let cleanup: (() => void) | undefined;
-  document.addEventListener('astro:page-load', () => {
-    cleanup?.();
-    cleanup = initProtocolReader();
-  });
-  document.addEventListener('astro:before-swap', () => {
-    cleanup?.();
-    cleanup = undefined;
-  });
-</script>

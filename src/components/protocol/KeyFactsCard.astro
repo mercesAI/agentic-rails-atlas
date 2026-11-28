@@ -1,15 +1,17 @@
 ---
 /**
  * Key facts of the masthead, shown once on the page: stewards, latest version (its label and its
- * date as two fields), state as of (the verification date), first announced and 24 months of
- * timeline activity. A row of tiles on wide screens; on small screens a "Key facts" toggle keeps
- * the masthead short. The sourced key facts table lives in section A.
+ * date as two fields), state as of (the verification date, with its distance from the build date in
+ * words beside the freshness dot), first announced and 24 months of timeline activity. A row of tiles
+ * on wide screens; on small screens a "Key facts" toggle keeps the masthead short. The sourced key
+ * facts table lives in section A.
  */
 import FreshnessBadge from '../ui/FreshnessBadge.astro';
 import ActivityStrip from '../ui/ActivityStrip.astro';
 import DatedText from '../ui/DatedText.astro';
 import { monthlyActivity } from '../ui/activity';
 import { BUILD_DATE } from '../../lib/constants';
+import { freshness, freshnessTitle } from '../../lib/freshness';
 import { versionParts } from '../../lib/version-label';
 import type { ProtocolMeta } from '../../lib/schemas';
 
@@ -19,6 +21,9 @@ export interface Props {
 }
 const { meta, eventDates = [] } = Astro.props;
 const v = versionParts(meta.latestVersion.label, meta.latestVersion.date);
+// Freshness in words, from the same day count as the badge's dot, so it does not rest on the dot's color.
+const { days } = freshness(meta.lastVerified, BUILD_DATE);
+const age = Number.isFinite(days) && meta.lastVerified <= BUILD_DATE ? freshnessTitle(days, BUILD_DATE) : null;
 const MONTHS = 24;
 const activity = monthlyActivity(eventDates, BUILD_DATE, MONTHS);
 const LONG_REST = 70;
@@ -57,6 +62,7 @@ const LONG_REST = 70;
       <dt>State as of</dt>
       <dd>
         <FreshnessBadge date={meta.lastVerified} />
+        {age && <DatedText class="facts__sub facts__age" text={age.charAt(0).toUpperCase() + age.slice(1)} />}
         <span class="facts__sub">First announced <time datetime={meta.firstAnnounced}>{meta.firstAnnounced}</time></span>
       </dd>
     </div>

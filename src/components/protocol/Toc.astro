@@ -1,8 +1,8 @@
 ---
 /**
  * Contents of the protocol page, in six reading groups with the section letters as coordinates.
- * - variant "rail" (default): the sticky left list on wide screens, with the protocol's identity,
- *   read progress and a marker that slides to the section in view.
+ * - variant "rail" (default): the sticky left list on wide screens, with the protocol's identity and a
+ *   "Top" link, read progress, a marker that slides to the section in view and "Clear read marks".
  * - variant "sheet": the same list inside the section sheet on small screens (links carry
  *   data-sheet-link, so the rail's data-toc-link hooks stay unique).
  * The page script (lib/reader.ts) marks the section in view (aria-current) and read sections
@@ -23,11 +23,11 @@ const linkAttr = (id: string) => (rail ? { 'data-toc-link': id } : { 'data-sheet
 ---
 <nav class:list={['toc', `toc--${variant}`, 'no-print']} aria-labelledby={rail ? 'toc-h' : 'toc-sheet-h'} data-toc={rail ? slug : undefined}>
   {rail && meta && (
-    <a class="toc__id" href="#proto-top" data-family={meta.family}>
+    <div class="toc__id" data-family={meta.family}>
       <Monogram label={meta.monogram} family={meta.family} size="sm" />
       <span class="toc__id-name">{meta.bubbleLabel}</span>
-      <span class="sr-only"> (back to the top of the page)</span>
-    </a>
+      <a class="toc__top" href="#proto-top">Top<span class="sr-only"> of the page</span></a>
+    </div>
   )}
   {rail && <h2 id="toc-h" class="toc__title">On this page</h2>}
   {rail && (
@@ -49,7 +49,7 @@ const linkAttr = (id: string) => (rail ? { 'data-toc-link': id } : { 'data-sheet
                 <span class="toc__title-text">{SECTION_TITLES[id]}</span>
                 <span class="toc__dot" aria-hidden="true"></span>
                 <span class="sr-only toc__read-label" data-read-label></span>
-                <span class="toc__ste-note" aria-hidden="true">Hidden in STE</span>
+                <span class="toc__ste-note">Hidden in STE</span>
               </a>
             </li>
           ))}
