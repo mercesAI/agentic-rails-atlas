@@ -78,12 +78,13 @@ describe('public/robots.txt', () => {
   }
 
   it('keeps /notes/ out for every named AI crawler, with Disallow first', () => {
-    for (const agent of ['*', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'CCBot']) {
+    for (const agent of ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'CCBot']) {
       expect(rulesFor(agent), agent).toEqual(['Disallow: /notes/', 'Allow: /']);
     }
   });
 
-  it('lets Bingbot fetch /notes/ so it reads the noindex there', () => {
+  it('lets search crawlers and Bingbot fetch /notes/ so they read the noindex there', () => {
+    expect(rulesFor('*')).toEqual(['Allow: /']);
     expect(rulesFor('Bingbot')).toEqual(['Allow: /']);
   });
 });

@@ -7,6 +7,9 @@ import { BUILD_DATE, ORG_DESCRIPTION, ORG_NAME, ORG_URL, SITE_DESCRIPTION, SITE_
 
 export const MAX_DESCRIPTION = 160;
 
+/** The browser bar color per scheme: the page ground (--bg) of each theme in styles/tokens.css (a unit test keeps them equal). */
+export const THEME_COLOR = { light: '#f7f7f5', dark: '#0a0d14' } as const;
+
 /** Trim a description to about 160 characters at a sentence or word boundary. */
 export function trimDescription(text: string, max = MAX_DESCRIPTION): string {
   const t = text.replace(/\s+/g, ' ').trim();

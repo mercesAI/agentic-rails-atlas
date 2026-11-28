@@ -1,5 +1,14 @@
 ---
-/** Generic content page: Base plus a page header (title, lede, optional last-verified line) and a prose container. */
+/**
+ * Generic content page: Base plus a page header (title, lede, optional last-verified line) and a prose container.
+ *
+ * Header layouts (`header`):
+ * - 'page' (default): eyebrow, title, lede and meta in one column.
+ * - 'hub': the same text in a column of at most 44rem with an at-a-glance panel beside it from 1100 px
+ *   (`aside` slot; the hub fills it with figures from its own data).
+ * - 'tool': title and lede on one row from 1000 px, then a row of stat chips (`stats` slot) and the meta line.
+ * `back` turns the eyebrow into a link to the parent page, for detail pages ("Orbit" above an orbit item).
+ */
 import Base from './Base.astro';
 import FreshnessBadge from '../components/ui/FreshnessBadge.astro';
 import type { JsonLd } from '../lib/seo';
@@ -8,31 +17,94 @@ export interface Props {
   title: string;
   lede?: string;
   eyebrow?: string;
+  /** A link back to the parent page, shown in place of the eyebrow. */
+  back?: { href: string; label: string };
   description?: string;
   lastVerified?: string;
   /** Set false for pages that lay out their own wide content (tables, maps). */
   prose?: boolean;
   wide?: boolean;
+  header?: 'page' | 'hub' | 'tool';
   /** Full <title> text for search results; the h1 keeps `title`. */
   seoTitle?: string;
   image?: string;
   ogType?: 'website' | 'article';
   noindex?: boolean;
+  /** Set false on a page with no address of its own (the 404 page). */
+  canonical?: boolean;
   jsonLd?: JsonLd[];
 }
-const { title, lede, eyebrow, description, lastVerified, prose = true, wide = false, seoTitle, image, ogType, noindex, jsonLd } = Astro.props;
+const {
+  title, lede, eyebrow, back, description, lastVerified, prose = true, wide = false, header = 'page',
+  seoTitle, image, ogType, noindex, canonical, jsonLd,
+} = Astro.props;
+const hasMeta = Boolean(lastVerified) || Astro.slots.has('meta');
+const hasAside = header === 'hub' && Astro.slots.has('aside');
+const hasStats = header === 'tool' && Astro.slots.has('stats');
 ---
-<Base title={title} seoTitle={seoTitle} description={description ?? lede} wide={wide} image={image} ogType={ogType} noindex={noindex} jsonLd={jsonLd}>
-  <header class="page-header">
-    {eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>}
-    <h1>{title}</h1>
-    {lede && <p class="page-header__lede">{lede}</p>}
-    {(lastVerified || Astro.slots.has('meta')) && (
-      <div class="page-header__meta">
-        {lastVerified && <FreshnessBadge date={lastVerified} />}
-        <slot name="meta" />
+<Base title={title} seoTitle={seoTitle} description={description ?? lede} wide={wide} image={image} ogType={ogType} noindex={noindex} canonical={canonical} jsonLd={jsonLd}>
+  {header === 'page' ? (
+    <header class="page-header">
+      {back ? (
+        <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>
+      ) : (
+        eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>
+      )}
+      <h1>{title}</h1>
+      {lede && <p class="page-header__lede">{lede}</p>}
+      {hasMeta && (
+        <div class="page-header__meta">
+          {lastVerified && <FreshnessBadge date={lastVerified} />}
+          <slot name="meta" />
+        </div>
+      )}
+    </header>
+  ) : header === 'hub' ? (
+    <header class:list={['page-header', 'page-header--hub', { 'page-header--with-aside': hasAside }]}>
+      <div class="page-header__main">
+        {back ? (
+          <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>
+        ) : (
+          eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>
+        )}
+        <h1>{title}</h1>
+        {lede && <p class="page-header__lede">{lede}</p>}
+        {hasMeta && (
+          <div class="page-header__meta">
+            {lastVerified && <FreshnessBadge date={lastVerified} />}
+            <slot name="meta" />
+          </div>
+        )}
       </div>
-    )}
-  </header>
+      {hasAside && (
+        <aside class="page-header__aside" aria-label="At a glance">
+          <slot name="aside" />
+        </aside>
+      )}
+    </header>
+  ) : (
+    <header class="page-header page-header--tool">
+      {back ? (
+        <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>
+      ) : (
+        eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>
+      )}
+      <div class="page-header__row">
+        <h1>{title}</h1>
+        {lede && <p class="page-header__lede">{lede}</p>}
+      </div>
+      {hasStats && (
+        <div class="page-header__stats">
+          <slot name="stats" />
+        </div>
+      )}
+      {hasMeta && (
+        <div class="page-header__meta">
+          {lastVerified && <FreshnessBadge date={lastVerified} />}
+          <slot name="meta" />
+        </div>
+      )}
+    </header>
+  )}
   {prose ? <div class="prose"><slot /></div> : <slot />}
 </Base>
