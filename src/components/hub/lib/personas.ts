@@ -63,3 +63,48 @@ const SCORE: Record<Relevance, number> = { high: 3, medium: 2, low: 1, none: 0, 
 export function relevanceScore(levels: Relevance[]): number {
   return levels.reduce((s, l) => s + SCORE[l], 0);
 }
+
+/** Every level, strongest first (the order of legends). */
+export const RELEVANCE_ORDER: readonly Relevance[] = ['high', 'medium', 'low', 'none', 'unknown'];
+
+/** The levels that occur in a set of rows, strongest first: a legend lists only what the data can show. */
+export function levelsIn(rows: Iterable<Iterable<Relevance>>): Relevance[] {
+  const seen = new Set<Relevance>();
+  for (const row of rows) for (const l of row) seen.add(l);
+  return RELEVANCE_ORDER.filter((l) => seen.has(l));
+}
+
+/**
+ * Two-letter abstract monograms (no avatars, no photos), one per persona and all different: initials alone repeat
+ * (Agent developer and "API, data or compute seller" are both AD), so each persona id has its own pair.
+ */
+export const PERSONA_MONOGRAMS: Record<string, string> = {
+  consumer: 'DC',
+  'agent-dev': 'AD',
+  'ai-platform': 'AI',
+  'merchant-smb': 'SM',
+  'merchant-enterprise': 'EC',
+  'api-seller': 'AS',
+  psp: 'PS',
+  issuer: 'CI',
+  network: 'CN',
+  'wallet-cp': 'WP',
+  facilitator: 'PF',
+  validator: 'VA',
+  'cdn-security': 'CD',
+  'fraud-risk': 'FR',
+  compliance: 'CO',
+  'security-researcher': 'SR',
+  'controls-builder': 'CB',
+  'autonomous-agent': 'AA',
+  researcher: 'AR',
+};
+
+/** The persona's monogram; an id outside the map falls back to the initials of the name. */
+export function personaMonogram(id: string, name = ''): string {
+  const mapped = PERSONA_MONOGRAMS[id];
+  if (mapped) return mapped;
+  const words = name.replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean);
+  const pick = words.length >= 2 ? `${words[0]![0]}${words[1]![0]}` : (words[0] ?? '?').slice(0, 2);
+  return pick.toUpperCase();
+}

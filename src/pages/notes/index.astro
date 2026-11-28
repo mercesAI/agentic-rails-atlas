@@ -4,24 +4,36 @@ import Page from '../../layouts/Page.astro';
 import NotesHub from '../../components/hub/NotesHub';
 import { getProtocols, getScenarioEntries, getOrbitEntries } from '../../lib/content';
 import { SECTION_TITLES } from '../../lib/schemas';
+import { NOTES_KEY } from '../../components/protocol/lib/notes';
 import '../../components/hub/hub.css';
 
+const protocols = await getProtocols();
 const scopes: Record<string, { name: string; href: string }> = {};
-for (const p of await getProtocols()) scopes[p.slug] = { name: p.name, href: `/p/${p.slug}/` };
+for (const p of protocols) scopes[p.slug] = { name: p.name, href: `/p/${p.slug}/` };
 for (const s of await getScenarioEntries()) scopes[s.data.slug] ??= { name: s.data.title, href: `/scenarios/${s.data.slug}/` };
 for (const o of await getOrbitEntries()) if (o.data.starred) scopes[o.data.slug] ??= { name: o.data.name, href: `/orbit/${o.data.slug}/` };
 const titles: Record<string, string> = Object.fromEntries(
   Object.entries(SECTION_TITLES).map(([id, title]) => [id, `${id.charAt(0).toUpperCase()}. ${title}`]),
 );
+const first = protocols[0];
+const example = first ? { name: first.bubbleLabel, href: `/p/${first.slug}/#t-notes` } : undefined;
 ---
 <Page
   title="Notes"
+  header="hub"
   noindex
-  eyebrow="Notes"
   lede="All the notes you have written on protocol pages, in one place. Search them, edit them, and export or import them as Markdown or JSON."
   prose={false}
 >
-  <div class="hub">
-    <NotesHub client:load scopes={scopes} titles={titles} />
+  <div slot="aside" class="hub-glance">
+    <p class="page-glance__title">Where your notes live</p>
+    <dl class="hub-glance__list">
+      <div><dt>Stored in</dt><dd>This browser only; nothing is sent to a server</dd></div>
+      <div><dt>Storage key</dt><dd><code>{NOTES_KEY}</code>, the key the notes panels write to</dd></div>
+      <div><dt>Copies</dt><dd>Export as Markdown or JSON to keep a copy or move notes to another device</dd></div>
+    </dl>
+  </div>
+  <div class="hub-body">
+    <NotesHub client:load scopes={scopes} titles={titles} example={example} />
   </div>
 </Page>

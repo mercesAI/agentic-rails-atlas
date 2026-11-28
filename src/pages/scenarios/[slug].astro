@@ -6,8 +6,9 @@
  * every protocol claim pool plus the optional scenario claims and sources
  * files, sets the page citation order before rendering, then renders the
  * body, a FlowPlayer with a step legend (owning protocol, control point and
- * observable markers), the generated sequence diagram, the context diagram
- * and the numbered SourceList.
+ * observable markers), the generated sequence diagram, the context diagram,
+ * previous and next scenarios and the numbered SourceList. The masthead holds
+ * the protocol chips and a panel of figures computed from the flow.
  */
 import { render } from 'astro:content';
 import Page from '../../layouts/Page.astro';
@@ -18,6 +19,7 @@ import Callout from '../../components/ui/Callout.astro';
 import Mode from '../../components/ui/Mode.astro';
 import FieldTable from '../../components/ui/FieldTable.astro';
 import Chip from '../../components/ui/Chip.astro';
+import DatedText from '../../components/ui/DatedText.astro';
 import FlowPlayer from '../../components/islands/FlowPlayer';
 import { flowPlayerProps } from '../../lib/flows/player-props';
 import MermaidDiagram from '../../components/islands/MermaidDiagram.astro';
@@ -26,6 +28,9 @@ import { getClaimsMap, getProtocols, getScenarioEntries, getSourcesMap, scanCite
 import { claimIdsToSourceIds, dedupe, setPageSources } from '../../lib/citations';
 import { describeFlow, describeFlowSteps } from '../../lib/flows/describe';
 import { diagramMetaById, flowById } from '../../components/protocol/lib/load';
+import { versionFields } from '../../components/hub/lib/dates';
+import { chipSuffix } from '../../components/hub/lib/orbit';
+import { stepStrip } from '../../components/hub/lib/scenarios';
 import type { Claim, ClaimsFile, Source } from '../../lib/schemas';
 import '../../components/protocol/protocol.css';
 import '../../components/protocol/protocol-reading.css';
@@ -33,6 +38,7 @@ import '../../components/protocol/diagrams.css';
 import '../../components/protocol/protocol-lists.css';
 import '../../components/protocol/protocol-risk.css';
 import '../../components/protocol/protocol-build.css';
+import '../../components/hub/hub.css';
 
 export async function getStaticPaths() {
   const entries = await getScenarioEntries();
@@ -76,28 +82,77 @@ const stepProtocols = dedupe(steps.map((s) => s.protocol ?? '').filter(Boolean))
 const legendProtocols = dedupe([...meta.protocols, ...stepProtocols]);
 const flowSot = flow?.steps.find((s) => s.specRef)?.specRef;
 const name = (slug: string) => protocolBySlug.get(slug)?.name ?? slug;
+const strip = stepStrip(steps, (slug) => protocolBySlug.get(slug)?.family);
+const controls = steps.filter((s) => s.controlPoint).length;
+const boundaries = steps.filter((s) => s.crossesTrustBoundary).length;
+// The spec version once: its label as written and, unless the label already states it, its date as a separate field.
+const v = flow ? versionFields(flow.specVersion, flow.specVersionDate) : null;
+const versionText = flow?.specVersion ?? '';
+const all = (await getScenarioEntries()).map((e) => e.data).sort((a, b) => a.order - b.order);
+const at = all.findIndex((s) => s.slug === meta.slug);
+const prev = all[at - 1];
+const next = all[at + 1];
 ---
-<Page title={meta.title} seoTitle={`Scenario: ${meta.title} (${meta.protocols.map(name).join(', ')}) | ${SITE_NAME}`} ogType="article" eyebrow={`Scenario ${meta.order}`} lede={meta.summary} lastVerified={meta.lastVerified} prose={false} jsonLd={[articleLd({ type: 'Article', path: `/scenarios/${meta.slug}/`, headline: meta.title, description: trimDescription(meta.summary), dateModified: meta.lastVerified, keywords: meta.protocols.map(name) }), breadcrumbLd([{ name: 'Scenarios', path: '/scenarios/' }, { name: meta.title, path: `/scenarios/${meta.slug}/` }])]}>
-  <div class="scn">
-    <ul class="scn__chips" aria-label="Protocols in this scenario">
-      {meta.protocols.map((slug) => (
-        <li><Chip href={`/p/${slug}/`} family={protocolBySlug.get(slug)?.family}>{name(slug)}</Chip></li>
-      ))}
-    </ul>
+<Page
+  title={meta.title}
+  header="hub"
+  back={{ href: '/scenarios/', label: 'All scenarios' }}
+  seoTitle={`Scenario: ${meta.title} (${meta.protocols.map(name).join(', ')}) | ${SITE_NAME}`}
+  ogType="article"
+  lede={meta.summary}
+  lastVerified={meta.lastVerified}
+  prose={false}
+  jsonLd={[articleLd({ type: 'Article', path: `/scenarios/${meta.slug}/`, headline: meta.title, description: trimDescription(meta.summary), dateModified: meta.lastVerified, keywords: meta.protocols.map(name) }), breadcrumbLd([{ name: 'Scenarios', path: '/scenarios/' }, { name: meta.title, path: `/scenarios/${meta.slug}/` }])]}
+>
+  <ul slot="meta" class="scn__chips" aria-label="Protocols in this scenario">
+    {meta.protocols.map((slug) => (
+      <li><Chip href={`/p/${slug}/`} family={protocolBySlug.get(slug)?.family}>{name(slug)}</Chip></li>
+    ))}
+  </ul>
+  {flow && (
+    <div slot="aside" class="hub-glance">
+      <p class="page-glance__title">Scenario {meta.order} of {all.length} at a glance</p>
+      <dl class="page-glance__figures">
+        <div><dt>Steps</dt><dd>{steps.length}</dd></div>
+        <div><dt>Actors</dt><dd>{flow.actors.length}</dd></div>
+        <div><dt>Control points</dt><dd>{controls}</dd></div>
+        <div><dt>Boundary crossings</dt><dd>{boundaries}</dd></div>
+      </dl>
+      <div class="scn-glance__strip">
+        <ol class="scn-strip scn-strip--lg" aria-hidden="true">
+          {strip.steps.map((s) => <li data-family={s.family}></li>)}
+        </ol>
+        <p class="scn-glance__owners">
+          {strip.owners.map((o, i) => {
+            const p = protocolBySlug.get(o.slug);
+            const short = p?.bubbleLabel ?? o.slug;
+            return <>{i > 0 && ', '}<span class="scn-glance__owner" data-family={p?.family}><span class="dot" data-family={p?.family} aria-hidden="true"></span>{short}{p && chipSuffix(short, p.name) && <span class="sr-only">{chipSuffix(short, p.name)}</span>} {o.count} {o.count === 1 ? 'step' : 'steps'}</span></>;
+          })}
+          {strip.unowned > 0 && <>{strip.owners.length > 0 && ', '}<span class="scn-glance__owner"><span class="dot" aria-hidden="true"></span>{strip.unowned} not protocol-specific</span></>}
+        </p>
+      </div>
+    </div>
+  )}
 
-    <div class="prose">
+  <div class="scn">
+    <div class="prose scn__prose">
       <Content components={components} />
     </div>
 
     <section class="scn__flow" aria-labelledby="scn-flow-h">
-      <h2 id="scn-flow-h">Flow player{flow && <>: {flow.title}</>}</h2>
+      <h2 id="scn-flow-h" class="scn__h2">Flow player{flow && <>: {flow.title}</>}</h2>
       {flow ? (
         <>
-          {flow.summary && <p>{flow.summary}</p>}
-          <p class="scn__version">Spec version: {flow.specVersion} ({flow.specVersionDate}).</p>
+          {flow.summary && <p class="scn__lead">{flow.summary}</p>}
+          {v && (
+            <p class="scn__version">
+              <span class="scn__version-label">Spec version</span> <DatedText text={versionText} />
+              {v.showDate && <span class="scn__version-date">{v.dateLabel} <time datetime={v.date}>{v.date}</time></span>}
+            </p>
+          )}
           <FlowPlayer client:visible {...flowPlayerProps(flow, sourceIndex)} idPrefix={`scn-${meta.slug}`} headingLevel={3} />
 
-          <h3 id="scn-legend-h">Which protocol owns each step</h3>
+          <h3 id="scn-legend-h" class="scn__h3">Which protocol owns each step</h3>
           <ul class="scn__legend-key" aria-label="Protocol key">
             {legendProtocols.map((slug) => (
               <li><Chip family={protocolBySlug.get(slug)?.family}>{name(slug)}</Chip></li>
@@ -132,7 +187,7 @@ const name = (slug: string) => protocolBySlug.get(slug)?.name ?? slug;
           <MermaidDiagram
             id={flow.id}
             title={`Sequence diagram: ${flow.title}`}
-            caption={`Generated from the flow definition (spec version ${flow.specVersion}, ${flow.specVersionDate}). The player above uses the same data.`}
+            caption={`Generated from the flow definition (spec version ${versionText}${v?.showDate ? `, dated ${v.date}` : ''}). The player above uses the same data.`}
             alt={describeFlow(flow)}
             altSteps={describeFlowSteps(flow)}
             sourceOfTruth={flowSot ? { url: flowSot.url, label: flowSot.section ?? 'Specification' } : undefined}
@@ -147,32 +202,26 @@ const name = (slug: string) => protocolBySlug.get(slug)?.name ?? slug;
 
     {contextMeta && (
       <section class="scn__context" aria-labelledby="scn-context-h">
-        <h2 id="scn-context-h">Actors and protocol boundaries</h2>
+        <h2 id="scn-context-h" class="scn__h2">Actors and protocol boundaries</h2>
         <MermaidDiagram id={contextId} generatedFrom={`src/content/diagrams/${contextId}.mmd`} level={3} />
       </section>
     )}
 
-    <p><a href="/scenarios/">All scenarios</a></p>
+    <nav class="hub-pager" aria-label="Other scenarios">
+      {prev ? (
+        <a class="card card--link hub-pager__link" href={`/scenarios/${prev.slug}/`} rel="prev">
+          <span class="hub-pager__dir"><span aria-hidden="true">&larr;</span> Scenario {prev.order}</span>
+          <span class="hub-pager__title">{prev.title}</span>
+        </a>
+      ) : <span class="hub-pager__gap" aria-hidden="true"></span>}
+      <a class="hub-pager__all" href="/scenarios/">All scenarios</a>
+      {next ? (
+        <a class="card card--link hub-pager__link hub-pager__link--next" href={`/scenarios/${next.slug}/`} rel="next">
+          <span class="hub-pager__dir">Scenario {next.order} <span aria-hidden="true">&rarr;</span></span>
+          <span class="hub-pager__title">{next.title}</span>
+        </a>
+      ) : <span class="hub-pager__gap" aria-hidden="true"></span>}
+    </nav>
     <SourceList page={page} />
   </div>
 </Page>
-
-<style>
-  .scn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
-  .scn__chips, .scn__legend-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .scn__version { color: var(--fg-muted); font-size: 0.9rem; }
-  .scn__legend { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-  .scn__legend th, .scn__legend td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); }
-  .scn__legend thead th { color: var(--fg-muted); font-weight: 600; }
-  .scn__legend tbody th { font-weight: 500; min-width: 12rem; }
-  .scn__legend tr[data-boundary] th { box-shadow: inset 3px 0 0 var(--border-strong); }
-  .scn__n { font-variant-numeric: tabular-nums; color: var(--fg-muted); }
-  .scn__tb { font-size: 0.875rem; color: var(--fg-muted); }
-  .scn__none { color: var(--fg-muted); }
-  .scn__mark {
-    display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; margin-right: 0.2em;
-    font-size: 0.8125rem; font-weight: 700; border-radius: 4px; border: 1px solid var(--border-strong); color: var(--fg);
-  }
-  .scn__mark--obs { border-radius: 50%; }
-  .table-wrap { overflow-x: auto; max-width: 100%; }
-</style>

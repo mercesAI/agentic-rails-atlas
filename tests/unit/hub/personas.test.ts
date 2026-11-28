@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { relevance, relevanceScore, roleSteps, RELEVANCE_LABELS, type PersonasLike } from '../../../src/components/hub/lib/personas';
+import {
+  levelsIn,
+  personaMonogram,
+  relevance,
+  relevanceScore,
+  roleSteps,
+  PERSONA_MONOGRAMS,
+  RELEVANCE_LABELS,
+  type PersonasLike,
+} from '../../../src/components/hub/lib/personas';
+import { PERSONA_IDS } from '../../../src/lib/schemas';
 
 const file: PersonasLike = {
   personas: [{ persona: 'agent-dev' }],
@@ -32,5 +42,25 @@ describe('persona relevance', () => {
   it('scores and labels every level in text', () => {
     expect(relevanceScore(['high', 'medium', 'low', 'none', 'unknown'])).toBe(6);
     for (const label of Object.values(RELEVANCE_LABELS)) expect(label.length).toBeGreaterThan(0);
+  });
+
+  it('lists only the levels the rows contain, strongest first', () => {
+    expect(levelsIn([['none', 'high'], ['high', 'none']])).toEqual(['high', 'none']);
+    expect(levelsIn([['unknown', 'low'], ['medium']])).toEqual(['medium', 'low', 'unknown']);
+    expect(levelsIn([])).toEqual([]);
+  });
+});
+
+describe('persona monograms', () => {
+  it('gives every persona its own two-letter monogram', () => {
+    const marks = PERSONA_IDS.map((id) => personaMonogram(id));
+    for (const m of marks) expect(m).toMatch(/^[A-Z]{2}$/);
+    expect(new Set(marks).size).toBe(PERSONA_IDS.length);
+    expect(Object.keys(PERSONA_MONOGRAMS).sort()).toEqual([...PERSONA_IDS].sort());
+  });
+
+  it('falls back to the initials of the name for an unknown id', () => {
+    expect(personaMonogram('new-persona', 'Treasury operations lead')).toBe('TO');
+    expect(personaMonogram('x', 'Regulator')).toBe('RE');
   });
 });

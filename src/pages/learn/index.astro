@@ -4,7 +4,7 @@ import Page from '../../layouts/Page.astro';
 import { breadcrumbLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import LearnPath from '../../components/hub/LearnPath';
-import { buildLevels } from '../../components/hub/lib/learn';
+import { buildLevels, formatMinutes, levelMinutes } from '../../components/hub/lib/learn';
 import { getGlossary, getProtocols, getScenarioEntries, getSidecar } from '../../lib/content';
 import { FAMILIES, FAMILY_LABELS } from '../../lib/schemas';
 import type { QuizQuestion } from '../../components/protocol/lib/quiz';
@@ -33,16 +33,28 @@ const levels = buildLevels({
   scenarios,
   glossaryIds,
 });
+const steps = levels.reduce((n, l) => n + l.items.length + l.gates.length, 0);
+const gates = levels.reduce((n, l) => n + l.gates.length, 0);
+const minutes = levels.reduce((n, l) => n + levelMinutes(l), 0);
 ---
 <Page
   title="Learn"
+  header="hub"
   seoTitle={`Learn agent payments in five levels: from HTTP 402 to open research questions | ${SITE_NAME}`}
   jsonLd={[breadcrumbLd([{ name: 'Learn', path: '/learn/' }])]}
-  eyebrow="Learning path"
   lede="Five levels, from the HTTP 402 status code to open research questions. Tick items as you go; each protocol stop ends with that protocol's own ten-question self-test."
   prose={false}
 >
-  <div class="hub">
+  <div slot="aside" class="hub-glance">
+    <p class="page-glance__title">The path at a glance</p>
+    <dl class="page-glance__figures" data-count="3">
+      <div><dt>Levels</dt><dd>{levels.length}</dd></div>
+      <div><dt>Steps</dt><dd>{steps}</dd></div>
+      <div><dt>Quiz gates</dt><dd>{gates}</dd></div>
+    </dl>
+    <p class="hub-glance__foot">About {formatMinutes(minutes)} in all</p>
+  </div>
+  <div class="hub-body">
     <LearnPath client:load levels={levels} quizzes={quizzes} />
   </div>
 </Page>
