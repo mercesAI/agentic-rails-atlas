@@ -167,12 +167,19 @@ test('glossary: anchors exist and the filter narrows the list', async ({ page })
   expect(await page.locator('.cc-gl-defs').first().evaluate(() => [...document.querySelectorAll('.cc-gl-defs')].some((d) => d.textContent?.includes('`')))).toBe(false);
 });
 
-test('library: export downloads a BibTeX file', async ({ page }) => {
+test('library: filters show as chips, and export downloads a BibTeX file', async ({ page }) => {
   await page.goto('/library/');
   await settle(page);
+  // The first page is static HTML; a search loads the whole list and the island renders the matches.
+  await expect(page.locator('.cc-lib-first .cc-lib-item')).toHaveCount(60);
   await page.getByLabel('Search', { exact: true }).fill('x402');
+  await expect(page.locator('.cc-lib-active').getByRole('button', { name: /Remove the filter Search: x402/ })).toBeVisible();
+  await expect(page.locator('.cc-lib-first')).toBeHidden();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export BibTeX' }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.bib$/);
+  await page.getByRole('button', { name: 'Clear all' }).click();
+  await expect(page.locator('.cc-lib-first')).toBeVisible();
+  await expect(page.locator('.cc-lib-active')).toHaveCount(0);
 });
 
 test('stack: the map is one table whose blocks open the protocol page', async ({ page }) => {
