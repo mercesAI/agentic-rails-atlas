@@ -5,7 +5,8 @@
  * - Right rail: the source list of the section in view is built here (only that one list is in the
  *   DOM) from the section's source numbers (data-sources on the rail) and the page's citation payload.
  *   From 1280 px wide blocks may span the rail's column; the rail steps aside (data-yield) while one
- *   passes beside it, so it never covers one.
+ *   passes beside it, so it never covers one (it waits while the reader is using it: keyboard focus or
+ *   the pointer in it).
  * - Reading line: a thin family-colored line under the site header shows how far down the page the
  *   reader is (wide screens; the section bar carries the same line under 1024 px).
  * - Read progress: a section counts as read once its end has stayed on screen for a moment while
@@ -300,8 +301,9 @@ export function initProtocolReader(): () => void {
   let returnTimer = 0;
   const setYield = (state: '' | 'soft' | 'now') => {
     if (!rail.aside || state === yieldState) return;
-    // Never hide the rail from under the keyboard focus; it steps aside once the focus leaves it.
-    if (state && rail.inner?.querySelector(':focus-visible')) return;
+    // Never hide the rail while the reader is using it (keyboard focus or the pointer in it, for example right
+    // after opening its full list); it steps aside once they leave it.
+    if (state && (rail.inner?.querySelector(':focus-visible') || rail.inner?.matches(':hover'))) return;
     yieldState = state;
     if (state) rail.aside.dataset.yield = state;
     else delete rail.aside.dataset.yield;
@@ -660,7 +662,18 @@ export function initProtocolReader(): () => void {
   // Keyboard focus leaving the rail lets it step aside if a wide block is beside it.
   const onRailFocusOut = () => window.requestAnimationFrame(() => schedule());
   rail.inner?.addEventListener('focusout', onRailFocusOut);
-  cleanups.push(() => rail.inner?.removeEventListener('focusout', onRailFocusOut));
+  rail.inner?.addEventListener('pointerleave', onRailFocusOut);
+  cleanups.push(() => {
+    rail.inner?.removeEventListener('focusout', onRailFocusOut);
+    rail.inner?.removeEventListener('pointerleave', onRailFocusOut);
+  });
+  // The space beside the rail changes without a scroll too: the rail grows (its full list opens), or content
+  // grows above or beside it (an island hydrates, a drawing loads). Check again then.
+  if (typeof ResizeObserver !== 'undefined') {
+    const sizes = new ResizeObserver(() => schedule());
+    for (const el of [rail.inner, sectionsEl]) if (el) sizes.observe(el);
+    cleanups.push(() => sizes.disconnect());
+  }
 
   const steCompare = root.querySelector<HTMLDetailsElement>('[data-ste-compare]');
   // STE mode shows section D right after A (as on the page). The contents rows move in the DOM as well as on
