@@ -137,6 +137,7 @@ export function initProtocolReader(): () => void {
   const marker = toc?.querySelector<HTMLElement>('[data-toc-marker]') ?? null;
   const fill = root.querySelector<HTMLElement>('[data-toc-fill]');
   const count = root.querySelector<HTMLElement>('[data-toc-count]');
+  const barEl = root.querySelector<HTMLElement>('[data-proto-bar]');
   const bar = {
     letter: root.querySelector<HTMLElement>('[data-bar-letter]'),
     title: root.querySelector<HTMLElement>('[data-bar-title]'),
@@ -384,9 +385,25 @@ export function initProtocolReader(): () => void {
 
   let current = '';
   let sourcesBuilt: Promise<void> = Promise.resolve();
+  /** The page footer (the numbered source list): no section is current while the reader is in it. */
+  const footer = root.querySelector<HTMLElement>('.proto__footer');
+  const FOOTER = '#footer';
   const setCurrent = (id: string) => {
     if (!id || id === current) return;
+    const fromFooter = current === FOOTER;
     current = id;
+    if (id === FOOTER) {
+      // Past the last section: no contents row, rail or bar title claims a section; the bar names the source list.
+      delete root.dataset.currentSection;
+      for (const links of linksFor.values()) for (const a of links) a.removeAttribute('aria-current');
+      if (marker) delete marker.dataset.ready;
+      if (bar.letter) bar.letter.textContent = '';
+      const footerHeading = footer?.querySelector<HTMLElement>('h2');
+      if (bar.title) bar.title.textContent = (footerHeading && headingText(footerHeading)) || 'Sources';
+      rail.aside?.setAttribute('data-at-footer', '');
+      return;
+    }
+    if (fromFooter) rail.aside?.removeAttribute('data-at-footer');
     root.dataset.currentSection = id;
     for (const [sid, links] of linksFor) {
       for (const a of links) {
@@ -443,7 +460,16 @@ export function initProtocolReader(): () => void {
         if (now - t >= DWELL_MS) markRead(s.id);
       } else seen.delete(s.id);
     }
-    setCurrent(active || first);
+    // In the page footer (its top above the probe) no section is current.
+    const inFooter = footer ? footer.getBoundingClientRect().top <= probe : false;
+    setCurrent(inFooter ? FOOTER : active || first);
+    // Under 1024 px the section bar repeats the section title only once the section's own heading has gone under it;
+    // while that heading is still on screen below the bar, the bar just says Contents.
+    if (barEl && barEl.offsetParent !== null) {
+      const cur = sections.find((s) => s.id === current)?.querySelector<HTMLElement>('.psec__h');
+      const below = cur ? cur.getBoundingClientRect().top >= barEl.getBoundingClientRect().bottom - 4 : false;
+      barEl.toggleAttribute('data-heading-shown', below && !inFooter);
+    }
     // Subsection in view, for the rail.
     let sub: HTMLAnchorElement | undefined;
     for (const { h, a } of railHeadings) if (h.getBoundingClientRect().top <= probe) sub = a;
