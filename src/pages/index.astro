@@ -543,7 +543,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
 
   /* ---------------------------------------------------------- lanes */
   .lanes { display: grid; gap: var(--space-5); }
-  .lane { display: grid; gap: var(--space-4); }
+  .lane { position: relative; isolation: isolate; display: grid; gap: var(--space-4); }
   .lane__head {
     position: relative; isolation: isolate; overflow: hidden;
     display: grid; align-content: start; gap: var(--space-1);
@@ -572,16 +572,26 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .lane__name { margin: 0; }
     .lane__stat { display: none; }
   }
+  /* Every card of every lane has one width, whatever the size of its family: one column on phones, two from 720 px and
+     three from 1100 px, so a lane with fewer protocols leaves free cells. From 720 px a faint band of the family tint
+     runs behind the whole lane row (its head, its cards and the free cells), so a free cell reads as part of the lane. */
   .lane__cards { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 720px) {
-    .lane__cards[data-count='2'], .lane__cards[data-count='3'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lanes { gap: var(--space-8); }
+    .lane__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lane::before {
+      content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--space-3)); pointer-events: none;
+      border-radius: var(--radius-xl); background: var(--lane-band);
+    }
   }
-  @media (min-width: 1280px) {
-    .lane__cards[data-count='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (min-width: 1100px) {
+    .lane__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
+  .lane { --lane-band: color-mix(in oklab, var(--family-fill) 7%, transparent); }
 
   /* A protocol card: a family plate on top (the bubble and the status), then name, role, summary and a footer. */
-  .card.pcard { container-type: inline-size; padding: 0; gap: 0; overflow: hidden; }
+  /* No size container on the card: containment would stop it from being a subgrid of its lane (below). */
+  .card.pcard { padding: 0; gap: 0; overflow: hidden; }
   .pcard__plate {
     position: relative; isolation: isolate;
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-4);
@@ -623,13 +633,19 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .pcard__facts time { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 500; }
   .pcard .activity { width: 100%; }
   .card.pcard { display: flex; flex-direction: column; }
-  /* In a narrow card beside others a value may take two lines; every value then holds two lines, so the footers of a
-     lane keep one height and their dashed dividers line up (the footer sits at the foot of the card). A card alone in
-     its row (phones) keeps its own height. */
+  /* From 720 px the cards of a row share their row tracks (plate, text, facts, activity strip) through subgrid, so the
+     dashed dividers, the fact labels and the activity strips of a lane line up whatever wraps in one card. A card alone
+     in its row (phones) keeps its own height. */
   @media (min-width: 720px) {
-    @container (max-width: 25rem) {
-      .lane__cards:not([data-count='1']) .pcard__facts dd { min-height: 2lh; }
-    }
+    .card.pcard { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; }
+    /* The text keeps its own line heights in a taller row (the summary stays clamped to its lines). */
+    .card.pcard > .pcard__body { align-content: start; }
+    .card.pcard > .pcard__foot { grid-row: span 2; grid-template-rows: subgrid; align-content: normal; margin-top: 0; }
+  }
+  /* Narrow cards (three to a lane from 1100 to 1279 px): a smaller name and tighter sides, so names keep to two lines. */
+  @media (min-width: 1100px) and (max-width: 1279.98px) {
+    .pcard__name { font-size: var(--text-lg); }
+    .pcard__plate, .pcard__body, .pcard__foot { padding-inline: var(--space-4); }
   }
   /* Hover and press: the card lifts with a family glow, the plate deepens, the bubble turns and the arrow travels. */
   .pcard:hover .pcard__plate { background: var(--family-block-strong); }
@@ -637,11 +653,6 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .pcard:hover .pcard__go { translate: 4px 0; color: var(--bg-elevated); background: var(--family-ink); }
   .pcard:hover .pcard__name a { color: var(--family-ink); }
   .pcard:hover .activity__fill { fill: var(--family-fill); }
-  @container (min-width: 44rem) {
-    .pcard__body { padding-right: var(--space-8); }
-    .pcard__foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: end; column-gap: var(--space-8); }
-    .pcard__summary { -webkit-line-clamp: 2; line-clamp: 2; max-width: 72ch; }
-  }
 
   /* ---------------------------------------------------------- changed */
   .changes { display: grid; gap: var(--space-7); }
