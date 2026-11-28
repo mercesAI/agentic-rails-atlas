@@ -327,12 +327,17 @@
 .proto-bar__track { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; overflow: hidden; }
 .proto-bar__fill { display: block; height: 100%; background: var(--family-fill); transform: scaleX(0); transform-origin: left; }
 
+/* The sheet rises from the bottom edge and goes back down through the site's dialog transition (site.css,
+   :where(dialog)), sliding by its own height instead of the fade and short rise; it has no keyframe of its own, and
+   under reduced motion it simply appears. Its backdrop fades with the same transition. */
 .toc-sheet {
   width: 100vw; max-width: 100vw; max-height: 86dvh; margin: auto 0 0; padding: 0;
   color: var(--fg); background: var(--bg-elevated); border: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--elev-3);
+  opacity: 1; translate: 0 100%;
 }
-.toc-sheet[open] { display: flex; flex-direction: column; animation: sheet-up var(--dur-base) var(--ease-enter); }
-.toc-sheet::backdrop { background: rgb(4 6 12 / 0.5); animation: fade-in var(--dur-base) var(--ease-out); }
+.toc-sheet[open] { display: flex; flex-direction: column; translate: none; }
+@starting-style { .toc-sheet[open] { translate: 0 100%; } }
+.toc-sheet::backdrop { background: rgb(4 6 12 / 0.5); }
 .toc-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
 .toc-sheet__title { font-size: var(--text-lg); }
 .toc-sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: var(--space-3) var(--space-4) var(--space-8); }
