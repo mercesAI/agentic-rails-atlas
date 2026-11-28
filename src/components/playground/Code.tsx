@@ -1,0 +1,50 @@
+import { Fragment, type ReactNode } from 'react';
+import { breakParts } from '@/lib/break-points';
+import { cx } from './cx';
+
+/** Words in `text`: a word with a hyphen stays whole (a hyphen is a line-break opportunity in the browser). */
+function words(text: string): ReactNode[] {
+  return text.split(/(\s+)/).map((w, i) => (w.includes('-') && !/^\s+$/.test(w) ? <span key={i} className="pg-nb">{w}</span> : w));
+}
+
+/**
+ * Inline code for identifiers, field names and enum values. A long identifier may wrap only between its parts
+ * (after a slash, a dot, a colon or an underscore, lib/break-points.ts), never inside a word, so a phone column
+ * shows `requires_buyer_input` as `requires_buyer_` / `input` at worst. `blob` is for opaque values (hex digests,
+ * signatures, base64): they have no parts, so they may wrap anywhere.
+ */
+export function Code({ children, blob = false, className, id }: { children: string; blob?: boolean; className?: string; id?: string }) {
+  if (blob) {
+    return (
+      <code id={id} className={cx('pg-code', 'pg-blob', className)}>
+        {children}
+      </code>
+    );
+  }
+  const parts = breakParts(children);
+  return (
+    <code id={id} className={cx('pg-code', className)}>
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {words(p)}
+        </Fragment>
+      ))}
+    </code>
+  );
+}
+
+/** Plain text whose long identifiers wrap only between their parts (labels and sentences that name fields). */
+export function Breakable({ children }: { children: string }) {
+  const parts = breakParts(children);
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {p}
+        </Fragment>
+      ))}
+    </>
+  );
+}
