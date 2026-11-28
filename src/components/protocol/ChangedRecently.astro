@@ -1,18 +1,21 @@
 ---
 /**
- * "What changed recently" callout: facts.changedRecently entries from the 6 months before the
- * window's end. The window ends at lastVerified, or at the newest entry when a refresh added an
- * entry but could not re-check the whole page (lastVerified then stays put), so the title never
- * ends before the entries it lists.
+ * "What changed recently" in section A: facts.changedRecently entries from the 6 months before the window's end,
+ * newest first. The window ends at lastVerified, or at the newest entry when a refresh added an entry but could not
+ * re-check the whole page (lastVerified then stays put), so the window never ends before the entries it lists.
+ * The five newest are shown; the rest wait in one disclosure, and a link leads to the full timeline in section M.
+ * Dates sit in a column of their own; dates inside an entry's text never break at their hyphens (DatedText).
  */
-import Callout from '../ui/Callout.astro';
 import Cite from '../ui/Cite.astro';
+import DatedText from '../ui/DatedText.astro';
 import type { FactsFile } from '../../lib/schemas';
 
 export interface Props {
   items: FactsFile['changedRecently'];
   lastVerified: string;
 }
+/** Entries shown before the disclosure. */
+const SHOWN = 5;
 const { items, lastVerified } = Astro.props;
 const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date));
 const to = sorted[0] && sorted[0].date > lastVerified ? sorted[0].date : lastVerified;
@@ -20,19 +23,52 @@ const start = new Date(Date.parse(`${to}T00:00:00Z`));
 start.setUTCMonth(start.getUTCMonth() - 6);
 const from = start.toISOString().slice(0, 10);
 const recent = sorted.filter((i) => i.date >= from);
-const shown = recent.length ? recent : sorted.slice(0, 3);
+const listed = recent.length ? recent : sorted.slice(0, 3);
+const first = listed.slice(0, SHOWN);
+const rest = listed.slice(SHOWN);
+const words = ['no', 'one', 'two', 'three', 'four', 'five'];
+const firstCount = words[first.length] ?? String(first.length);
 ---
-<Callout kind="changed" title={`What changed recently (${from} to ${to})`}>
-  {recent.length === 0 && <p>No dated change is recorded in this window. The latest recorded changes follow.</p>}
-  {shown.length === 0 ? (
+<div class="changed" data-changed>
+  <h3 id="a-tldr-changed">What changed recently</h3>
+  <p class="changed__window">
+    {recent.length > 0 ? (
+      <>
+        {recent.length} {recent.length === 1 ? 'change' : 'changes'} from <time datetime={from}>{from}</time> to <time datetime={to}>{to}</time>, newest first.
+      </>
+    ) : (
+      <>No dated change is recorded from <time datetime={from}>{from}</time> to <time datetime={to}>{to}</time>. The latest recorded changes follow.</>
+    )}
+    {' '}<a class="changed__timeline" href="#m-timeline">Full timeline in section M</a>
+  </p>
+  {listed.length === 0 ? (
     <p>No recent change is recorded yet.</p>
   ) : (
-    <ul class="changed-list">
-      {shown.map((i) => (
-        <li>
-          <time datetime={i.date}>{i.date}</time> {i.text} <Cite ids={i.claimIds.join(' ')} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul class="changed-list">
+        {first.map((i) => (
+          <li>
+            <time datetime={i.date}>{i.date}</time>
+            <span class="changed-list__text"><DatedText text={i.text} /> <Cite ids={i.claimIds.join(' ')} /></span>
+          </li>
+        ))}
+      </ul>
+      {rest.length > 0 && (
+        <details class="disclosure changed__more" data-print-open>
+          <summary>
+            <span class="changed__when-closed">Show all {listed.length} changes since <time datetime={from}>{from}</time></span>
+            <span class="changed__when-open">Show only the {firstCount} newest</span>
+          </summary>
+          <ul class="changed-list">
+            {rest.map((i) => (
+              <li>
+                <time datetime={i.date}>{i.date}</time>
+                <span class="changed-list__text"><DatedText text={i.text} /> <Cite ids={i.claimIds.join(' ')} /></span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
   )}
-</Callout>
+</div>

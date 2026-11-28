@@ -143,12 +143,39 @@
   .mode-dock[data-bar-shown] .mode-dock__link { translate: 0 6px; }
 }
 
-/* The date sits in its own column; the entry text and its citation marker flow beside it. */
-.changed-list li { position: relative; padding-left: 7rem; }
-.changed-list time { position: absolute; left: 0; top: 0.1em; font-family: var(--font-mono); font-size: 0.85em; color: var(--fg-muted); }
+/* ---------------------------------------------------------------- what changed recently (section A) */
+/* A subsection like the others in A (its own h3), not a callout: one line for the window and the link to the
+   timeline, then a dated list on hairlines, the date in a column of its own. The five newest show; the rest wait in
+   one disclosure whose label says what opening it does. */
+.changed { display: block; }
+.changed__window { margin-top: var(--space-2); font-size: var(--text-sm); line-height: 1.55; color: var(--fg-muted); }
+.changed__timeline { font-weight: 560; white-space: nowrap; }
+.changed-list {
+  list-style: none; margin: var(--space-4) 0 0; padding: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--border);
+}
+.changed-list li {
+  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--space-1) var(--space-4); align-items: baseline;
+  padding: var(--space-3) var(--space-1); border-bottom: 1px solid var(--border);
+}
+.psec .changed-list li + li { margin-top: 0; }
+.changed-list > li > time {
+  font-family: var(--font-mono); font-size: max(0.875rem, 0.85em); font-variant-numeric: tabular-nums; color: var(--fg-muted);
+}
+.changed-list__text { min-width: 0; font-size: 1rem; line-height: 1.6; color: var(--fg); }
+.changed__more { margin-top: var(--space-1); }
+.changed__more > summary { min-height: 2.75rem; padding-inline: var(--space-1); font-size: var(--text-sm); }
+.changed__more .changed-list { margin-top: 0; border-top: 0; }
+.changed__more:not([open]) .changed__when-open,
+.changed__more[open] .changed__when-closed { display: none; }
 @media (max-width: 480px) {
-  .changed-list li { padding-left: 0; }
-  .changed-list time { position: static; display: block; }
+  .changed-list li { grid-template-columns: minmax(0, 1fr); }
+}
+/* Print shows every fold of sections A, D, E and G (lib/folds.ts also opens them before printing): the content
+   without its summary line. */
+@media print {
+  details[data-print-open]::details-content { content-visibility: visible; block-size: auto; }
+  details[data-print-open] > summary { display: none; }
 }
 
 /* ---------------------------------------------------------------- STE side-by-side */

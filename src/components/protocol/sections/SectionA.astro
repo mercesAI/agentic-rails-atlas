@@ -1,9 +1,11 @@
 ---
+/** Section A: the TL;DR, why the protocol exists, what it is not, the key facts table and what changed recently. */
 import Section from '../Section.astro';
 import InProgress from '../InProgress.astro';
 import Disambiguation from '../Disambiguation.astro';
 import ChangedRecently from '../ChangedRecently.astro';
 import Cite from '../../ui/Cite.astro';
+import DatedText from '../../ui/DatedText.astro';
 import type { ProtocolPageContext } from '../lib/load';
 
 export interface Props {
@@ -16,13 +18,13 @@ const facts = ctx.loaded.sidecars.facts;
 <Section id="a-tldr">
   {facts ? (
     <>
-      <p class="tldr">{facts.tldr}</p>
+      <p class="tldr"><DatedText text={facts.tldr} /></p>
       <h3 id="a-tldr-why">Why it exists</h3>
-      <p>{facts.whyItExists}</p>
+      <p><DatedText text={facts.whyItExists} /></p>
       {facts.whatItIsNot.length > 0 && (
         <>
           <h3 id="a-tldr-not">What it is not</h3>
-          <ul>{facts.whatItIsNot.map((n) => <li>{n.text} {n.claimIds.length > 0 && <Cite ids={n.claimIds.join(' ')} />}</li>)}</ul>
+          <ul>{facts.whatItIsNot.map((n) => <li><DatedText text={n.text} /> {n.claimIds.length > 0 && <Cite ids={n.claimIds.join(' ')} />}</li>)}</ul>
         </>
       )}
     </>
@@ -35,13 +37,28 @@ const facts = ctx.loaded.sidecars.facts;
   <Disambiguation notes={meta.disambiguation} />
   <div class="table-wrap key-facts" role="region" aria-labelledby="key-facts-caption" tabindex="0">
     <table>
-      <caption id="key-facts-caption">Key facts as of {meta.lastVerified}</caption>
+      <caption id="key-facts-caption">Key facts as of <time datetime={meta.lastVerified}>{meta.lastVerified}</time></caption>
       <tbody>
         {meta.keyFacts.map((k) => (
-          <tr><th scope="row">{k.label}</th><td>{k.value} <Cite ids={k.claimIds.join(' ')} /></td></tr>
+          <tr><th scope="row">{k.label}</th><td><DatedText text={k.value} /> <Cite ids={k.claimIds.join(' ')} /></td></tr>
         ))}
       </tbody>
     </table>
   </div>
   {facts && <ChangedRecently items={facts.changedRecently} lastVerified={meta.lastVerified} />}
 </Section>
+
+<script>
+  // Folded lists in sections A, E and G: deep links and printing open them (lib/folds.ts).
+  import { initFolds } from '../lib/folds';
+
+  let cleanup: (() => void) | undefined;
+  document.addEventListener('astro:page-load', () => {
+    cleanup?.();
+    cleanup = initFolds();
+  });
+  document.addEventListener('astro:before-swap', () => {
+    cleanup?.();
+    cleanup = undefined;
+  });
+</script>

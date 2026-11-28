@@ -1,6 +1,7 @@
 ---
-/** "Not to be confused with" callout from meta.disambiguation (ATLAS_PROMPT.md Appendix D). */
+/** "Not to be confused with" callout from meta.disambiguation (ATLAS_PROMPT.md Appendix D). Dates stay whole. */
 import Callout from '../ui/Callout.astro';
+import DatedText from '../ui/DatedText.astro';
 
 export interface Props {
   notes?: string[];
@@ -9,6 +10,6 @@ const { notes = [] } = Astro.props;
 ---
 {notes.length > 0 && (
   <Callout kind="disambiguation">
-    {notes.length === 1 ? <p>{notes[0]}</p> : <ul>{notes.map((n) => <li>{n}</li>)}</ul>}
+    {notes.length === 1 ? <p><DatedText text={notes[0] ?? ''} /></p> : <ul>{notes.map((n) => <li><DatedText text={n} /></li>)}</ul>}
   </Callout>
 )}
