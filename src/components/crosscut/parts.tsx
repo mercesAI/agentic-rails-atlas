@@ -1,21 +1,43 @@
 /** Small shared pieces for the cross-cutting islands and their server-rendered tables. */
 import { Fragment, type ReactNode } from 'react';
 import { breakParts } from '../../lib/break-points';
-import { citeLabel, type ProtocolInfo, type SourceNumbers } from './lib/protocols';
+import { citeLabel } from '../../lib/cite-format';
+import type { ProtocolInfo, SourceNumbers } from './lib/protocols';
 import { SUPPORT_TEXT, type Support } from './lib/controls';
 
 export { ConfBadge } from '../ui/ConfBadge';
 
-/** Citation marker the global CitationDrawer opens on click (it listens for [data-cite]). */
+/**
+ * Citation marker the global CitationDrawer opens on click (it listens for [data-cite]). The React twin of
+ * ui/Cite.astro: the visible text collapses runs into ranges and caps the parts ("11, 34-36, +5"), and screen
+ * readers hear every number.
+ */
 export function CiteMarker({ sources, numbers }: { sources: string[]; numbers: SourceNumbers }) {
   if (sources.length === 0) return null;
-  const label = citeLabel(sources, numbers);
-  const first = sources.map((s) => numbers[s]).filter((n): n is number => typeof n === 'number').sort((a, b) => a - b)[0];
+  const ns = [...new Set(sources.map((s) => numbers[s]).filter((n): n is number => typeof n === 'number'))].sort((a, b) => a - b);
+  if (ns.length === 0)
+    return (
+      <sup className="cite">
+        <a href="#sources" data-cite={sources.join(' ')} data-missing={sources.join(' ')}>
+          [?]<span className="sr-only"> citation pending</span>
+        </a>
+      </sup>
+    );
+  const full = ns.join(', ');
+  const label = citeLabel(ns);
   return (
     <sup className="cite">
-      <a href={first ? `#src-${first}` : '#sources'} data-cite={sources.join(' ')} data-missing={first ? undefined : sources.join(' ')}>
-        <span className="sr-only">Sources </span>
-        {label}
+      <a href={`#src-${ns[0]}`} data-cite={sources.join(' ')}>
+        {label === full ? (
+          <>
+            <span className="sr-only">{ns.length === 1 ? 'Source ' : 'Sources '}</span>[{full}]
+          </>
+        ) : (
+          <>
+            <span className="sr-only">Sources {full}</span>
+            <span aria-hidden="true">[{label}]</span>
+          </>
+        )}
       </a>
     </sup>
   );

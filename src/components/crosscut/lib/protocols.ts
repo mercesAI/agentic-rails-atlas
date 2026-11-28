@@ -64,10 +64,3 @@ export function buildProtocolInfos(metas: ProtocolMetaLike[]): ProtocolInfo[] {
 
 /** Number lookup for citation markers: source id to footer number (1-based). */
 export type SourceNumbers = Record<string, number>;
-
-export function citeLabel(sources: string[], numbers: SourceNumbers): string {
-  const ns = [...new Set(sources.map((s) => numbers[s]).filter((n): n is number => typeof n === 'number'))].sort(
-    (a, b) => a - b,
-  );
-  return ns.length ? `[${ns.join(', ')}]` : '[?]';
-}

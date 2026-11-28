@@ -28,8 +28,8 @@ function bind(): void {
   const entries: Entry[] = [...document.querySelectorAll<HTMLElement>('.cc-gl-term')].map((li) => ({
     li,
     home: li.parentElement as HTMLElement,
-    letter: li.dataset.letter ?? '',
-    term: li.dataset.term ?? '',
+    letter: li.closest<HTMLElement>('.gl-group')?.dataset.letter ?? '',
+    term: (li.querySelector('h3')?.textContent ?? '').trim(),
     aliases: (li.dataset.aliases ?? '').split('|').filter(Boolean),
     hay: li.dataset.search ?? '',
     protocols: (li.dataset.protocols ?? '').split(' ').filter(Boolean),
@@ -38,6 +38,8 @@ function bind(): void {
   const letters = [...document.querySelectorAll<HTMLAnchorElement>('.cc-letters a[data-letter]')];
   const total = entries.length;
   let ranked = false;
+  /** The matches of the current search in rank order. */
+  let hitsInOrder: Entry[] = [];
 
   const apply = () => {
     const query = q.value.trim();
@@ -51,10 +53,12 @@ function bind(): void {
       // Best matches first; equal ranks keep the alphabetical order.
       hits.sort((a, b) => b.rank - a.rank || a.i - b.i);
       results.replaceChildren(...hits.map((h) => h.e.li));
+      hitsInOrder = hits.map((h) => h.e);
       ranked = true;
     } else if (ranked) {
       for (const e of entries) e.home.append(e.li);
       results.replaceChildren();
+      hitsInOrder = [];
       ranked = false;
     }
     results.hidden = !query;
@@ -89,7 +93,7 @@ function bind(): void {
         return;
       }
       if (!ranked) return;
-      const first = [...results.children].find((li) => (li as HTMLElement).dataset.letter === a.dataset.letter) as HTMLElement | undefined;
+      const first = hitsInOrder.find((e) => e.letter === a.dataset.letter)?.li;
       if (!first) return;
       e.preventDefault();
       first.scrollIntoView({ block: 'start' });

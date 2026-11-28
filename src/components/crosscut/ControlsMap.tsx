@@ -20,27 +20,26 @@ export interface ControlsMapProps {
   layerNotes: Record<string, { note: string; derived: boolean }>;
   /** Number of cells at each support level. */
   totals: Record<Support, number>;
-  /** Support level of each cell, by "protocol::control". */
-  supportOf: Record<string, Support>;
   /** Slugs of the protocols without cells. */
   inProgress: string[];
   children?: ReactNode;
 }
 
-export default function ControlsMap({ controls, protocols, layerNotes, totals, supportOf, inProgress, children }: ControlsMapProps) {
+export default function ControlsMap({ controls, protocols, layerNotes, totals, inProgress, children }: ControlsMapProps) {
   const uid = useId();
   const root = useRef<HTMLDivElement>(null);
   const noteRef = useRef<HTMLDivElement>(null);
   const [supports, setSupports] = useState<Set<Support>>(new Set());
   const [protoSel, setProtoSel] = useState<Set<string>>(new Set(protocols.map((p) => p.slug)));
   const [selected, setSelected] = useState<string | null>(null);
+  /** The selected cell's support level, read from the grid when it is selected. */
+  const [selSupport, setSelSupport] = useState<Support | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const progress = useMemo(() => new Set(inProgress), [inProgress]);
 
   const [selSlug, selControl] = selected ? (selected.split('::') as [string, string]) : [null, null];
   const selProtocol = protocols.find((p) => p.slug === selSlug);
   const selCtrl = controls.find((c) => c.id === selControl);
-  const selSupport = selected ? supportOf[selected] : undefined;
 
   // The grid is static: one listener for its cell buttons.
   useEffect(() => {
@@ -50,6 +49,7 @@ export default function ControlsMap({ controls, protocols, layerNotes, totals, s
       const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('.cc-ctrl-btn');
       if (!btn || !el.contains(btn) || !btn.dataset.cell) return;
       const key = btn.dataset.cell;
+      setSelSupport(btn.closest<HTMLElement>('td')?.dataset.support as Support | undefined);
       setSelected((cur) => (cur === key ? null : key));
     };
     el.addEventListener('click', onClick);

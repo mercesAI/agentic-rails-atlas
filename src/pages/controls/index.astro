@@ -14,7 +14,7 @@ import ControlsMap from '../../components/crosscut/ControlsMap';
 import ControlsGrid from '../../components/crosscut/ControlsGrid';
 import { MonoTile } from '../../components/crosscut/parts';
 import { loadControlsMap, loadProtocolInfos, registerSources, safeAll } from '../../components/crosscut/lib/load';
-import { controlKey, controlsWithoutNative, SUPPORT_ORDER, SUPPORT_TEXT, supportCounts, type Support } from '../../components/crosscut/lib/controls';
+import { controlsWithoutNative, SUPPORT_ORDER, SUPPORT_TEXT, supportCounts } from '../../components/crosscut/lib/controls';
 import { CONTROL_IDS, CONTROL_LABELS, type ControlsFile } from '../../lib/schemas';
 import { CONTROL_POINT_LABELS } from '../../components/protocol/labels';
 import '../../components/crosscut/crosscut.css';
@@ -62,7 +62,6 @@ for (const ctrl of controls) {
   };
 }
 const totals = supportCounts(cells);
-const supportOf: Record<string, Support> = Object.fromEntries(cells.map((c) => [controlKey(c.protocol, c.control), c.support]));
 const inProgress = protocols.filter((p) => !covered.has(p.slug));
 ---
 <Page
@@ -104,7 +103,6 @@ const inProgress = protocols.filter((p) => !covered.has(p.slug));
         protocols={protocols}
         layerNotes={layerNotes}
         totals={totals}
-        supportOf={supportOf}
         inProgress={inProgress.map((p) => p.slug)}
       >
         <div class="cc-frame cc-ctrl-frame" role="region" aria-labelledby="ctrl-cap" tabindex="0">

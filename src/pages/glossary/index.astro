@@ -10,7 +10,6 @@ import { breadcrumbLd, definedTermSetLd } from '../../lib/seo';
 import { SITE_NAME } from '../../lib/constants';
 import SourceList from '../../components/protocol/SourceList.astro';
 import Cite from '../../components/ui/Cite.astro';
-import Chip from '../../components/ui/Chip.astro';
 import CodeText from '../../components/crosscut/CodeText.astro';
 import { getGlossary } from '../../lib/content';
 import { loadProtocolInfos, registerSources } from '../../components/crosscut/lib/load';
@@ -86,8 +85,6 @@ const letterId = (l: string) => (l === '#' ? 'letter-digits' : `letter-${l.toLow
             <li
               class="cc-gl-term"
               id={t.id}
-              data-letter={l}
-              data-term={t.term}
               data-aliases={t.aliases.join('|')}
               data-search={searchText(t)}
               data-protocols={t.protocols.join(' ')}
@@ -101,9 +98,9 @@ const letterId = (l: string) => (l === '#' ? 'letter-digits' : `letter-${l.toLow
                     {t.protocols.map((s) => {
                       const p = info(s);
                       return p?.hasPage ? (
-                        <Chip href={`/p/${s}/`} family={p.family ?? undefined}>{short(s)}</Chip>
+                        <a class="cc-pchip" href={`/p/${s}/`} data-family={p.family ?? undefined}>{short(s)}</a>
                       ) : (
-                        <Chip family={p?.family ?? undefined}>{short(s)}</Chip>
+                        <span class="cc-pchip" data-family={p?.family ?? undefined}>{short(s)}</span>
                       );
                     })}
                   </p>
@@ -111,7 +108,7 @@ const letterId = (l: string) => (l === '#' ? 'letter-digits' : `letter-${l.toLow
               </div>
               <div class="cc-gl-defs">
                 <p class="cc-gl-plain"><CodeText text={t.plain} /> <Cite ids={t.sources.join(' ')} /></p>
-                <p class="cc-gl-ste"><span class="cc-gl-tag"><span aria-hidden="true">STE</span><span class="sr-only">In Simplified Technical English:</span></span> <CodeText text={t.ste} /></p>
+                <p class="cc-gl-ste"><span class="cc-gl-tag">STE</span> <CodeText text={t.ste} /></p>
               </div>
             </li>
           ))}

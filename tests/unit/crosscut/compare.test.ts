@@ -9,7 +9,10 @@ import {
   indexCells,
   protocolsWithCells,
 } from '../../../src/components/crosscut/lib/compare';
-import { buildProtocolInfos, citeLabel } from '../../../src/components/crosscut/lib/protocols';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { buildProtocolInfos } from '../../../src/components/crosscut/lib/protocols';
+import { CiteMarker } from '../../../src/components/crosscut/parts';
 
 const dims: { id: string; label: string }[] = [
   { id: 'primary-job', label: 'Primary job' },
@@ -80,8 +83,14 @@ describe('protocol infos and cite labels', () => {
     expect(infos.every((p) => !p.hasPage)).toBe(true);
     expect(infos[1]?.short).toBe('x402');
   });
-  it('sorts and de-duplicates footer numbers', () => {
-    expect(citeLabel(['src-b', 'src-a', 'src-b'], { 'src-a': 3, 'src-b': 1 })).toBe('[1, 3]');
-    expect(citeLabel(['src-z'], {})).toBe('[?]');
+  it('sorts and de-duplicates footer numbers, and collapses long runs as the site markers do', () => {
+    const marker = (sources: string[], numbers: Record<string, number>) => renderToStaticMarkup(createElement(CiteMarker, { sources, numbers }));
+    expect(marker(['src-b', 'src-a', 'src-b'], { 'src-a': 3, 'src-b': 1 })).toContain('[1, 3]');
+    expect(marker(['src-b', 'src-a'], { 'src-a': 3, 'src-b': 1 })).toContain('href="#src-1"');
+    expect(marker(['src-z'], {})).toContain('[?]');
+    const many = Object.fromEntries([1, 4, 7, 9, 12].map((n) => [`src-${n}`, n]));
+    const html = marker(Object.keys(many), many);
+    expect(html).toContain('[1, 4, 7, +2]');
+    expect(html).toContain('Sources 1, 4, 7, 9, 12');
   });
 });

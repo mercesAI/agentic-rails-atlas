@@ -157,7 +157,7 @@ test('glossary: anchors exist and the filter narrows the list', async ({ page })
   expect(visible).toBeGreaterThan(0);
   expect(visible).toBeLessThan(total);
   // Results are ranked: the exact term comes first, and letters with no match are disabled.
-  await expect(page.locator('#gl-results > li').first()).toHaveAttribute('data-term', 'Mandate');
+  await expect(page.locator('#gl-results > li h3').first()).toHaveText('Mandate');
   expect(await page.locator('.cc-letters a[aria-disabled="true"]').count()).toBeGreaterThan(0);
   // Clearing the search puts every term back under its letter.
   await page.getByLabel('Search terms').fill('');
