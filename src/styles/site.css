@@ -288,17 +288,13 @@
 :root:not(.js) .back-to-top { display: none; }
 
 /* ---------------------------------------------------------------- page header plate (layouts/Page.astro) */
-/* The plate reaches the page edges: its width comes from the body container (100cqw, the page without the
-   scrollbar), so it never scrolls the page sideways. */
-.page-header::before, .page-header::after {
-  left: calc(-1 * ((100cqw - min(100cqw, var(--page-max))) / 2 + var(--gutter)));
-  width: 100cqw;
-}
 /* The dark sky's sparse star field over the plate (--star-field is none in light), kept clear of the title and lede:
-   it fades in from the middle of the page toward the right edge, and out toward the bottom. */
+   it fades in from the middle of the page toward the right edge, and out toward the bottom. It spans the page like
+   the plate itself (prose.css): 100cqw is the body container's width, the page without the scrollbar. */
 .page-header::after {
   content: ''; position: absolute; z-index: -1; pointer-events: none;
   top: calc(-1 * (var(--header-h) + clamp(1.5rem, 4vw, 3rem))); bottom: calc(-1 * var(--space-6));
+  left: calc(-1 * ((100cqw - min(100cqw, var(--page-max))) / 2 + var(--gutter))); width: 100cqw;
   background: var(--star-field);
   mask-image: linear-gradient(to bottom, #000 35%, transparent 95%), linear-gradient(to right, transparent 40%, #000 80%);
   mask-composite: intersect;
