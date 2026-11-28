@@ -16,6 +16,7 @@
  * never fails the build. Named an island for the contract; it is not hydrated.
  */
 import { diagramMetaById } from '../protocol/lib/load';
+import DatedText from '../ui/DatedText.astro';
 import { suffixIds as suffixSvgIds } from '../../lib/diagrams/suffix-ids';
 import { naturalSize, naturalSvg } from '../../lib/diagrams/natural';
 import Breakable from '../ui/Breakable.astro';
@@ -102,7 +103,7 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
   <div class="diagram-figure__head">
     <Level class="diagram-figure__title" id={`${domId}-title`} data-title={title}>
       {p.coord && <span class="diagram-figure__coord" aria-hidden="true">{p.coord}</span>}
-      <span class="diagram-figure__name">{title}</span>
+      <span class="diagram-figure__name"><DatedText text={title} /></span>
     </Level>
     {rendered && (
       <div class="diagram-figure__tools">
@@ -172,15 +173,15 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
   )}
   <p id={`${domId}-how`} class="sr-only">View full screen opens a larger view of this diagram.</p>
   <figcaption>
-    {caption && <p id={`${domId}-cap`} class="diagram-figure__caption">{caption}</p>}
+    {caption && <p id={`${domId}-cap`} class="diagram-figure__caption"><DatedText text={caption} /></p>}
     {/* One row: the disclosures, then the source of truth. The text alternative comes first, so when it opens and
         takes the whole row its own summary stays where it was. */}
     <div class="diagram-figure__foot">
       <details class="disclosure diagram-figure__alt">
         <summary>Text alternative</summary>
         <div class="diagram-figure__fold-body">
-          {alt && <p>{alt}</p>}
-          {p.altSteps && p.altSteps.length > 0 && <ol>{p.altSteps.map((s) => <li>{s}</li>)}</ol>}
+          {alt && <p><DatedText text={alt} /></p>}
+          {p.altSteps && p.altSteps.length > 0 && <ol>{p.altSteps.map((s) => <li><DatedText text={s} /></li>)}</ol>}
           {!alt && !(p.altSteps && p.altSteps.length) && <p>Text alternative in progress.</p>}
         </div>
       </details>
@@ -191,7 +192,7 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
             {p.notes.map((n) => (
               <>
                 <dt>{n.label}</dt>
-                <dd>{n.note}</dd>
+                <dd><DatedText text={n.note} /></dd>
               </>
             ))}
           </dl>
@@ -205,7 +206,7 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
       )}
       <p class="diagram-figure__sot">
         <span class="diagram-figure__sot-label">Source of truth:</span>{' '}
-        {sot ? <a href={sot.url} rel="noopener noreferrer external">{sot.label}<span class="sr-only"> (external link)</span></a> : 'not recorded'}
+        {sot ? <a href={sot.url} rel="noopener noreferrer external"><DatedText text={sot.label} /><span class="sr-only"> (external link)</span></a> : 'not recorded'}
       </p>
     </div>
   </figcaption>

@@ -5,6 +5,7 @@
  * a coordinate (C1, C2, ...) in page order, the same in the index and on the figure.
  */
 import Section from '../Section.astro';
+import DatedText from '../../ui/DatedText.astro';
 import InProgress from '../InProgress.astro';
 import ResolvedDiagramView from '../ResolvedDiagramView.astro';
 import MermaidDiagram from '../../islands/MermaidDiagram.astro';
@@ -87,7 +88,7 @@ const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
       </div>
     </nav>
   )}
-  <h3 id="c-diagrams-flow">Main flow{flow && <>: {flow.title}</>}</h3>
+  <h3 id="c-diagrams-flow">Main flow{flow && <>: <DatedText text={flow.title} /></>}</h3>
   {flow ? (
     <>
       {flow.summary && <p>{flow.summary}</p>}
@@ -108,7 +109,7 @@ const plural = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`;
   ) : (
     <InProgress file={`src/content/flows/${meta.mainFlow}.json`} />
   )}
-  <h3 id="c-diagrams-states">Lifecycle{machine && <>: {machine.title}</>}</h3>
+  <h3 id="c-diagrams-states">Lifecycle{machine && <>: <DatedText text={machine.title} /></>}</h3>
   {machine ? (
     <>
       <StateMachineExplorer client:visible machine={machine} />

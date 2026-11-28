@@ -1,6 +1,6 @@
 import { isTypingTarget } from '../../lib/shortcuts';
 import { breakParts } from '../../lib/break-points';
-import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import type { Flow } from '../../lib/schemas';
 import {
   SPEEDS,
@@ -79,6 +79,11 @@ function usePrefersReducedMotion(): boolean {
  * validationRequest(validatorAddress, ...).
  */
 function breakable(text: string): ReactNode {
+  // Dates stay whole (a <time>, which never breaks at its hyphens); the rest gets break opportunities.
+  const parts = text.split(/(\d{4}-\d{2}-\d{2})/);
+  if (parts.length > 1) {
+    return parts.map((part, i) => (i % 2 ? <time key={i} dateTime={part}>{part}</time> : <Fragment key={i}>{breakable(part)}</Fragment>));
+  }
   // The bracket split applies inside words only: eight or more characters before it, six or more after.
   const pieces = breakParts(text).flatMap((piece) => piece.split(/(?<=\S{8}\()(?=\S{6})/));
   return pieces.length < 2 ? text : pieces.flatMap((piece, i) => (i ? [<wbr key={i} />, piece] : [piece]));
@@ -440,7 +445,7 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
         {showPayload && hasPayloads && (
           <figure className="fp__payload">
             <figcaption>
-              Example payload, illustrative, spec version {flow.specVersion}.
+              Example payload, illustrative, spec version {breakable(flow.specVersion)}.
             </figcaption>
             <div className="fp__payload-frame">
               {payload ? (
@@ -484,8 +489,8 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
       </ol>
 
       <p className="fp__meta">
-        Spec version {flow.specVersion}
-        {flow.specVersion.includes(flow.specVersionDate) ? '' : ` (${flow.specVersionDate})`}.
+        Spec version {breakable(flow.specVersion)}
+        {flow.specVersion.includes(flow.specVersionDate) ? '' : <> (<time dateTime={flow.specVersionDate}>{flow.specVersionDate}</time>)</>}.
         {flowSourceNums.length > 0 && (
           <>
             {' '}
