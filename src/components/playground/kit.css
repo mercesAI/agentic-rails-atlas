@@ -87,15 +87,17 @@
 .pg li + li { margin-top: 0; }
 .pg :where(input[type='checkbox'], input[type='radio']) { width: 1.25rem; height: 1.25rem; margin: 0; flex: none; accent-color: var(--accent); }
 .pg :where(input[type='checkbox'], input[type='radio']):disabled { cursor: not-allowed; }
-/* One input recipe: raised field, control border, 2.5rem tall (the site's .input and .select). */
+/* One input recipe: raised field, control border, 2.5rem tall (the site's .input and .select). Selects are the shared
+   .select primitive (ui.css draws their chevron), so this sets background-color and leaves their right padding. */
 .pg :where(select, input:not([type='checkbox'], [type='radio'], [type='range']), textarea) {
   min-height: 2.5rem; padding: 0.35rem 0.7rem; font: inherit; font-size: var(--text-sm); color: var(--fg);
-  background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius-md);
+  background-color: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius-md);
   transition: var(--tr-ui);
 }
+.pg :where(select) { padding-right: 2.25rem; }
 .pg :where(select, input, textarea):hover:not(:disabled) { border-color: var(--fg-subtle); }
 .pg :where(select, input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.pg :where(select, input, textarea):disabled { cursor: not-allowed; color: var(--fg-subtle); background: var(--bg-sunken); border-color: var(--border); }
+.pg :where(select, input, textarea):disabled { cursor: not-allowed; color: var(--fg-subtle); background-color: var(--bg-sunken); border-color: var(--border); }
 .pg :where(textarea) { line-height: 1.5; }
 /* A long button label wraps inside a narrow column rather than running past the frame. */
 .pg__body .btn { white-space: normal; text-align: center; max-width: 100%; }

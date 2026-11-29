@@ -378,7 +378,7 @@ export default function Playground() {
                     </div>
                     <label className="vt-field">
                       <span className="vt-group">Window (expires minus created)</span>
-                      <select value={windowSec} onChange={(e) => setWindowSec(Number(e.target.value) as WindowChoice)}>
+                      <select className="select" value={windowSec} onChange={(e) => setWindowSec(Number(e.target.value) as WindowChoice)}>
                         {WINDOW_CHOICES.map((w) => (
                           <option key={w.value} value={w.value}>
                             {w.label}
@@ -397,7 +397,7 @@ export default function Playground() {
                     <ChoiceCards<TamperId> label="In transit" value={tamper} options={TAMPERS.map((t) => ({ value: t.value, title: t.label, icon: faultIcon(t.value) }))} onChange={setTamper} />
                     <label className="vt-field">
                       <span className="vt-group">Verifier clock</span>
-                      <select value={skip} onChange={(e) => setSkip(Number(e.target.value) as ClockSkip)}>
+                      <select className="select" value={skip} onChange={(e) => setSkip(Number(e.target.value) as ClockSkip)}>
                         {CLOCK_CHOICES.map((c) => (
                           <option key={c.value} value={c.value}>
                             {c.label}
@@ -612,14 +612,14 @@ function Objects({ agentKey, signed, directory, onAnnounce }: { agentKey: AgentK
       <form className="vt-row vt-row--fields" onSubmit={(e) => e.preventDefault()} aria-label="Object settings">
         <label className="vt-field">
           Payment path
-          <select value={variant} onChange={(e) => setVariant(e.target.value as PaymentVariant)}>
+          <select className="select" value={variant} onChange={(e) => setVariant(e.target.value as PaymentVariant)}>
             <option value="payload">Merchant processes by API (encrypted payload)</option>
             <option value="browsingIOU">After an HTTP 402 (browsingIOU)</option>
           </select>
         </label>
         <label className="vt-field">
           Tamper
-          <select value={tamper} onChange={(e) => setTamper(e.target.value as ObjectTamper)}>
+          <select className="select" value={tamper} onChange={(e) => setTamper(e.target.value as ObjectTamper)}>
             {OBJECT_TAMPERS.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}

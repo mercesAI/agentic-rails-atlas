@@ -21,7 +21,7 @@ export function Select<T extends string>({ label, value, options, onChange, disa
   return (
     <label className={cx('pg-field', className)}>
       <span className="pg-field__label">{label}</span>
-      <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as T)}>
+      <select className="select" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as T)}>
         {options.map((o) => (
           <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}

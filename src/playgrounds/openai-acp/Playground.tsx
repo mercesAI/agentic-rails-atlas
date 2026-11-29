@@ -365,7 +365,7 @@ export default function OpenAiAcpPlayground() {
         <ControlSet title="Merchant behavior" summary={mode}>
           <label className="acp-field">
             <span className="acp-field__label">When complete succeeds, the merchant answers with</span>
-            <select value={mode} onChange={(e) => setMode_(e.target.value as CompleteMode)}>
+            <select className="select" value={mode} onChange={(e) => setMode_(e.target.value as CompleteMode)}>
               <option value="immediate">completed with an order</option>
               {newer && <option value="complete_in_progress">complete_in_progress (inferred)</option>}
               {newer && <option value="pending_approval">pending_approval (inferred)</option>}
@@ -377,7 +377,7 @@ export default function OpenAiAcpPlayground() {
               <span className="acp-field__label">
                 Payment handler (<Code>handler_id</Code>)
               </span>
-              <select value={handlerId} onChange={(e) => setHandlerId(e.target.value)}>
+              <select className="select" value={handlerId} onChange={(e) => setHandlerId(e.target.value)}>
                 {HANDLERS.map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.id}
@@ -393,7 +393,7 @@ export default function OpenAiAcpPlayground() {
               <span className="acp-field__label">
                 Cancel reason (<Code>intent_trace.reason_code</Code>)
               </span>
-              <select value={cancelReason} onChange={(e) => setCancelReason(e.target.value)}>
+              <select className="select" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)}>
                 <option value="">none</option>
                 <option value="price_sensitivity">price_sensitivity</option>
                 <option value="shipping_cost">shipping_cost</option>
@@ -438,14 +438,14 @@ export default function OpenAiAcpPlayground() {
           <NumberField className="acp-field" label={`max_amount (minor units${session ? `; session total is ${total}` : ''})`} min={0} value={dMax ?? total} onChange={setDMax} />
           <label className="acp-field">
             <span className="acp-field__label">merchant_id</span>
-            <select value={dMerchant} onChange={(e) => setDMerchant(e.target.value as 'self' | 'other')}>
+            <select className="select" value={dMerchant} onChange={(e) => setDMerchant(e.target.value as 'self' | 'other')}>
               <option value="self">{MERCHANT_ID} (this merchant)</option>
               <option value="other">{OTHER_MERCHANT_ID} (a different merchant)</option>
             </select>
           </label>
           <label className="acp-field">
             <span className="acp-field__label">checkout_session_id</span>
-            <select value={dSession} onChange={(e) => setDSession(e.target.value as 'current' | 'other')}>
+            <select className="select" value={dSession} onChange={(e) => setDSession(e.target.value as 'current' | 'other')}>
               <option value="current">the current session</option>
               <option value="other">cs_fixture_other (a different session)</option>
             </select>
@@ -510,6 +510,7 @@ export default function OpenAiAcpPlayground() {
           <label className="acp-field">
             <span className="acp-field__label">type</span>
             <select
+              className="select"
               value={wKind}
               onChange={(e) => {
                 const k = e.target.value as 'order_create' | 'order_update';
@@ -523,7 +524,7 @@ export default function OpenAiAcpPlayground() {
           </label>
           <label className="acp-field">
             <span className="acp-field__label">data.status</span>
-            <select value={wStatus} onChange={(e) => setWStatus(e.target.value)}>
+            <select className="select" value={wStatus} onChange={(e) => setWStatus(e.target.value)}>
               {['created', 'confirmed', 'manual_review', 'processing', 'shipped', 'completed', 'canceled'].map((s) => (
                 <option key={s} value={s}>
                   {s}

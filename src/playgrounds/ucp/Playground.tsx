@@ -495,6 +495,7 @@ export default function UcpPlayground() {
                     <label className="ucp-field">
                       <span className="sr-only">Scenario</span>
                       <select
+                        className="select"
                         value={presetId}
                         onChange={(e) => {
                           setPresetId(e.target.value);
@@ -749,7 +750,7 @@ export default function UcpPlayground() {
                       <span className="ucp-field__label">
                         Buyer review above <Code className="ucp-field__code">requires_buyer_review</Code>
                       </span>
-                      <select value={policy.reviewThreshold} onChange={(e) => setPolicy((p) => ({ ...p, reviewThreshold: Number(e.target.value) }))}>
+                      <select className="select" value={policy.reviewThreshold} onChange={(e) => setPolicy((p) => ({ ...p, reviewThreshold: Number(e.target.value) }))}>
                         <option value={50000}>$500.00</option>
                         <option value={10000}>$100.00</option>
                         <option value={Number.MAX_SAFE_INTEGER}>Never</option>

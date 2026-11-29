@@ -189,6 +189,25 @@ kbd {
 .input:focus-visible, .select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-color: var(--fg-subtle); }
 .input:disabled, .select:disabled { opacity: 0.55; cursor: not-allowed; }
 .input::placeholder { color: var(--fg-subtle); }
+/* A select draws its own chevron instead of the system arrow, in the muted text color of the theme: two hairline
+   strokes from gradients (so it follows the tokens in both themes), with room kept for it on the right. A rule that
+   restyles a select sets background-color, not the background shorthand, and leaves the right padding alone. In
+   forced colors the system control and its arrow come back. */
+.select {
+  --chevron: var(--fg-muted);
+  appearance: none; -webkit-appearance: none;
+  padding-right: 2.25rem; cursor: pointer; text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent calc(50% - 1.1px), var(--chevron) calc(50% - 0.6px), var(--chevron) calc(50% + 0.6px), transparent calc(50% + 1.1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1.1px), var(--chevron) calc(50% - 0.6px), var(--chevron) calc(50% + 0.6px), transparent calc(50% + 1.1px));
+  background-size: 0.34375rem 0.34375rem;
+  background-position: right calc(0.875rem + 0.34375rem) center, right 0.875rem center;
+  background-repeat: no-repeat;
+}
+.select:hover:not(:disabled) { --chevron: var(--fg); }
+@media (forced-colors: active) {
+  .select { appearance: auto; -webkit-appearance: auto; background-image: none; }
+}
 
 /* ---------------------------------------------------------------- badges and dots */
 .badge {

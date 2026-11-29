@@ -761,7 +761,7 @@ function Methods({ uid }: { uid: string }) {
           <ControlSet title="Method" summary={method} defaultOpen>
             <label className="mp-field" htmlFor={`${uid}-msel`}>
               Method
-              <select id={`${uid}-msel`} value={method} onChange={(e) => setMethod(e.target.value)}>
+              <select className="select" id={`${uid}-msel`} value={method} onChange={(e) => setMethod(e.target.value)}>
                 {METHODS.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.id}

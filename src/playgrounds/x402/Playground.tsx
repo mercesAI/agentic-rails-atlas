@@ -410,7 +410,7 @@ function SelectField(props: { label: ReactNode; value: string; onChange: (v: str
   return (
     <div className="x4-field">
       <label htmlFor={id}>{props.label}</label>
-      <select id={id} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
+      <select className="select" id={id} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
         {props.options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -706,6 +706,7 @@ function CodecPanel({ headers }: { headers: { name: string; value: string }[] })
             <div className="x4-field">
               <label htmlFor={loadId}>Load a header from this run</label>
               <select
+                className="select"
                 id={loadId}
                 value=""
                 onChange={(e) => {

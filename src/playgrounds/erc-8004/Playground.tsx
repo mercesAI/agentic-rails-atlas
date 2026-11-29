@@ -454,7 +454,7 @@ function ReputationPanel({ say, active }: { say: (s: string) => void; active: bo
               <Field label={`Sybil reviewers: ${opt.sybils}`}>{(id) => <input id={id} type="range" min={0} max={20} value={opt.sybils} onChange={(e) => setOpt({ ...opt, sybils: Number(e.target.value) })} />}</Field>
               <Field label="Sybil goal">
                 {(id) => (
-                  <select id={id} value={opt.sybilMode} onChange={(e) => setOpt({ ...opt, sybilMode: e.target.value as ScenarioOptions['sybilMode'] })}>
+                  <select className="select" id={id} value={opt.sybilMode} onChange={(e) => setOpt({ ...opt, sybilMode: e.target.value as ScenarioOptions['sybilMode'] })}>
                     <option value="boost">Boost: post 100</option>
                     <option value="smear">Smear: post 0</option>
                   </select>
@@ -466,7 +466,7 @@ function ReputationPanel({ say, active }: { say: (s: string) => void; active: bo
             <ControlSet title="getSummary inputs" summary={`${trustLabel}, ${tag1 || 'no filter'}`} defaultOpen>
               <Field label="clientAddresses passed to getSummary">
                 {(id) => (
-                  <select id={id} value={trust} onChange={(e) => setTrust(e.target.value as Trust)}>
+                  <select className="select" id={id} value={trust} onChange={(e) => setTrust(e.target.value as Trust)}>
                     <option value="honest">Trusted clients only (the honest ones)</option>
                     <option value="all">Every client from getClients</option>
                     <option value="custom">Custom (tick rows below)</option>
@@ -476,7 +476,7 @@ function ReputationPanel({ say, active }: { say: (s: string) => void; active: bo
               </Field>
               <Field label="tag1 filter">
                 {(id) => (
-                  <select id={id} value={tag1} onChange={(e) => setTag1(e.target.value)}>
+                  <select className="select" id={id} value={tag1} onChange={(e) => setTag1(e.target.value)}>
                     <option value="starred">starred</option>
                     <option value="reachable">reachable</option>
                     <option value="">No filter (empty string)</option>
@@ -675,7 +675,7 @@ function WalletPanel({ say, active }: { say: (s: string) => void; active: boolea
             <ControlSet title="1. Sign with the new wallet" summary={`deadline ${deadlineIn} s`} defaultOpen>
               <Field label="Deadline, seconds after signing">
                 {(id) => (
-                  <select id={id} value={deadlineIn} onChange={(e) => setDeadlineIn(Number(e.target.value))}>
+                  <select className="select" id={id} value={deadlineIn} onChange={(e) => setDeadlineIn(Number(e.target.value))}>
                     <option value={120}>120 (within the limit)</option>
                     <option value={300}>300 (the limit)</option>
                     <option value={900}>900 (too far)</option>
@@ -691,7 +691,7 @@ function WalletPanel({ say, active }: { say: (s: string) => void; active: boolea
                 <Field label={`Seconds until the transaction is mined: ${delay}`}>{(id) => <input id={id} type="range" min={0} max={1200} step={10} value={delay} onChange={(e) => setDelay(Number(e.target.value))} />}</Field>
                 <Field label="Who calls setAgentWallet">
                   {(id) => (
-                    <select id={id} value={caller} onChange={(e) => setCaller(e.target.value as Caller)}>
+                    <select className="select" id={id} value={caller} onChange={(e) => setCaller(e.target.value as Caller)}>
                       <option value="owner">The owner</option>
                       <option value="operator">An approved operator</option>
                       <option value="stranger">Someone else</option>

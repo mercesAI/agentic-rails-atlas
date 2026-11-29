@@ -126,7 +126,7 @@ export default function NotesPanel({ scope, name, sections }: Props) {
         <label className="notes-panel__field notes-panel__field--section">
           <span className="notes-panel__label">Section</span>
           <span className="notes-panel__select">
-            <select className="notes-panel__control" value={section} onChange={(e) => setSection(e.currentTarget.value)}>
+            <select className="select notes-panel__control" value={section} onChange={(e) => setSection(e.currentTarget.value)}>
               {allSections.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}
