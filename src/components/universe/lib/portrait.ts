@@ -10,7 +10,7 @@ import { FAMILIES, LAYER_LABELS, LAYERS } from '../../../lib/taxonomy';
 import type { Layer } from '../../../lib/schemas';
 import { FAMILY_SHORT } from './labels';
 import { bubbleRadius, layerIndex, railScore } from './encoding';
-import { byOrder, emptyGuides, parseDate, RAILS_LAYERS, railsRow } from './layouts';
+import { byOrder, emptyGuides, isLongWord, parseDate, RAILS_LAYERS, railsRow } from './layouts';
 import { categoryCaption, groupByCategory, SATELLITE_R, type OrbitLayout } from './orbit';
 import { round } from './relax';
 import type { LayoutMode, LayoutResult, PlacedNode, UniverseOrbit, UniverseProtocol } from './types';
@@ -36,10 +36,7 @@ const STATUS_W = 48;
 /** Space between the frame's edge and the first or last band. */
 const EDGE = 4;
 
-/** A one-word label too long for a small disc (ERC-8004): the disc shows the monogram and the name goes under it. */
-export function isLongWord(label: string): boolean {
-  return !/\s/.test(label) && label.length > 6;
-}
+export { isLongWord };
 
 /** Whether the caption of a disc carries the protocol's name (when the disc shows its monogram). */
 export function showsName(p: Pick<UniverseProtocol, 'bubbleLabel'>, mode: LayoutMode): boolean {
