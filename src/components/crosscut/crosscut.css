@@ -216,14 +216,12 @@
 /* Group rows: the label stays in view while the matrix scrolls sideways. */
 .cc-group > th { padding-block: 0.5rem; background: var(--bg-sunken); border-bottom-color: var(--border-strong); }
 .cc-group__label { position: sticky; left: 0.9rem; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); }
-/* A matrix that fits its frame scrolls with the page: no inner scroll, the header sticks under the site header. */
-.cc-mx[data-fits] .cc-mx__frame { overflow: clip; max-height: none; }
-.cc-mx[data-fits] .cc-mx__table thead th { top: calc(var(--header-h) + 1px); }
-/* A link or marker that takes focus in the body stops clear of the sticky header row and right of the sticky
-   dimension column, so Shift+Tab never leaves the focus ring under them: the frame's scroll-padding when it scrolls
-   itself, a scroll-margin when the page scrolls it. */
-.cc-mx__frame { scroll-padding: 3.5rem 0 0 calc(var(--cc-dim) + 0.5rem); }
-.cc-mx[data-fits] .cc-mx__table tbody :where(a[href], button, [tabindex]) { scroll-margin-top: 3.75rem; }
+/* A matrix whose columns all fit (every protocol from 2200 px, or a few picked ones) keeps the same frame: one screen
+   tall, scrolling down inside itself under its sticky header row, so the sections below stay a short scroll away.
+   A link or marker that takes focus in the body stops clear of the sticky header row and right of the sticky
+   dimension column, so Shift+Tab never leaves the focus ring under them (--cc-mx-head: the header row's height, set by
+   the island, as protocol names wrap to two lines in the narrower columns from 2200 px). */
+.cc-mx__frame { scroll-padding: calc(var(--cc-mx-head, 3rem) + 0.5rem) 0 0.5rem calc(var(--cc-dim) + 0.5rem); }
 
 /* ================================================================ pick two */
 .cc-toolbar--pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }

@@ -141,7 +141,17 @@ test('compare: from 2200 px every protocol column shows whole; narrower, the hin
     await expect(page.locator('.cc-mx')).toHaveAttribute('data-fits', '');
     expect(await cut(), `${width} px`).toEqual([]);
     await expect(page.locator('.cc-mx__hint')).toHaveCount(0);
+    // The frame stays one screen tall and scrolls down inside itself, so pick two stays a short scroll away.
+    const frame = await page.locator('#cc-mx-frame').evaluate((el) => ({ h: el.clientHeight, sh: el.scrollHeight }));
+    expect(frame.h, `${width} px`).toBeLessThan(1300);
+    expect(frame.sh, `${width} px`).toBeGreaterThan(frame.h);
+    await expect(page.locator('#cc-mx-frame')).toHaveAttribute('tabindex', '0');
   }
+  // A frame that scrolls neither way is no tab stop; it is one again once it scrolls.
+  await page.locator('.cc-compare').getByLabel('Search cells').fill('who pays (short)');
+  await expect(page.locator('#cc-mx-frame')).not.toHaveAttribute('tabindex', /.*/);
+  await page.locator('.cc-compare').getByLabel('Search cells').fill('');
+  await expect(page.locator('#cc-mx-frame')).toHaveAttribute('tabindex', '0');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/compare/');
   await page.locator('#matrix-h').scrollIntoViewIfNeeded();

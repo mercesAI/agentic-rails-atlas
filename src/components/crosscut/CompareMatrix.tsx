@@ -144,6 +144,14 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
         wrap.toggleAttribute('data-at-start', next.atStart);
         wrap.toggleAttribute('data-at-end', next.atEnd);
       }
+      // The frame is a tab stop (to scroll it from the keyboard) only while it scrolls one way or the other; the
+      // server markup keeps it one for readers without scripting. Focus inside keeps it until it leaves.
+      const scrolls = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+      if (scrolls) el.setAttribute('tabindex', '0');
+      else if (!el.contains(document.activeElement)) el.removeAttribute('tabindex');
+      // The sticky header row's height, for the frame's scroll-padding (crosscut.css).
+      const head = table.querySelector('thead');
+      if (head) el.style.setProperty('--cc-mx-head', `${Math.ceil(head.getBoundingClientRect().height)}px`);
       setView((prev) => (sameView(prev, next) ? prev : next));
     };
     const schedule = () => {
