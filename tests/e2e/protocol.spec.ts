@@ -132,6 +132,25 @@ test.describe('protocol page template', () => {
           const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
           expect(bad.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0]?.target.join(' ')})`)).toEqual([]);
         });
+
+        // The page as it first loads, before any scrolling: lazy figures still wait for their drawings, and a canvas
+        // whose reserved width already scrolls sideways must be a tab stop by then. 1440 px on the desktop profile,
+        // 390 px on the phone profile.
+        test(`has no serious or critical axe violations on first load, before any scrolling (${theme})`, async ({ page }) => {
+          test.setTimeout(120_000);
+          const phone = test.info().project.name === 'mobile';
+          await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+          await page.addInitScript((t) => localStorage.setItem('atlas:theme', t), theme);
+          await page.goto(`/p/${slug}/`);
+          // The figure script has checked every figure once (each lazy one included).
+          await page.waitForFunction(() => document.querySelectorAll('.diagram-figure[data-rendered="true"]:not([data-measured])').length === 0);
+          expect(await page.evaluate(() => window.scrollY)).toBe(0);
+          const results = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+            .analyze();
+          const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+          expect(bad.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0]?.target.join(' ')})`)).toEqual([]);
+        });
       }
     });
   }
@@ -384,16 +403,20 @@ test.describe('diagrams stay readable', () => {
       const w = f.querySelector('.diagram-figure__canvas')!.clientWidth;
       return { fitScale: w / Number(svg.dataset.naturalWidth), width: w };
     });
+    const hint = figure.getByText('Scroll sideways to see the whole diagram');
     if (width < 900 || fitScale >= 0.75) {
       await expect(canvas).toHaveAttribute('data-fit', '');
       await expect(canvas).not.toHaveAttribute('tabindex', /./);
+      await expect(hint).toBeHidden();
     } else {
       await expect(canvas).toHaveAttribute('data-floor', '');
       await expect(canvas).toHaveAttribute('tabindex', '0');
-      await expect(figure.getByText('Scroll to see the whole diagram')).toBeVisible();
+      await expect(hint).toBeVisible();
     }
     if (width >= 900) expect(await labelSize()).toBeGreaterThanOrEqual(11.9);
+    // One toggle shows at a time: in the head while the drawing is fitted, in the bar above it while it scrolls.
     const toggle = figure.getByRole('button', { name: /Actual size/ });
+    await expect(toggle).toHaveCount(1);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -401,7 +424,23 @@ test.describe('diagrams stay readable', () => {
     await expect(canvas).not.toHaveAttribute('data-floor', '');
     await expect(canvas).toHaveAttribute('tabindex', '0');
     expect(await labelSize()).toBeGreaterThanOrEqual(14);
-    await expect(figure.getByText('Scroll to see the whole diagram')).toBeVisible();
+    // The hint and the toggle sit in the bar above the drawing, which stays under the site header while the figure is
+    // on screen, and the right edge fades until the drawing is scrolled to its end.
+    await expect(hint).toBeVisible();
+    await expect(toggle).toBeFocused();
+    const frame = figure.locator('.diagram-figure__frame');
+    await expect(frame).toHaveAttribute('data-more-right', '');
+    await canvas.evaluate((c) => c.scrollTo({ left: c.scrollWidth, behavior: 'instant' }));
+    await expect(frame).not.toHaveAttribute('data-more-right', '');
+    await expect(frame).toHaveAttribute('data-more-left', '');
+    const bar = figure.locator('.diagram-figure__bar');
+    const box = await figure.boundingBox();
+    if (box && box.height > 600) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), box.y + (await page.evaluate(() => window.scrollY)) + 400);
+      const stuck = await bar.boundingBox();
+      const header = await page.locator('.site-header').boundingBox();
+      expect(Math.abs((stuck?.y ?? 0) - ((header?.y ?? 0) + (header?.height ?? 0)))).toBeLessThan(80);
+    }
     // The preference is remembered for the page and the next one.
     await page.reload();
     await expect(stateFigureCanvas(page)).not.toHaveAttribute('data-fit', '');

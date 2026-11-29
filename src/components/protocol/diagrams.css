@@ -138,35 +138,57 @@
 @media (hover: none) { :is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]::after { display: none; } }
 
 /* The canvas spans the plate edge to edge, so a fitted preview gets every pixel of the column. It scrolls sideways
-   at actual size (a tab stop then), with shadows at the edges that still hide part of the drawing. */
-.diagram-figure__canvas {
-  overflow-x: auto; overflow-y: hidden; padding: var(--space-2) 0 var(--space-3);
-  background:
-    linear-gradient(to right, var(--bg-elevated) 30%, transparent) left center / 2.5rem 100% no-repeat local,
-    linear-gradient(to left, var(--bg-elevated) 30%, transparent) right center / 2.5rem 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.16), transparent) left center / 0.85rem 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.16), transparent) right center / 0.85rem 100% no-repeat scroll,
-    var(--bg-elevated);
-}
+   at the label floor or at actual size (a tab stop then). */
+.diagram-figure__canvas { overflow-x: auto; overflow-y: hidden; padding: var(--space-2) 0 var(--space-3); background: var(--bg-elevated); }
 .diagram-figure__canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-sm); }
 /* At natural size a drawing narrower than the plate sits centered; a wider one starts at the left edge and scrolls. */
 .diagram-figure__canvas > .diagram { width: max-content; margin-inline: auto; }
 .diagram-figure__canvas[data-fit] > .diagram { width: auto; }
-/* The scroll hint takes its line only where the drawing scrolls: from a 900 px figure three quarters of its natural
-   width (or, at "Actual size", all of it at any width) wider than the figure. Worked out in CSS from the drawn size
-   on the figure (--dw), so the line is there from the first paint and revealing a lazy drawing moves nothing; the
-   script hides it (hidden) when a resize or "Actual size" changes the answer. */
-.diagram-figure { container-type: inline-size; }
-.diagram-figure__hint {
-  margin: 0; padding: 0 var(--space-5); overflow: hidden; font-size: var(--text-sm); line-height: 1.5rem; color: var(--fg-muted);
-  height: 0;
+/* The frame around the canvas fades the edge where the drawing goes on, down its whole height, so the first screen of a
+   tall figure already shows that it continues; the fade goes once the drawing is scrolled to that end (the script sets
+   data-more-left and data-more-right). While the keyboard focus is in the canvas the fades step aside, so its focus
+   ring shows whole. */
+.diagram-figure__frame { position: relative; }
+.diagram-figure__frame::before, .diagram-figure__frame::after {
+  content: ''; position: absolute; z-index: 2; top: 0; bottom: 0; width: clamp(1.5rem, 4cqw, 3.5rem); pointer-events: none;
+  opacity: 0; transition: opacity var(--dur-base) var(--ease-out);
+}
+.diagram-figure__frame::before { left: 0; background: linear-gradient(to right, var(--bg-elevated) 15%, transparent); }
+.diagram-figure__frame::after { right: 0; background: linear-gradient(to left, var(--bg-elevated) 15%, transparent); }
+.diagram-figure__frame[data-more-left]::before, .diagram-figure__frame[data-more-right]::after { opacity: 1; }
+.diagram-figure__frame:focus-within::before, .diagram-figure__frame:focus-within::after { opacity: 0; }
+@media (forced-colors: active) { .diagram-figure__frame::before, .diagram-figure__frame::after { display: none; } }
+/* The bar above a drawing that scrolls sideways: the hint and the size toggle, kept under the site header (and the
+   reading line, or the section bar on smaller screens) while the figure is on screen. It takes its line only where the
+   drawing scrolls: from a 900 px figure three quarters of its natural width wider than the figure. Worked out in CSS
+   from the drawn size on the figure (--dw), so the line is there from the first paint and revealing a lazy drawing
+   moves nothing; once the script has checked the figure (data-measured) it shows or hides the bar itself (hidden),
+   also after a resize or "Actual size". */
+.diagram-figure { container-type: inline-size; --fig-stick: calc(var(--header-h) + 3px); }
+@media (max-width: 1023.98px) { :root.js .proto .diagram-figure { --fig-stick: calc(var(--header-h) + var(--proto-bar-h, 3.875rem)); } }
+.diagram-figure__bar {
+  position: sticky; top: var(--fig-stick); z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4);
+  height: 0; overflow: hidden; padding: 0 var(--space-3) 0 var(--space-5);
+  /* The hairline under the bar is part of its background, so a bar of no height draws nothing. */
+  background: linear-gradient(var(--border), var(--border)) left bottom / 100% 1px no-repeat, var(--bg-elevated);
 }
 @container (min-width: 900px) {
-  .diagram-figure__hint { height: clamp(0px, calc((var(--dw, 0) * 0.75px - 100cqw) * 999), 2rem); }
+  .diagram-figure__bar { height: clamp(0px, calc((var(--dw, 0) * 0.75px - 100cqw) * 999), 2.75rem); }
 }
-.diagram-figure__canvas[data-actual-size] + .diagram-figure__hint { height: clamp(0px, calc((var(--dw, 0) * 1px - 100cqw) * 999), 2rem); }
-.diagram-figure__canvas:not([data-lazy-diagram]) + .diagram-figure__hint:not([hidden]) { height: 2rem; }
-.diagram-figure__hint[hidden] { display: none; }
+.diagram-figure[data-measured] > .diagram-figure__bar { height: 2.75rem; }
+.diagram-figure__bar[hidden], :root:not(.js) .diagram-figure__bar { display: none; }
+.diagram-figure__hint {
+  display: flex; align-items: center; gap: 0.5rem; min-width: 0; margin: 0;
+  font-size: var(--text-sm); line-height: 1.3; color: var(--fg-muted);
+}
+.diagram-figure__hint-icon {
+  flex: none; width: 1.125rem; height: 1.125rem; background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+  --icon: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M3 10h14M6.5 6.5 3 10l3.5 3.5M13.5 6.5 17 10l-3.5 3.5%27/%3E%3C/svg%3E");
+}
+@media (forced-colors: active) { .diagram-figure__hint-icon { forced-color-adjust: none; background-color: CanvasText; } }
+.diagram-figure__btn--text { display: inline-flex; flex: none; gap: 0.4rem; height: 2rem; padding-inline: 0.55rem 0.7rem; font: inherit; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
 /* A lazy diagram's placeholder reserves the size the drawing will take: the fitted width rule at the top of this file
    (the column width or the natural width, whichever is smaller, and from a 900 px figure never under three quarters
    of the natural width) applied to its build-time natural size, or the natural size when the reader chose "Actual
@@ -211,7 +233,8 @@
 .diagram-figure__file code { font-size: max(0.875rem, 0.92em); }
 @media (max-width: 640px) {
   .diagram-figure__head { padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4); }
-  .diagram-figure figcaption, .diagram-figure__hint, .diagram-figure__missing { padding-inline: var(--space-4); }
+  .diagram-figure figcaption, .diagram-figure__missing { padding-inline: var(--space-4); }
+  .diagram-figure__bar { padding-inline: var(--space-4) var(--space-2); }
   .diagram-figure__notes dl.diagram-figure__fold-body { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
   .diagram-figure__notes dd { margin-bottom: 0.5rem; }
   .diagram-index { padding: var(--space-4); }
@@ -272,7 +295,7 @@
   .diagram-dialog__btn--text { padding-inline: 0.5rem; }
   .diagram-dialog__reset { min-width: 3.25rem; }
 }
-@media print { .diagram-figure__tools, .diagram-dialog { display: none !important; } }
+@media print { .diagram-figure__tools, .diagram-dialog, .diagram-figure__frame::before, .diagram-figure__frame::after { display: none !important; } }
 
 /* ---------------------------------------------------------------- flow player */
 /* The player: a toolbar, the stage (actors over their lifelines, the step's arrow, the trust-boundary line), a thin

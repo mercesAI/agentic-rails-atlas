@@ -12,8 +12,10 @@
  * template when lazy), and CSS shows the one matching the theme.
  * One header row (title, then "Actual size" and "View full screen" as icon buttons named for screen readers),
  * the canvas, and a foot with the caption, the "source of truth" link, the text alternative and the repository
- * file behind disclosures. When the SVG is missing, shows the .mmd source in a <pre> with a "not rendered" note;
- * never fails the build. Named an island for the contract; it is not hydrated.
+ * file behind disclosures. A drawing that scrolls sideways gets a bar above the canvas instead, which stays under
+ * the site header while the figure is on screen: the scroll hint and the "Actual size" toggle, and fades at the
+ * edges where the drawing goes on. When the SVG is missing, shows the .mmd source in a <pre> with a "not rendered"
+ * note; never fails the build. Named an island for the contract; it is not hydrated.
  */
 import { diagramMetaById } from '../protocol/lib/load';
 import DatedText from '../ui/DatedText.astro';
@@ -51,6 +53,11 @@ export interface Props {
    * for the figure readers meet first (the main flow). Still a file, never inlined.
    */
   eager?: boolean;
+  /**
+   * Let the figure grow past the page column on large monitors (the data-breakout frame of global.css), for a page
+   * whose layout gives its figures the full main width. The drawing, its bar and its fades follow the figure's width.
+   */
+  breakout?: boolean;
 }
 
 const SVGS = import.meta.glob<string>('/src/generated/diagrams/*.svg', { query: '?raw', import: 'default' });
@@ -99,7 +106,7 @@ const mmd = rendered
 const domId = `diagram-${p.id}`;
 const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boolean).join(' ');
 ---
-<figure class="diagram-figure" id={domId} data-diagram={p.id} data-rendered={rendered ? 'true' : 'false'} style={placeholderStyle}>
+<figure class="diagram-figure" id={domId} data-diagram={p.id} data-rendered={rendered ? 'true' : 'false'} data-breakout={p.breakout ? '' : undefined} style={placeholderStyle}>
   <div class="diagram-figure__head">
     <Level class="diagram-figure__title" id={`${domId}-title`} data-title={title}>
       {p.coord && <span class="diagram-figure__coord" aria-hidden="true">{p.coord}</span>}
@@ -107,6 +114,7 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
     </Level>
     {rendered && (
       <div class="diagram-figure__tools">
+        {/* Shown while the drawing is fitted to the column; once it scrolls sideways the bar below carries the toggle. */}
         <button type="button" class="diagram-figure__btn" data-diagram-size aria-pressed="false" data-tip="Actual size" hidden>
           <span class="diagram-figure__icon diagram-figure__icon--actual" aria-hidden="true"></span>
           <span class="sr-only">Actual size: {title}</span>
@@ -118,7 +126,20 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
       </div>
     )}
   </div>
+  {/* Where the drawing scrolls sideways: the hint and the size toggle above the drawing, kept under the site header
+      while the figure is on screen. Its line is there from the first paint where the drawing will scroll (diagrams.css
+      works it out from the natural width), so revealing a lazy drawing never adds it; the script keeps it in step. */}
+  {rendered && (
+    <div class="diagram-figure__bar" data-scroll-hint data-print="hide">
+      <p class="diagram-figure__hint"><span class="diagram-figure__hint-icon" aria-hidden="true"></span>Scroll sideways to see the whole diagram</p>
+      <button type="button" class="diagram-figure__btn diagram-figure__btn--text" data-diagram-size aria-pressed="false" hidden>
+        <span class="diagram-figure__icon diagram-figure__icon--actual" aria-hidden="true"></span>
+        <span>Actual size</span><span class="sr-only">: {title}</span>
+      </button>
+    </div>
+  )}
   {rendered ? (
+    <div class="diagram-figure__frame">
     <div
       class="diagram-figure__canvas"
       role="region"
@@ -162,15 +183,13 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
         <div class="diagram" set:html={single} />
       )}
     </div>
+    </div>
   ) : (
     <div class="diagram-figure__missing">
       <p class="diagram-figure__note">Not rendered yet. Run <code>pnpm diagrams</code>. The Mermaid source follows.</p>
       {mmd ? <pre tabindex="0"><code>{mmd}</code></pre> : <p class="diagram-figure__note">No Mermaid source found for <code>{p.id}</code>.</p>}
     </div>
   )}
-  {/* Shown from the first paint where the drawing will scroll (diagrams.css works it out from its natural width), so
-      revealing a lazy drawing never adds the line; the script keeps it in step after a resize or "Actual size". */}
-  {rendered && <p class="diagram-figure__hint" data-scroll-hint>Scroll to see the whole diagram</p>}
   <p id={`${domId}-how`} class="sr-only">View full screen opens a larger view of this diagram.</p>
   <figcaption>
     {caption && <p id={`${domId}-cap`} class="diagram-figure__caption"><DatedText text={caption} breaks /></p>}
@@ -224,42 +243,105 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
   // scrolls sideways (data-floor), so its labels stay readable. A narrower column (a phone or a tablet) shows the
   // whole drawing as a preview and full screen is its reading view. "Actual size" switches every canvas on the page to natural size with
   // sideways scrolling. A canvas is a tab stop only while it scrolls (keyboard users can then scroll it); a fitted
-  // preview is not.
+  // preview is not. That holds before a lazy drawing arrives too: its placeholder reserves the drawn width, so a canvas
+  // that will scroll already scrolls, and it is a tab stop from the page's first check on.
+  // While a canvas scrolls, the bar above it shows the hint and the size toggle (the head's toggle steps aside), and
+  // the frame around it fades the edge where the drawing goes on (data-more-left, data-more-right).
   const SIZE_KEY = 'diagram-size';
   /** The smallest scale a drawing is shown at: its 16 px labels stay at 12 px (diagrams.css reserves the same). */
   const LABEL_FLOOR = 0.75;
   /** The narrowest canvas that keeps the label floor (px; the container queries in diagrams.css use the same). */
   const FLOOR_FROM = 900;
   const prefersActual = () => getItem(SIZE_KEY) === 'actual';
-  const updateFit = (canvas: Element) => {
-    const figure = canvas.closest('.diagram-figure');
-    const svg = canvas.querySelector<SVGSVGElement>('svg');
-    const natural = Number(svg?.dataset.naturalWidth);
-    const overflows = natural > 0 && natural > canvas.clientWidth + 1;
-    const shrunk = overflows && !prefersActual();
-    const floor = shrunk && canvas.clientWidth >= FLOOR_FROM && canvas.clientWidth / natural < LABEL_FLOOR;
-    const fit = shrunk && !floor;
-    canvas.toggleAttribute('data-fit', fit);
-    canvas.toggleAttribute('data-floor', floor);
-    canvas.querySelectorAll<SVGSVGElement>('.diagram svg').forEach((s) => {
-      s.style.width = floor ? `${Math.round(Number(s.dataset.naturalWidth) * LABEL_FLOOR)}px` : '';
-    });
-    const toggle = figure?.querySelector<HTMLButtonElement>('[data-diagram-size]');
-    if (toggle) {
-      toggle.hidden = !overflows;
-      toggle.setAttribute('aria-pressed', String(overflows && !shrunk));
-    }
-    const scrolls = !fit && canvas.scrollWidth > canvas.clientWidth + 1;
-    if (scrolls) canvas.setAttribute('tabindex', '0');
-    else canvas.removeAttribute('tabindex');
-    const hint = figure?.querySelector<HTMLElement>('[data-scroll-hint]');
-    if (hint) hint.hidden = !scrolls;
+  /** The drawing's natural width: from the drawing once it is in, before that the build-time size on the figure (--dw). */
+  const naturalWidth = (canvas: Element): number => {
+    const fromSvg = Number(canvas.querySelector<SVGSVGElement>('.diagram svg')?.dataset.naturalWidth);
+    if (fromSvg > 0) return fromSvg;
+    return Number(canvas.closest<HTMLElement>('.diagram-figure')?.style.getPropertyValue('--dw')) || 0;
   };
-  const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver((entries) => entries.forEach((e) => updateFit(e.target)));
+  /** How a canvas shows its drawing at its current width, read in one pass before anything is written. */
+  interface Fit {
+    lazy: boolean;
+    natural: number;
+    overflows: boolean;
+    shrunk: boolean;
+    floor: boolean;
+    fit: boolean;
+    scrolls: boolean;
+    /** Sideways scroll position, and how far the drawing reaches past the canvas once it is drawn at its scale. */
+    left: number;
+    reach: number;
+  }
+  const measure = (canvas: Element): Fit => {
+    const lazy = canvas.hasAttribute('data-lazy-diagram');
+    const natural = naturalWidth(canvas);
+    const width = canvas.clientWidth;
+    const overflows = natural > 0 && natural > width + 1;
+    const shrunk = overflows && !prefersActual();
+    const floor = shrunk && width >= FLOOR_FROM && width / natural < LABEL_FLOOR;
+    const fit = shrunk && !floor;
+    // A lazy placeholder already has the width its drawing will take; a drawing in place is drawn at its scale (the
+    // floor or natural size), which the writes below set, so its reach follows from the scale instead of a second read.
+    const drawn = floor ? Math.round(natural * LABEL_FLOOR) : natural;
+    const reach = lazy ? canvas.scrollWidth - width : fit || !overflows ? 0 : drawn - width;
+    return { lazy, natural, overflows, shrunk, floor, fit, scrolls: !fit && reach > 1, left: Math.abs(canvas.scrollLeft), reach };
+  };
+  /** Marks the edges where the drawing goes on past the canvas, so the frame fades them; none at the scroll ends. */
+  const markEdges = (canvas: Element, scrolls: boolean, left: number, reach: number) => {
+    const frame = canvas.parentElement;
+    if (!frame?.classList.contains('diagram-figure__frame')) return;
+    frame.toggleAttribute('data-more-left', scrolls && left > 1);
+    frame.toggleAttribute('data-more-right', scrolls && left < reach - 1);
+  };
+  const apply = (canvas: Element, f: Fit) => {
+    const figure = canvas.closest<HTMLElement>('.diagram-figure');
+    // A lazy canvas has no drawing to size yet: its placeholder already has the width the drawing will take.
+    if (!f.lazy) {
+      canvas.toggleAttribute('data-fit', f.fit);
+      canvas.toggleAttribute('data-floor', f.floor);
+      canvas.querySelectorAll<SVGSVGElement>('.diagram svg').forEach((s) => {
+        s.style.width = f.floor ? `${Math.round(Number(s.dataset.naturalWidth) * LABEL_FLOOR)}px` : '';
+      });
+    }
+    if (f.scrolls) canvas.setAttribute('tabindex', '0');
+    else canvas.removeAttribute('tabindex');
+    const bar = figure?.querySelector<HTMLElement>('[data-scroll-hint]');
+    if (bar) bar.hidden = !f.scrolls;
+    // One toggle at a time: in the head while the drawing is fitted, in the bar while it scrolls.
+    figure?.querySelectorAll<HTMLButtonElement>('[data-diagram-size]').forEach((toggle) => {
+      const inBar = Boolean(toggle.closest('[data-scroll-hint]'));
+      toggle.hidden = !f.overflows || (inBar ? !f.scrolls : f.scrolls);
+      toggle.setAttribute('aria-pressed', String(f.overflows && !f.shrunk));
+    });
+    figure?.setAttribute('data-measured', '');
+    markEdges(canvas, f.scrolls, f.left, f.reach);
+  };
+  /** Reads every canvas first and writes after, so checking a page of figures lays the page out once. */
+  const updateMany = (canvases: Iterable<Element>) => {
+    const list = [...canvases];
+    const fits = list.map(measure);
+    list.forEach((c, i) => apply(c, fits[i]!));
+  };
+  const updateFit = (canvas: Element) => updateMany([canvas]);
+  const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver((entries) => updateMany(entries.map((e) => e.target)));
   const watch = (canvas: Element) => {
     updateFit(canvas);
     ro?.observe(canvas);
   };
+  /** After a sideways scroll: only the edge marks change. */
+  const updateEdges = (canvas: Element) => {
+    const scrolls = canvas.hasAttribute('tabindex');
+    markEdges(canvas, scrolls, Math.abs(canvas.scrollLeft), canvas.scrollWidth - canvas.clientWidth);
+  };
+  // Scroll events do not bubble: one capturing listener follows every canvas.
+  document.addEventListener(
+    'scroll',
+    (e) => {
+      const t = e.target;
+      if (t instanceof Element && t.classList.contains('diagram-figure__canvas')) updateEdges(t);
+    },
+    { capture: true, passive: true },
+  );
   /** Drawings by URL once fetched (kept across page swaps), and the fetches in flight. */
   const loaded = new Map<string, string>();
   const loading = new Map<string, Promise<string | null>>();
@@ -338,7 +420,10 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
     io?.disconnect();
     ro?.disconnect(); // observed canvases from the previous page would otherwise be retained
     markLazySize();
-    document.querySelectorAll('.diagram-figure__canvas:not([data-lazy-diagram])').forEach(watch);
+    // Lazy canvases too: a placeholder that already scrolls sideways is a tab stop from the start, with its bar.
+    const canvases = [...document.querySelectorAll('.diagram-figure__canvas')];
+    updateMany(canvases);
+    canvases.forEach((c) => ro?.observe(c));
     const items = document.querySelectorAll('[data-lazy-diagram]');
     if (!items.length) return;
     if (!('IntersectionObserver' in window)) return revealAll();
@@ -488,9 +573,12 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
     const target = e.target as Element | null;
     const sizeBtn = target?.closest<HTMLElement>('[data-diagram-size]');
     if (sizeBtn) {
+      const hadFocus = document.activeElement === sizeBtn;
       setItem(SIZE_KEY, prefersActual() ? 'fit' : 'actual');
-      document.querySelectorAll('.diagram-figure__canvas:not([data-lazy-diagram])').forEach(updateFit);
       markLazySize();
+      updateMany(document.querySelectorAll('.diagram-figure__canvas'));
+      // The toggle moves between the head and the bar when its drawing starts or stops scrolling: the focus follows it.
+      if (hadFocus && sizeBtn.hidden) sizeBtn.closest('.diagram-figure')?.querySelector<HTMLElement>('[data-diagram-size]:not([hidden])')?.focus();
       return;
     }
     const btn = target?.closest<HTMLElement>('[data-diagram-fullscreen]');
