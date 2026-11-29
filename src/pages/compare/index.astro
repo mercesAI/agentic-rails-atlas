@@ -96,7 +96,7 @@ for (const c of compare.cells) counts[c.confidence] += 1;
     <div class="cc-diff">
       <PickTwoDiff client:visible protocols={protocols} covered={coveredSlugs} initial={pairSummary} tableId="cc-diff-table" />
       {pairA && pairB && (
-        <DiffTable a={pairA} b={pairB} dimensions={compare.dimensions} cells={compare.cells} numbers={numbers} tableId="cc-diff-table" captionId="cc-diff-cap" />
+        <DiffTable a={pairA} b={pairB} dimensions={compare.dimensions} cells={compare.cells} numbers={numbers} tableId="cc-diff-table" />
       )}
     </div>
   </section>
@@ -106,11 +106,17 @@ for (const c of compare.cells) counts[c.confidence] += 1;
       <span class="cc-no" aria-hidden="true">03</span>
       <h2 id="radar-h">Radar</h2>
       <p class="cc-head__note">
-        Six axes scored 0 to {RADAR_MAX}: {C_RADAR_AXES.map((a) => RADAR_AXIS_LABELS[a].toLowerCase()).join(', ')}. Scores are editorial judgments made from the cited sources, not measurements. Select an axis on a chart to read its justification; the table below has the same values with citations.
+        Six axes scored 0 to {RADAR_MAX}: {C_RADAR_AXES.map((a) => RADAR_AXIS_LABELS[a].toLowerCase()).join(', ')}. Scores are editorial judgments made from the cited sources, not measurements. Select an axis on a chart to read its justification; the values table under the charts has the same values with citations.
       </p>
     </header>
     <RadarChart protocols={protocols} entries={radar} />
     {radarProtocols.length > 0 && (
+      <details id="radar-values" class="disclosure cc-radar-more" data-print-open>
+        <summary>
+          <span class="cc-radar-more__when-closed">Show the values table</span>
+          <span class="cc-radar-more__when-open">Hide the values table</span>
+          <span class="cc-radar-more__n">{radarProtocols.length} protocols, {C_RADAR_AXES.length} axes</span>
+        </summary>
       <div class="cc-frame cc-radar-table" role="region" aria-labelledby="radar-table-cap" tabindex="0">
         <table class="cc-table">
           <caption id="radar-table-cap">Radar values and justifications (0 to {RADAR_MAX})</caption>
@@ -140,6 +146,7 @@ for (const c of compare.cells) counts[c.confidence] += 1;
           </tbody>
         </table>
       </div>
+      </details>
     )}
   </section>
 
@@ -157,10 +164,12 @@ for (const c of compare.cells) counts[c.confidence] += 1;
 </Page>
 
 <script>
+  import { initFoldLinks } from '../../components/crosscut/lib/fold-links';
   import { initRadarTabs } from '../../components/crosscut/lib/radar-tabs';
   import { initSkipLinks } from '../../components/crosscut/lib/skip-links';
   document.addEventListener('astro:page-load', () => {
     initRadarTabs();
     initSkipLinks();
+    initFoldLinks();
   });
 </script>

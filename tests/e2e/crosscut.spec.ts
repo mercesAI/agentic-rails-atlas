@@ -108,9 +108,10 @@ test('compare: filters, citation markers and pick two', async ({ page }) => {
   await expect(hide).toHaveAttribute('aria-pressed', 'true');
   await expect(diff.locator('.cc-diff-row[data-status="same"]:not([hidden])')).toHaveCount(0);
   await hide.click();
-  // Another pair: the table takes the cells of the matrix above.
+  // Another pair: the tables take the cells of the matrix above.
   await diff.getByLabel('Second protocol').selectOption('ap2');
-  await expect(diff.locator('thead th[data-side="b"]')).toContainText('AP2');
+  await expect(diff.locator('thead th[data-side="b"]').first()).toContainText('AP2');
+  await expect(diff.locator('thead th[data-side="b"]').last()).toContainText('AP2');
   const copied = await diff.locator('tbody tr[data-dim="primary-job"] td[data-side="b"] .cc-cell__value').textContent();
   expect(copied).toBe(await page.locator('#mx-ap2--primary-job .cc-cell__value').textContent());
   const statuses = await diff.locator('.cc-diff-row').evaluateAll((els) => els.map((r) => r.getAttribute('data-status')));
@@ -150,6 +151,38 @@ test('compare: from 2200 px every protocol column shows whole; narrower, the hin
   const hint = (await page.locator('.cc-mx__hint').textContent()) ?? '';
   if (names.length <= 4) for (const name of names) expect(hint).toContain(name);
   else expect(hint).toContain(`${names.length} more protocols`);
+});
+
+test('compare: pick two folds its groups (the first open) with details off, links open a fold, and print shows all', async ({ page }) => {
+  await page.goto('/compare/');
+  const open = await page.locator('details.cc-diff-group__more').evaluateAll((ds) => ds.map((d) => (d as HTMLDetailsElement).open));
+  expect(open.length).toBeGreaterThan(3);
+  expect(open).toEqual(open.map((_, i) => i === 0));
+  // Each heading names its group and its count; the fold's switch says what it shows.
+  await expect(page.locator('#diff-g-mechanics')).toContainText(/Mechanics\s*\d+/);
+  await expect(page.locator('#diff-fold-mechanics > summary')).toHaveText(/^Show\s+the \d+ Mechanics dimensions$/, { useInnerText: true });
+  // Details start folded with the script; the Details chip shows them.
+  const firstDetail = page.locator('.cc-diff-groups .cc-cell__detail').first();
+  await expect(firstDetail).toBeHidden();
+  await page.locator('.cc-diff__controls').scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(.cc-diff__controls)')).not.toHaveAttribute('ssr', /.*/);
+  const details = page.locator('.cc-diff__controls').getByRole('button', { name: 'Details' });
+  await expect(details).toHaveAttribute('aria-pressed', 'false');
+  await details.click();
+  await expect(firstDetail).toBeVisible();
+  // The radar values table folds under the charts.
+  await expect(page.locator('#radar-values')).not.toHaveAttribute('open', '');
+  // A deep link into a closed group, and one to the values table, open their folds and land in view.
+  for (const id of ['diff-transports', 'radar-values']) {
+    await page.goto(`/compare/#${id}`);
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+    await expect(page.locator(`#${id}`).locator('xpath=ancestor-or-self::details[1]')).toHaveAttribute('open', '');
+  }
+  // Print shows every fold's content.
+  await page.goto('/compare/');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#diff-biggest-open-question')).toBeVisible();
+  await expect(page.locator('#radar-table-cap')).toBeVisible();
 });
 
 test('compare: each radar card is one tab stop and the arrow keys read its axes', async ({ page }) => {

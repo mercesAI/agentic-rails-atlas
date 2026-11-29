@@ -23,6 +23,9 @@ export interface CompareMatrixProps {
 }
 
 interface ViewState {
+  /** False until the frame has been measured: the server markup holds a general hint and the pager, so the line under
+   * the toolbar keeps its height when the island hydrates (on phones the matrix never fits its frame). */
+  measured: boolean;
   fits: boolean;
   atStart: boolean;
   atEnd: boolean;
@@ -31,9 +34,15 @@ interface ViewState {
   inView: number;
 }
 
-const START: ViewState = { fits: false, atStart: true, atEnd: false, right: [], left: [], inView: 0 };
+const START: ViewState = { measured: false, fits: false, atStart: true, atEnd: false, right: [], left: [], inView: 0 };
 const sameView = (a: ViewState, b: ViewState) =>
-  a.fits === b.fits && a.atStart === b.atStart && a.atEnd === b.atEnd && a.inView === b.inView && a.right.join() === b.right.join() && a.left.join() === b.left.join();
+  a.measured === b.measured &&
+  a.fits === b.fits &&
+  a.atStart === b.atStart &&
+  a.atEnd === b.atEnd &&
+  a.inView === b.inView &&
+  a.right.join() === b.right.join() &&
+  a.left.join() === b.left.join();
 
 /** Rows of the static table, read once: each dimension row with its label and its cells' text per protocol. */
 interface RowIndex {
@@ -119,7 +128,7 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
       const stub = table.querySelector('thead th');
       const left = fr.left + el.clientLeft + (stub?.getBoundingClientRect().width ?? 0);
       const right = fr.left + el.clientLeft + el.clientWidth;
-      const next: ViewState = { ...START, right: [], left: [] };
+      const next: ViewState = { ...START, measured: true, right: [], left: [] };
       next.fits = table.getBoundingClientRect().width <= el.clientWidth + 1;
       next.atStart = el.scrollLeft <= 1;
       next.atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
@@ -183,8 +192,9 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
     if (e.detail === 0) document.getElementById(`${uid}-q`)?.focus();
   };
   const progress = useMemo(() => new Set(inProgress), [inProgress]);
-  const hint =
-    view.fits || (view.right.length === 0 && view.left.length === 0)
+  const hint = !view.measured
+    ? 'Scroll sideways for more protocols.'
+    : view.fits || (view.right.length === 0 && view.left.length === 0)
       ? ''
       : view.right.length > 4
         ? `Scroll sideways for ${view.right.length} more protocols.`
@@ -253,7 +263,11 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
         <p className="cc-count" aria-live="polite">
           Showing {shown} of {total} dimensions for {protoSel.size} of {protocols.length} protocols.
         </p>
-        {hint && <p className="cc-mx__hint">{hint}</p>}
+        {hint && (
+          <p className="cc-mx__hint" data-pending={view.measured ? undefined : ''}>
+            {hint}
+          </p>
+        )}
         {hint && (
           <span className="cc-mx__pager">
             <button type="button" className="btn btn--sm cc-mx__page" onClick={() => !view.atStart && page(-1)} aria-disabled={view.atStart} aria-label="Earlier columns">
