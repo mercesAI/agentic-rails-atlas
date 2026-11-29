@@ -323,11 +323,15 @@ a.tl-row__name:hover { text-decoration-color: currentColor; }
   .tl-status__mode { display: none; }
   .tl-chips { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   .tl-chips__label { padding-top: 0; }
-  /* A chip row scrolls sideways in one line instead of stacking rows of chips. */
+  /* A chip row scrolls sideways in one line instead of stacking rows of chips (four or five rows would push the first
+     event below a phone's first screen). The edges fade; the fades end where a chip's focus ring (4 px outside it)
+     starts, and the end padding lets the last chip scroll clear of the right fade. The chip with keyboard focus
+     scrolls whole into the band between the fades (scroll-padding, lib/chip-row.ts). */
   .tl-chips__list {
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    margin-inline: calc(-1 * var(--gutter)); padding: 0.2rem var(--gutter) 0.35rem;
-    mask-image: linear-gradient(to right, transparent 0, #000 var(--gutter), #000 calc(100% - 2rem), transparent);
+    margin-inline: calc(-1 * var(--gutter)); padding: 0.3rem calc(2rem + 4px) 0.35rem var(--gutter);
+    scroll-padding-inline: var(--gutter) calc(2rem + 4px);
+    mask-image: linear-gradient(to right, transparent 0, #000 calc(var(--gutter) - 4px), #000 calc(100% - 2rem), transparent);
   }
   .tl-chips__list::-webkit-scrollbar { display: none; }
   .tl-chart { --label-w: 6.25rem; --unit-w: 1.85rem; }

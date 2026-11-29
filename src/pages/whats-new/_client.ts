@@ -3,9 +3,12 @@
  * - the lane chips (toggle buttons) show only the events of the pressed lanes, hide days left empty and keep the
  *   day counts, the "Show older" count and the status line in step;
  * - a link or an address that points into the folded older days opens them first;
- * - printing opens them too, since a closed disclosure does not print, and closes them again afterwards.
+ * - printing opens them too, since a closed disclosure does not print, and closes them again afterwards;
+ * - on phones, where the chips keep one row that scrolls sideways, the chip that takes keyboard focus scrolls whole
+ *   into view, clear of the row's edge fades.
  * Without the script every event shows and the chips stay hidden (CSS).
  */
+import { revealFocusedChip } from '../../components/hub/lib/chip-row';
 import { dayCount, filterStatus } from '../../components/hub/lib/whats-new';
 
 const ROOT = '[data-wn]';
@@ -48,6 +51,8 @@ function setup(root: HTMLElement): void {
     if (reset) reset.hidden = !filtered;
   };
 
+  const row = root.querySelector<HTMLElement>('.tl-chips__list');
+  if (row) row.addEventListener('focusin', (e) => revealFocusedChip(row, e.target));
   for (const chip of chips) {
     chip.addEventListener('click', () => {
       const lane = chip.dataset.wnLane ?? '';

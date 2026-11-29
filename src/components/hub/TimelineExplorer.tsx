@@ -4,6 +4,7 @@ import { toggleInSet } from '../../lib/set-toggle';
 import { nextRadioValue } from '../../lib/client/roving-radio';
 import { citeLabel } from '../../lib/cite-format';
 import { fragmentId } from '../../lib/url-fragment';
+import { revealFocusedChip } from './lib/chip-row';
 import {
   CONFIDENCES,
   CONFIDENCE_LABELS,
@@ -157,7 +158,10 @@ function ChipRow({ id, label, lanes, children }: { id: string; label: string; la
       <span className="tl-chips__label" id={id}>
         {label}
       </span>
-      <div className="tl-chips__list">{children}</div>
+      {/* On phones the row scrolls sideways: the chip with keyboard focus scrolls whole into view (chip-row.ts). */}
+      <div className="tl-chips__list" onFocus={(e) => revealFocusedChip(e.currentTarget, e.target)}>
+        {children}
+      </div>
     </div>
   );
 }
