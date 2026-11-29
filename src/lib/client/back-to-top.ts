@@ -10,18 +10,52 @@
  * At rest the button would sit over the text being read (or, on wide screens, over the right edge of wide blocks), so
  * the stylesheet shows it only while the reader scrolls back up: `data-up` is set after 48 px of upward scrolling and
  * cleared after 12 px downward (scroll-direction.ts). Protocol pages from 1024 px do without it: their sticky contents
- * list has a Top link.
+ * list has a Top link. It never sits over the element that has keyboard focus: a Tab that scrolls the page up to the
+ * next stop near the bottom corner, or lands there while the button shows, leaves it hidden.
  */
 import { watchScrollDirection } from './scroll-direction';
 
 let observer: IntersectionObserver | null = null;
 let scrollBound = false;
 
+/** Room around the button: hidden, it sits 8 px below its shown place (site.css), and the focus ring draws outside. */
+const COVER_MARGIN = 8;
+
+/** True when two boxes overlap once `b` is grown by `margin` on every side. */
+export function overlaps(
+  a: { left: number; top: number; right: number; bottom: number },
+  b: { left: number; top: number; right: number; bottom: number },
+  margin = 0,
+): boolean {
+  return a.right > b.left - margin && a.left < b.right + margin && a.bottom > b.top - margin && a.top < b.bottom + margin;
+}
+
+/** True when the button, shown, would cover the element that has keyboard focus. */
+function coversFocus(btn: HTMLElement): boolean {
+  const a = document.activeElement;
+  if (!(a instanceof HTMLElement) || a === btn || a === document.body || !a.matches(':focus-visible')) return false;
+  return overlaps(a.getBoundingClientRect(), btn.getBoundingClientRect(), COVER_MARGIN);
+}
+
+const button = () => document.querySelector<HTMLElement>('[data-back-to-top]');
+
 function bindScrollDirection(): void {
   if (scrollBound) return;
   scrollBound = true;
   // Bound once for the life of the document: the button is looked up on each change (the router swaps the page).
-  watchScrollDirection((up) => document.querySelector<HTMLElement>('[data-back-to-top]')?.toggleAttribute('data-up', up));
+  watchScrollDirection((up) => {
+    const btn = button();
+    btn?.toggleAttribute('data-up', up && !coversFocus(btn));
+  });
+  // Focus that lands under the button while it shows hides it (two frames: after the browser scrolls the stop in).
+  document.addEventListener('focusin', () => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const btn = button();
+        if (btn?.hasAttribute('data-up') && coversFocus(btn)) btn.removeAttribute('data-up');
+      }),
+    );
+  });
 }
 
 export function initBackToTop(): void {
