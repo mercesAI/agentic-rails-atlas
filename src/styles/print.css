@@ -22,6 +22,15 @@
   .diagram svg { width: auto; height: auto; max-width: 100%; max-height: 235mm; break-inside: avoid; }
   .astro-code, pre { white-space: pre-wrap; border-color: #999; background: #f5f5f5 !important; }
   .astro-code span { color: var(--shiki-light) !important; }
+  /* A flow player prints its current step's payload whole: on screen the payload keeps its lines and scrolls inside a
+     frame of one height, which paper would cut at the frame's right and bottom edges. Its lines wrap at spaces, the
+     frame takes the payload's height, and the first line starts under the format label. The frame still clips, so a
+     token longer than a line cannot widen it past the page. */
+  .fp__payload-frame { height: auto !important; min-height: 0 !important; }
+  .fp__payload-frame pre {
+    height: auto !important; max-height: none !important; overflow: visible !important;
+    white-space: pre-wrap !important; padding-top: 2.25rem !important;
+  }
   /* A drawing not loaded by the time printing starts prints as its text alternative, not as an empty box. */
   .diagram-figure__placeholder { display: none !important; }
   .diagram[data-theme-variant='light'] { display: block !important; }
