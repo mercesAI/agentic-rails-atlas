@@ -40,7 +40,14 @@ function rebuild(root: HTMLElement, a: ProtocolInfo, b: ProtocolInfo): Record<Di
     const source = document.querySelector(`thead th[data-slug="${p.slug}"] .cc-plabel`);
     for (const th of root.querySelectorAll<HTMLElement>(`thead th[data-side="${side}"]`)) {
       if (!source) break;
-      th.replaceChildren(source.cloneNode(true));
+      // The matrix header links its protocol; this header stays plain text (see DiffTable).
+      const label = source.cloneNode(true) as HTMLElement;
+      for (const a of label.querySelectorAll('a')) {
+        const span = document.createElement('span');
+        span.textContent = a.textContent;
+        a.replaceWith(span);
+      }
+      th.replaceChildren(label);
       if (p.family) th.dataset.family = p.family;
     }
     for (const who of root.querySelectorAll(`td[data-side="${side}"] .cc-diff__who`)) {

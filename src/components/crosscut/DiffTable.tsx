@@ -75,8 +75,10 @@ export default function DiffTable({ a, b, dimensions, cells, numbers, tableId }:
                       Dimension
                     </th>
                     {[a, b].map((p, j) => (
+                      // No link in the header: on phones it is visually hidden (each cell names its side), and a
+                      // link there would take focus where nobody can see it.
                       <th key={j} scope="col" role="columnheader" className="cc-diff__proto" data-side={j === 0 ? 'a' : 'b'} data-family={p.family ?? undefined}>
-                        <ProtocolLabel p={p} />
+                        <ProtocolLabel p={p} link={false} />
                       </th>
                     ))}
                   </tr>

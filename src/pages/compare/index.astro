@@ -164,6 +164,7 @@ for (const c of compare.cells) counts[c.confidence] += 1;
 </Page>
 
 <script>
+  import { revealFocusedChip } from '../../components/hub/lib/chip-row';
   import { initFoldLinks } from '../../components/crosscut/lib/fold-links';
   import { initRadarTabs } from '../../components/crosscut/lib/radar-tabs';
   import { initSkipLinks } from '../../components/crosscut/lib/skip-links';
@@ -171,5 +172,12 @@ for (const c of compare.cells) counts[c.confidence] += 1;
     initRadarTabs();
     initSkipLinks();
     initFoldLinks();
+    // The radar values table scrolls sideways on phones: a citation marker that takes keyboard focus scrolls whole
+    // into view (the browser leaves one that shows in part where it is).
+    const radar = document.querySelector<HTMLElement>('.cc-radar-table');
+    if (radar && !radar.dataset.revealBound) {
+      radar.dataset.revealBound = '';
+      radar.addEventListener('focusin', (e) => revealFocusedChip(radar, e.target));
+    }
   });
 </script>
