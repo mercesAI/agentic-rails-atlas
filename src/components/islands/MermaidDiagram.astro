@@ -275,15 +275,15 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
   const measure = (canvas: Element): Fit => {
     const lazy = canvas.hasAttribute('data-lazy-diagram');
     const natural = naturalWidth(canvas);
-    const width = canvas.clientWidth;
+    // The unrounded width, as the container queries in diagrams.css see it (100cqw), so both always agree.
+    const width = canvas.getBoundingClientRect().width;
     const overflows = natural > 0 && natural > width + 1;
     const shrunk = overflows && !prefersActual();
     const floor = shrunk && width >= FLOOR_FROM && width / natural < LABEL_FLOOR;
     const fit = shrunk && !floor;
-    // A lazy placeholder already has the width its drawing will take; a drawing in place is drawn at its scale (the
-    // floor or natural size), which the writes below set, so its reach follows from the scale instead of a second read.
-    const drawn = floor ? Math.round(natural * LABEL_FLOOR) : natural;
-    const reach = lazy ? canvas.scrollWidth - width : fit || !overflows ? 0 : drawn - width;
+    // How far the drawing reaches past the canvas at its scale (a lazy placeholder reserves the same width); it counts
+    // as scrolling from more than 1 px on, as the bar's line in diagrams.css does.
+    const reach = fit || !overflows ? 0 : (floor ? natural * LABEL_FLOOR : natural) - width;
     return { lazy, natural, overflows, shrunk, floor, fit, scrolls: !fit && reach > 1, left: Math.abs(canvas.scrollLeft), reach };
   };
   /** Marks the edges where the drawing goes on past the canvas, so the frame fades them; none at the scroll ends. */
@@ -307,10 +307,11 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
     else canvas.removeAttribute('tabindex');
     const bar = figure?.querySelector<HTMLElement>('[data-scroll-hint]');
     if (bar) bar.hidden = !f.scrolls;
-    // One toggle at a time: in the head while the drawing is fitted, in the bar while it scrolls.
+    // One toggle at a time: in the head while the drawing is fitted, in the bar while it scrolls. The head's toggle
+    // waits for the drawing (as it always has): showing it earlier could rewrap a long title and move the page.
     figure?.querySelectorAll<HTMLButtonElement>('[data-diagram-size]').forEach((toggle) => {
       const inBar = Boolean(toggle.closest('[data-scroll-hint]'));
-      toggle.hidden = !f.overflows || (inBar ? !f.scrolls : f.scrolls);
+      toggle.hidden = !f.overflows || (inBar ? !f.scrolls : f.scrolls || f.lazy);
       toggle.setAttribute('aria-pressed', String(f.overflows && !f.shrunk));
     });
     figure?.setAttribute('data-measured', '');
@@ -578,7 +579,10 @@ const describedBy = [`${domId}-how`, caption ? `${domId}-cap` : ''].filter(Boole
       markLazySize();
       updateMany(document.querySelectorAll('.diagram-figure__canvas'));
       // The toggle moves between the head and the bar when its drawing starts or stops scrolling: the focus follows it.
-      if (hadFocus && sizeBtn.hidden) sizeBtn.closest('.diagram-figure')?.querySelector<HTMLElement>('[data-diagram-size]:not([hidden])')?.focus();
+      if (hadFocus && sizeBtn.hidden) {
+        const fig = sizeBtn.closest('.diagram-figure');
+        (fig?.querySelector<HTMLElement>('[data-diagram-size]:not([hidden])') ?? fig?.querySelector<HTMLElement>('[data-diagram-fullscreen]'))?.focus();
+      }
       return;
     }
     const btn = target?.closest<HTMLElement>('[data-diagram-fullscreen]');

@@ -160,7 +160,8 @@
 @media (forced-colors: active) { .diagram-figure__frame::before, .diagram-figure__frame::after { display: none; } }
 /* The bar above a drawing that scrolls sideways: the hint and the size toggle, kept under the site header (and the
    reading line, or the section bar on smaller screens) while the figure is on screen. It takes its line only where the
-   drawing scrolls: from a 900 px figure three quarters of its natural width wider than the figure. Worked out in CSS
+   drawing scrolls: from a 900 px figure three quarters of its natural width more than 1 px wider than the figure (the
+   script's test too). Worked out in CSS
    from the drawn size on the figure (--dw), so the line is there from the first paint and revealing a lazy drawing
    moves nothing; once the script has checked the figure (data-measured) it shows or hides the bar itself (hidden),
    also after a resize or "Actual size". */
@@ -174,7 +175,7 @@
   background: linear-gradient(var(--border), var(--border)) left bottom / 100% 1px no-repeat, var(--bg-elevated);
 }
 @container (min-width: 900px) {
-  .diagram-figure__bar { height: clamp(0px, calc((var(--dw, 0) * 0.75px - 100cqw) * 999), 2.75rem); }
+  .diagram-figure__bar { height: clamp(0px, calc((var(--dw, 0) * 0.75px - 100cqw - 1px) * 999), 2.75rem); }
 }
 .diagram-figure[data-measured] > .diagram-figure__bar { height: 2.75rem; }
 .diagram-figure__bar[hidden], :root:not(.js) .diagram-figure__bar { display: none; }
