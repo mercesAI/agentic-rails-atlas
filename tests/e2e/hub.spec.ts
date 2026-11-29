@@ -67,6 +67,38 @@ test('persona heatmap uses text values', async ({ page }) => {
   expect(new Set(legend)).toEqual(shown);
 });
 
+test('on a phone, every persona matrix cell that takes keyboard focus shows whole, clear of the sticky names', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/personas/');
+  const wrap = page.locator('.table-wrap.heatmap');
+  // The matrix scrolls sideways here, so it is a tab stop: start from it.
+  await expect(wrap).toHaveAttribute('tabindex', '0');
+  await wrap.focus();
+  const links = await wrap.locator('a[href]').count();
+  let cells = 0;
+  for (let i = 0; i < links; i++) {
+    await page.keyboard.press('Tab');
+    const stop = await page.evaluate(() => {
+      const a = document.activeElement as HTMLElement;
+      const frame = a.closest('.heatmap');
+      if (!frame || !a.closest('td')) return null;
+      const box = a.getBoundingClientRect();
+      const names = frame.querySelector('tbody th')!.getBoundingClientRect();
+      const view = frame.getBoundingClientRect();
+      // The tile monograms in the header never run into the next column either.
+      const tiles = [...frame.querySelectorAll('thead .monogram')].map((m) => m.getBoundingClientRect());
+      const overlap = Math.max(0, ...tiles.slice(1).map((t, j) => tiles[j]!.right - t.left));
+      return { left: box.left, right: box.right, start: names.right, end: view.right, overlap };
+    });
+    if (!stop) continue;
+    cells += 1;
+    expect(stop.left, `stop ${i + 1} starts under the names`).toBeGreaterThanOrEqual(stop.start - 1);
+    expect(stop.right, `stop ${i + 1} is cut at the frame edge`).toBeLessThanOrEqual(stop.end + 1);
+    expect(stop.overlap).toBeLessThanOrEqual(0.5);
+  }
+  expect(cells).toBeGreaterThan(19 * 4);
+});
+
 test('a persona page jumps to each seat from its seat strip, collapsed seats included', async ({ page }) => {
   await page.goto('/personas/researcher/');
   const links = page.getByRole('navigation', { name: 'Seats on each protocol' }).getByRole('link');

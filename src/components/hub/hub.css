@@ -233,14 +233,27 @@
 .hm-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
 .hm-legend li { display: inline-flex; align-items: center; gap: 0.5rem; }
 .hm-legend strong { color: var(--fg); font-weight: 600; }
-.table-wrap.heatmap { max-width: 64rem; }
-.hm { table-layout: fixed; min-width: 40rem; }
-.hm__namecol { width: 15rem; }
+/* Each protocol column holds its 44 px monogram tile and its focus ring whole: 3.25rem a column (--hm-cols, the
+   protocol count, comes from the markup). The sticky names (--hm-name) take what is left of the frame, from 9.5rem to
+   15rem, so the matrix fits wherever it can and scrolls sideways only on phones (100cqw is the page: the body is the
+   size container). The frame's scroll-padding matches the names, so a cell that takes keyboard focus while the
+   matrix is scrolled sideways comes out from under them. */
+.table-wrap.heatmap {
+  --hm-name: clamp(9.5rem, 100cqw - 2 * var(--gutter) - var(--hm-cols, 8) * 3.25rem, 15rem);
+  max-width: 64rem; scroll-padding-inline-start: var(--hm-name);
+}
+.hm { table-layout: fixed; min-width: calc(var(--hm-name) + var(--hm-cols, 8) * 3.25rem); }
+.hm__namecol { width: var(--hm-name); }
+/* The caption's text stays at the frame's left edge while the matrix scrolls sideways, and wraps inside the part of
+   the frame on screen (100cqw is the page width: the body is the size container). */
+.hm__cap { display: inline-block; position: sticky; left: 0.95rem; max-width: calc(100cqw - 2 * var(--gutter) - 1.9rem); }
 .heatmap .hm thead th.hm__col { padding: 0.55rem 0.25rem; text-align: center; vertical-align: middle; text-transform: none; letter-spacing: 0; }
-.hm__col a { display: inline-grid; place-items: center; min-height: 2.25rem; padding: 0.2rem; border-radius: var(--radius-sm); text-decoration: none; }
+.hm__col a { display: inline-grid; place-items: center; min-height: 2.25rem; padding: 0.2rem 0; border-radius: var(--radius-sm); text-decoration: none; }
 .hm__col a .monogram { transition: background-color var(--dur-fast) var(--ease-out), translate var(--dur-base) var(--ease-enter); }
 .hm__col a:hover .monogram { background: var(--family-block-strong); translate: 0 -1px; }
-.heatmap .hm thead th.hm__corner { vertical-align: middle; }
+/* The corner sticks with the names and sits above both the header row and the name column, so the monograms of the
+   columns that scroll under the names never show over them. */
+.heatmap .hm thead th.hm__corner { position: sticky; left: 0; z-index: 2; vertical-align: middle; }
 .heatmap .hm tbody th { position: sticky; left: 0; z-index: 1; padding-block: 0.4rem; background: var(--bg-elevated); font-size: var(--text-sm); line-height: 1.35; transition: background-color var(--dur-fast) var(--ease-out); }
 .heatmap .hm tbody tr:hover > th { background: var(--surface-hover); }
 .heatmap .hm tbody th a { display: inline-block; padding-block: 0.2rem; color: var(--fg); text-decoration: none; }
@@ -261,8 +274,8 @@
 .hm-mark[data-level='unknown'] { box-shadow: none; border: 1.5px dashed var(--fg-subtle); }
 .hm-legend .hm-mark { --mark: var(--fg-muted); }
 @media (max-width: 639.98px) {
-  .hm__namecol { width: 9.5rem; }
-  .hm { min-width: 30rem; }
+  /* Where the matrix scrolls sideways, a hairline marks the edge the columns pass under. */
+  .heatmap .hm :is(thead th.hm__corner, tbody th) { box-shadow: inset -1px 0 0 var(--border-strong); }
 }
 
 /* ---------------------------------------------------------------- persona pages */

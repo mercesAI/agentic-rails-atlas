@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import rehypeTableWrap from '../../../src/lib/rehype-table-wrap';
-import { overflows } from '../../../src/lib/table-regions';
+import { overflows, revealDelta } from '../../../src/lib/table-regions';
 
 const el = (tagName: string, children: unknown[] = [], properties: Record<string, unknown> = {}) => ({ type: 'element', tagName, properties, children });
 const table = () => el('table', [el('tr', [el('td', [{ type: 'text', value: 'x' }])])]);
@@ -62,5 +62,17 @@ describe('table regions', () => {
     expect(overflows({ scrollWidth: 900, clientWidth: 700 })).toBe(true);
     expect(overflows({ scrollWidth: 701, clientWidth: 700 })).toBe(false);
     expect(overflows({ scrollWidth: 0, clientWidth: 0 })).toBe(false);
+  });
+
+  it('bring a focused box whole into view, clear of a sticky first column', () => {
+    // The view starts past a 152 px name column at 168 px and ends at the frame's edge, 374 px.
+    const view = { start: 168, end: 374 };
+    expect(revealDelta({ left: 200, right: 241 }, view)).toBe(0);
+    // Cut at the right edge (1 px showing): scroll forward until its right edge meets the view's end.
+    expect(revealDelta({ left: 373, right: 414 }, view)).toBe(40);
+    // Under the sticky column: scroll back until it starts where the view starts.
+    expect(revealDelta({ left: 74, right: 115 }, view)).toBe(-94);
+    // Wider than the view: its start lines up with the view's start, never past it.
+    expect(revealDelta({ left: 250, right: 600 }, view)).toBe(82);
   });
 });
