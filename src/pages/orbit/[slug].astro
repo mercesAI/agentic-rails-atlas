@@ -14,7 +14,9 @@ import Mode from '../../components/ui/Mode.astro';
 import Chip from '../../components/ui/Chip.astro';
 import ExternalLink from '../../components/ui/ExternalLink.astro';
 import Breakable from '../../components/ui/Breakable.astro';
+import DatedText from '../../components/ui/DatedText.astro';
 import BreakableCode from '../../components/ui/BreakableCode.astro';
+import PolishedBody from '../../components/ui/PolishedBody.astro';
 import SourceList from '../../components/protocol/SourceList.astro';
 import { shortName, stackOrder } from '../../components/site/protocol-groups';
 import { getClaimsMap, getOrbitEntries, getProtocols, getSourcesMap, scanCiteIds } from '../../lib/content';
@@ -66,7 +68,7 @@ const { prev, next } = neighbors((group?.items ?? []).filter((i) => i.starred), 
         <dl class="orbit-facts__list">
           <div>
             <dt>Status</dt>
-            <dd class="orbit-facts__status"><span class="hub-dot" data-tone={status.tone} aria-hidden="true"></span><span><strong>{status.head}</strong><Breakable text={status.tail} /></span></dd>
+            <dd class="orbit-facts__status"><span class="hub-dot" data-tone={status.tone} aria-hidden="true"></span><span><strong><DatedText text={status.head} /></strong><Breakable text={status.tail} /></span></dd>
           </div>
           <div>
             <dt>Steward</dt>
@@ -116,7 +118,10 @@ const { prev, next } = neighbors((group?.items ?? []).filter((i) => i.starred), 
     </div>
 
     <div class="orbit-page__main">
+      {/* The note and the relations table go through the body polish the scenario pages use: dates become <time>
+          and never break at their hyphens, long identifiers in inline code break between their parts. */}
       <div class="prose orbit-page__note">
+        <PolishedBody>
         <Content components={{ Cite, Callout, Mode, code: BreakableCode }} />
 
         <h2 id="relations">Relations at a glance</h2>
@@ -132,13 +137,14 @@ const { prev, next } = neighbors((group?.items ?? []).filter((i) => i.starred), 
                   <tr>
                     <th scope="row"><a href={`/p/${r.to}/`}>{shortName(protocolBySlug.get(r.to)?.name ?? r.to)}</a></th>
                     <td>{RELATION_LABELS[r.type] ?? r.type}</td>
-                    <td>{r.note}</td>
+                    <td><Breakable text={r.note} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
+        </PolishedBody>
       </div>
 
       <nav class="hub-pager" aria-label={`More in ${category}`}>

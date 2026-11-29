@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
@@ -97,6 +97,42 @@ test('orbit cards link to mini pages or external primary sources', async ({ page
   await page.goto('/orbit/erc-3643/');
   await expect(page.locator('table').first()).toContainText('ERC-8004');
   await expect(page.getByRole('heading', { name: /come from T-REX/i })).toBeVisible();
+});
+
+/** Dates (YYYY-MM-DD) in `main` whose characters sit on more than one line. */
+const splitDates = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const walk = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      for (const m of (n as Text).data.matchAll(/\d{4}-\d{2}-\d{2}/g)) {
+        const r = document.createRange();
+        r.setStart(n, m.index);
+        r.setEnd(n, m.index + 10);
+        const tops = new Set([...r.getClientRects()].filter((x) => x.width > 0.5).map((x) => Math.round(x.top)));
+        if (tops.size > 1) out.push(m[0]);
+      }
+    }
+    return out;
+  });
+
+test('dates stay whole in orbit notes and relation tables, persona seats and scenario cards on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const path of ['/orbit/web-bot-auth/', '/orbit/mcp/', '/orbit/chatgpt-wallet/', '/personas/network/', '/personas/ai-platform/', '/scenarios/']) {
+    await page.goto(path);
+    expect(await splitDates(page), path).toEqual([]);
+  }
+  // A clamped scenario summary never ends inside a date: every date in one is a <time>, laid out as one box.
+  const loose = await page.locator('.scn-card__summary').evaluateAll((ps) => {
+    let n = 0;
+    for (const p of ps) {
+      const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      for (let t = walk.nextNode(); t; t = walk.nextNode()) if (!t.parentElement?.closest('time') && /\d{4}-\d{2}-\d{2}/.test(t.textContent ?? '')) n += 1;
+    }
+    return n;
+  });
+  expect(loose).toBe(0);
+  expect(await page.locator('.scn-card__summary time').evaluateAll((ts) => ts.every((t) => getComputedStyle(t).display === 'inline-block'))).toBe(true);
 });
 
 test('orbit notes start folded, open in place and carry no copy-link buttons', async ({ page }) => {
