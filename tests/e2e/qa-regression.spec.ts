@@ -370,3 +370,38 @@ test.describe('document titles', () => {
     expect(shared).toBeGreaterThan(40);
   });
 });
+
+test.describe('footer on phones', () => {
+  test('the three link lists fold under buttons that name and count them, and each opens with a press', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/notes/');
+    const nav = page.locator('#site-footer-nav');
+    const protocols = nav.getByRole('button', { name: /^Protocol pages/ });
+    await expect(nav.getByRole('button')).toHaveCount(3);
+    await expect(protocols).toHaveAttribute('aria-expanded', 'false');
+    await expect(nav.locator('a').first()).toBeHidden();
+    // About a screen tall instead of two.
+    expect((await page.locator('footer.site-footer').boundingBox())?.height ?? 0).toBeLessThan(700);
+    await protocols.click();
+    await expect(protocols).toHaveAttribute('aria-expanded', 'true');
+    await expect(nav.locator('#site-footer-protocols a')).toHaveCount(await nav.locator('#site-footer-protocols li').count());
+    await expect(nav.locator('#site-footer-protocols a').first()).toBeVisible();
+    // A closed list waits for find in page (hidden="until-found"); from 768 px every list shows, with no buttons.
+    await expect(nav.locator('#site-footer-explore')).toHaveAttribute('hidden', 'until-found');
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(nav.getByRole('button')).toHaveCount(0);
+    await expect(nav.locator('#site-footer-explore a').first()).toBeVisible();
+  });
+});
+
+test.describe('footer without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('every footer link shows on a phone, so the menu link that points to it stays whole', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/notes/');
+    const links = page.locator('#site-footer-nav a');
+    expect(await links.count()).toBeGreaterThan(20);
+    for (const link of await links.all()) await expect(link).toBeVisible();
+    await expect(page.locator('#site-footer-nav button:visible')).toHaveCount(0);
+  });
+});
