@@ -4,8 +4,9 @@
  * costs no extra Tab press. The server renders every region as a tab stop (for readers without scripting); a
  * ResizeObserver keeps the choice right as the window, the reading mode or an opening disclosure changes the width.
  * A link or control that takes keyboard focus inside a region that scrolls sideways comes whole into its view, clear
- * of a sticky first column that the region's scroll-padding names (Chrome scrolls a focused element sideways only
- * when less than about 32 px of it shows, so a cell could take focus half cut at the edge or under the column).
+ * of a sticky first column (the region's scroll-padding, or its row's sticky first cell): Chrome scrolls a focused
+ * element sideways only when less than about 32 px of it shows, so a cell could take focus cut at the edge or under
+ * the column.
  * Runs on every page load (Base.astro).
  */
 let observer: ResizeObserver | null = null;
@@ -34,11 +35,14 @@ function revealFocus(e: FocusEvent): void {
   // Keyboard focus only: a pointer press must not move the link out from under the pointer before the click lands.
   if (!t.matches(':focus-visible')) return;
   // A sticky cell never moves with the scroll; the browser brings its row back to the start by itself.
-  const cell = t.closest('td, th');
+  const cell = t.closest<HTMLTableCellElement>('td, th');
   if (cell && getComputedStyle(cell).position === 'sticky') return;
   const style = getComputedStyle(wrap);
   const frame = wrap.getBoundingClientRect();
-  const start = frame.left + wrap.clientLeft + (parseFloat(style.scrollPaddingLeft) || 0);
+  let start = frame.left + wrap.clientLeft + (parseFloat(style.scrollPaddingLeft) || 0);
+  // The view starts past the row's sticky first cell too, where the region's scroll-padding does not name it.
+  const lead = cell?.parentElement instanceof HTMLTableRowElement ? cell.parentElement.cells[0] : undefined;
+  if (lead && lead !== cell && getComputedStyle(lead).position === 'sticky') start = Math.max(start, lead.getBoundingClientRect().right);
   const end = frame.left + wrap.clientLeft + wrap.clientWidth - (parseFloat(style.scrollPaddingRight) || 0);
   const box = t.getBoundingClientRect();
   const delta = revealDelta({ left: box.left, right: box.right }, { start, end });
