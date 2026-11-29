@@ -1,15 +1,92 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { describe, expect, it } from 'vitest';
 import {
   assignLanes,
+  bodyWidth,
+  CAPTION_CANVAS,
+  captionBox,
+  captionMetrics,
   computeLayout,
   layerRowY,
   quarterTicks,
   railsX,
   railsY,
   twoLines,
+  wrapLines,
 } from '../../../src/components/universe/lib/layouts';
-import { LAYOUT_MODES, type LayoutResult } from '../../../src/components/universe/lib/types';
+import { relax } from '../../../src/components/universe/lib/relax';
+import { LAYOUT_MODES, type LayoutMode, type LayoutResult, type UniverseProtocol } from '../../../src/components/universe/lib/types';
 import { PROTOCOLS } from './fixtures';
+
+/** The protocols as the home page hands them to the chart: the fields the layouts read, from the content files. */
+function siteProtocols(): UniverseProtocol[] {
+  const dir = join(process.cwd(), 'src/content/protocols');
+  return readdirSync(dir).map((slug) => {
+    const fm = parseFrontmatter(readFileSync(join(dir, slug, 'index.mdx'), 'utf8')).frontmatter as Record<string, unknown>;
+    const date = fm.firstAnnounced instanceof Date ? fm.firstAnnounced.toISOString().slice(0, 10) : String(fm.firstAnnounced);
+    return {
+      ...(fm as unknown as UniverseProtocol),
+      intro: '',
+      stewards: [],
+      firstAnnounced: date,
+      latestVersion: { label: '', date: '' },
+      composesWith: [],
+    };
+  });
+}
+
+/**
+ * The chart's canvas width in CSS pixels at common window sizes, measured in the browser: the canvas is capped by the
+ * window's height as well as its width, and from 1360 px the details panel takes a column beside it.
+ */
+const WINDOWS: Record<string, number> = {
+  '1024x768': 886.7,
+  '1024x900': 904,
+  '1280x720': 793.3,
+  '1280x800': 926.7,
+  '1280x900': 1093.3,
+  '1440x900': 980,
+  '1920x1080': 1046.3,
+  '2560x1440': 1112.5,
+};
+
+/** A guide label's box in frame units on a canvas of `canvasPx` (SVG text keeps its pixel size at every scale). */
+function labelBox(g: LayoutResult['guides']['labels'][number], canvasPx: number) {
+  const unit = 1200 / canvasPx;
+  const mono = g.kind === 'family' || g.kind === 'tick';
+  const font = g.kind === 'row' || g.kind === 'axis' ? 14 : 12;
+  const two = Boolean(g.lines) && canvasPx <= 860;
+  const texts = two ? g.lines! : [g.text];
+  const width = Math.max(...texts.map((t) => (mono ? t.length * (g.kind === 'family' ? 0.68 : 0.6) * font : bodyWidth(t, font)))) * unit;
+  const x0 = g.anchor === 'middle' ? g.x - width / 2 : g.anchor === 'end' ? g.x - width : g.x;
+  return { x0, x1: x0 + width, y0: g.y - (two ? 1.2 : 0.75) * font * unit, y1: g.y + (two ? 0.95 : 0.25) * font * unit };
+}
+
+/** Where a caption's knockout patch meets another disc, another caption or a guide label, or leaves the frame. */
+function captionHits(l: LayoutResult, protocols: readonly UniverseProtocol[], canvasPx: number): string[] {
+  const hits: string[] = [];
+  const caps = protocols.map((p) => {
+    const n = l.nodes[p.slug]!;
+    const b = captionBox(p, n.r, l.mode, canvasPx, 0);
+    return { slug: p.slug, x0: n.x + b.x0, x1: n.x + b.x1, y0: n.y + b.y0, y1: n.y + b.y1 };
+  });
+  const meet = (a: { x0: number; x1: number; y0: number; y1: number }, b: typeof a) =>
+    Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0;
+  for (const c of caps) {
+    for (const [slug, d] of Object.entries(l.nodes)) {
+      if (slug === c.slug) continue;
+      const nx = Math.min(c.x1, Math.max(c.x0, d.x));
+      const ny = Math.min(c.y1, Math.max(c.y0, d.y));
+      if (Math.hypot(d.x - nx, d.y - ny) < d.r) hits.push(`${c.slug} caption meets the ${slug} disc`);
+    }
+    for (const o of caps) if (o.slug > c.slug && meet(c, o)) hits.push(`${c.slug} and ${o.slug} captions meet`);
+    for (const g of l.guides.labels) if (meet(c, labelBox(g, canvasPx))) hits.push(`${c.slug} caption meets the label "${g.text}"`);
+    if (c.x0 < 0 || c.x1 > l.width || c.y1 > l.height) hits.push(`${c.slug} caption leaves the frame`);
+  }
+  return hits;
+}
 
 function overlaps(l: LayoutResult): string[] {
   const ids = Object.keys(l.nodes);
@@ -109,6 +186,97 @@ describe('computeLayout', () => {
     expect(order[0]).toBe('mastercard-agent-pay');
     expect(order.at(-1)).toBe('stripe-mpp');
     expect(l.guides.labels.some((g) => g.kind === 'tick' && g.text === '2025 Q3')).toBe(true);
+  });
+});
+
+describe('captions on the wide chart', () => {
+  const site = siteProtocols();
+
+  it('the text model breaks the taglines where the browser does', () => {
+    // Widths measured in the browser at 12.5 px: 150.5 px, 151.9 px and 167.8 px, set on one line.
+    expect(bodyWidth('Agent checkout and orders', 12.5)).toBeGreaterThanOrEqual(150.5);
+    expect(bodyWidth('Agent checkout and orders', 12.5)).toBeLessThan(152);
+    const narrowest = captionMetrics(CAPTION_CANVAS.tagline).maxWidth;
+    expect(wrapLines('Agent checkout and orders', narrowest, 12.5)).toHaveLength(1);
+    expect(wrapLines('Signed purchase mandates', narrowest, 12.5)).toHaveLength(1);
+    expect(wrapLines('HTTP Payment authentication', captionMetrics(WINDOWS['1440x900']!).maxWidth, 12.5)).toHaveLength(2);
+    expect(wrapLines('HTTP Payment authentication', captionMetrics(WINDOWS['1920x1080']!).maxWidth, 12.5)).toHaveLength(1);
+  });
+
+  it('a caption box grows with its wrapped lines and shrinks in frame units on a wider canvas', () => {
+    const mpp = site.find((p) => p.slug === 'stripe-mpp')!;
+    const x402 = site.find((p) => p.slug === 'x402')!;
+    const two = captionBox(mpp, 60, 'constellation', WINDOWS['1440x900']!);
+    const one = captionBox(x402, 60, 'constellation', WINDOWS['1440x900']!);
+    expect(two.y1 - two.y0).toBeGreaterThan(one.y1 - one.y0);
+    const wide = captionBox(mpp, 60, 'constellation', WINDOWS['1920x1080']!);
+    expect(wide.y1 - wide.y0).toBeLessThan(two.y1 - two.y0);
+    // Taglines step aside up to 900 px of canvas: the status line alone.
+    const compact = captionBox(mpp, 60, 'constellation', 900);
+    expect(compact.y1 - compact.y0).toBeLessThan(one.y1 - one.y0);
+  });
+
+  for (const mode of LAYOUT_MODES) {
+    for (const [name, canvas] of Object.entries(WINDOWS)) {
+      it(`${mode} at ${name} (a ${canvas} px canvas): no caption meets another disc, caption or label`, () => {
+        expect(captionHits(computeLayout(mode, site), site, canvas)).toEqual([]);
+      });
+    }
+  }
+
+  it('constellation: every caption stays clear from the narrowest wide chart to the widest canvas', () => {
+    const l = computeLayout('constellation', site);
+    const bad: string[] = [];
+    for (let c = CAPTION_CANVAS.compact; c <= 1400; c += 1) bad.push(...captionHits(l, site, c).map((h) => `${c}: ${h}`));
+    expect(bad).toEqual([]);
+  });
+
+  for (const mode of ['layers', 'rails', 'timeline'] as const satisfies readonly LayoutMode[]) {
+    it(`${mode}: every caption stays clear from 800 px of canvas up`, () => {
+      const l = computeLayout(mode, site);
+      const bad: string[] = [];
+      for (let c = 800; c <= 1400; c += 1) bad.push(...captionHits(l, site, c).map((h) => `${c}: ${h}`));
+      expect(bad).toEqual([]);
+    });
+  }
+
+  it('constellation keeps the fixture protocols clear too, so the rule does not hang on today\'s taglines', () => {
+    const l = computeLayout('constellation', PROTOCOLS);
+    for (const c of [CAPTION_CANVAS.compact, CAPTION_CANVAS.tagline, ...Object.values(WINDOWS)]) expect(captionHits(l, PROTOCOLS, c)).toEqual([]);
+  });
+});
+
+describe('relax with caption boxes', () => {
+  const box = { x0: -80, x1: 80, y0: 30, y1: 90 };
+
+  it('pushes a box clear of another disc and of the other boxes of the same form', () => {
+    const out = relax(
+      [
+        { id: 'a', tx: 0, ty: 0, cr: 30, r: 25, boxes: [box] },
+        { id: 'b', tx: 60, ty: 70, cr: 30, r: 25, boxes: [box] },
+      ],
+      { strengthX: 0.1, strengthY: 0.1, ticks: 120 },
+    );
+    const a = out['a']!;
+    const b = out['b']!;
+    // b's disc keeps out of a's box, and the two boxes do not overlap.
+    const nx = Math.min(a.x + box.x1, Math.max(a.x + box.x0, b.x));
+    const ny = Math.min(a.y + box.y1, Math.max(a.y + box.y0, b.y));
+    expect(Math.hypot(b.x - nx, b.y - ny)).toBeGreaterThanOrEqual(25 - 0.2);
+    const ox = Math.min(a.x, b.x) + box.x1 - (Math.max(a.x, b.x) + box.x0);
+    const oy = Math.min(a.y, b.y) + box.y1 - (Math.max(a.y, b.y) + box.y0);
+    expect(ox <= 0.2 || oy <= 0.2).toBe(true);
+  });
+
+  it('holds the boxes inside the bounds and changes nothing for nodes without boxes', () => {
+    const out = relax([{ id: 'a', tx: 0, ty: 500, cr: 30, r: 25, boxes: [box] }], { bounds: { x0: 0, y0: 0, x1: 400, y1: 400 } });
+    expect(out['a']!.x + box.x0).toBeGreaterThanOrEqual(-0.1);
+    expect(out['a']!.y + box.y1).toBeLessThanOrEqual(400.1);
+    const plain = [
+      { id: 'a', tx: 0, ty: 0, cr: 30 },
+      { id: 'b', tx: 10, ty: 0, cr: 30 },
+    ];
+    expect(relax(plain, { ticks: 50 })).toEqual(relax(plain.map((n) => ({ ...n, boxes: [] })), { ticks: 50 }));
   });
 });
 

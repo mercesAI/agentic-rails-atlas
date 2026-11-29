@@ -395,7 +395,9 @@ interface StageProps extends SharedProps {
 /**
  * The persona picker: a details element holding a radio group. Arrow keys move the choice without
  * closing it; a pointer choice, Enter or Escape closes it, and so does a press outside or focus
- * leaving it. Focus returns to the summary, never to the page body.
+ * leaving it. Focus returns to the summary, never to the page body. Under 640 px its twenty names
+ * would make a panel taller than the screen, so there the same control face holds a native list
+ * instead (universe.css shows one of the two): one tap opens the system's own picker.
  */
 function PersonaPicker({
   uid,
@@ -453,37 +455,56 @@ function PersonaPicker({
   }, [close]);
 
   return (
-    <details ref={ref} className="u-persona" data-active={persona ? 'true' : undefined}>
-      <summary>
-        <span className="u-persona__lead">Persona</span> <span className="u-persona__current">{persona ? personaName : 'All personas'}</span>
-      </summary>
-      <fieldset
-        className="u-persona__panel"
-        style={{ '--rows': Math.ceil(options.length / 2) } as CSSProperties}
-        onPointerDown={() => {
-          pointerChoice.current = true;
-        }}
-      >
-        <legend className="sr-only">Dim protocols by relevance to a persona</legend>
-        {options.map((p) => (
-          <label key={p.id || 'all'} className="u-persona__option" data-checked={persona === p.id ? 'true' : undefined}>
-            <input
-              type="radio"
-              name={`${uid}-persona`}
-              value={p.id}
-              checked={persona === p.id}
-              onChange={() => {
-                onPersona(p.id);
-                // A pointer choice closes the panel so it does not cover the bubbles; arrow keys keep it open.
-                if (pointerChoice.current) close(true);
-                pointerChoice.current = false;
-              }}
-            />
-            <span>{p.name}</span>
-          </label>
-        ))}
-      </fieldset>
-    </details>
+    <>
+      <details ref={ref} className="u-persona" data-active={persona ? 'true' : undefined}>
+        <summary>
+          <span className="u-persona__lead">Persona</span> <span className="u-persona__current">{persona ? personaName : 'All personas'}</span>
+        </summary>
+        <fieldset
+          className="u-persona__panel"
+          style={{ '--rows': Math.ceil(options.length / 2) } as CSSProperties}
+          onPointerDown={() => {
+            pointerChoice.current = true;
+          }}
+        >
+          <legend className="sr-only">Dim protocols by relevance to a persona</legend>
+          {options.map((p) => (
+            <label key={p.id || 'all'} className="u-persona__option" data-checked={persona === p.id ? 'true' : undefined}>
+              <input
+                type="radio"
+                name={`${uid}-persona`}
+                value={p.id}
+                checked={persona === p.id}
+                onChange={() => {
+                  onPersona(p.id);
+                  // A pointer choice closes the panel so it does not cover the bubbles; arrow keys keep it open.
+                  if (pointerChoice.current) close(true);
+                  pointerChoice.current = false;
+                }}
+              />
+              <span>{p.name}</span>
+            </label>
+          ))}
+        </fieldset>
+      </details>
+      {/* The phone form: the face shows the choice, the native list over it takes the taps and the keys. */}
+      <label className="u-persona-select" data-active={persona ? 'true' : undefined}>
+        <span className="u-persona__lead" id={`${uid}-persona-lead`}>Persona</span>{' '}
+        <span className="u-persona-select__current" aria-hidden="true">{persona ? personaName : 'All personas'}</span>
+        <select
+          className="u-persona-select__field"
+          aria-labelledby={`${uid}-persona-lead`}
+          value={persona}
+          onChange={(e) => onPersona(e.currentTarget.value)}
+        >
+          {options.map((p) => (
+            <option key={p.id || 'all'} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
   );
 }
 

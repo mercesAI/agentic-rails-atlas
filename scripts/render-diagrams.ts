@@ -34,6 +34,7 @@ import type { Browser } from 'playwright';
 import { launchBrowser } from './lib/browser.ts';
 import { ROOT, isMain, listDir, parseArgs, readJson, rel, sha256, writeJsonIfChanged, writeTextIfChanged } from './lib/io.ts';
 import { colorsCss, neutralizeSvg, type ColorPair } from './lib/neutral-svg.ts';
+import { sizeSequenceNumbers } from './lib/sequence-numbers.ts';
 import { PAINT_PROPS, collectPaint, matchSelectors, paintDiff, planStyle, pruneStyle } from './lib/svg-style.ts';
 import { naturalSvg } from '../src/lib/diagrams/natural.ts';
 import { suffixIds } from '../src/lib/diagrams/suffix-ids.ts';
@@ -179,12 +180,75 @@ import mermaid from '/mermaid/mermaid.esm.min.mjs';
 // font would give it a different layout from every later render, so load them all first.
 await Promise.all([...document.fonts].map((face) => face.load()));
 await document.fonts.ready;
+// The multiplicities at the ends of a class diagram's relations: Mermaid centers each on a point a fixed 10 to 15 px
+// off its edge, whatever the label's size, so a 16 px "0..*" would come within 2 px of its own line. Each one moves
+// straight away from the nearest edge until its glyphs clear every edge by CLEAR px, never into a class box. Only
+// the transforms of the labels that move are rewritten in Mermaid's markup.
+const CLEAR = 6;
+const clearTerminals = (markup) => {
+  if (!markup.includes('class="edgeTerminals"')) return markup;
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden';
+  host.innerHTML = markup;
+  document.body.append(host);
+  try {
+    const svg = host.querySelector('svg');
+    svg.removeAttribute('style');
+    svg.setAttribute('width', String(svg.viewBox.baseVal.width));
+    svg.setAttribute('height', String(svg.viewBox.baseVal.height));
+    const points = [];
+    for (const path of svg.querySelectorAll('.edgePaths path')) {
+      const m = path.getScreenCTM();
+      const length = path.getTotalLength();
+      for (let s = 0; s <= length; s += 1) {
+        const q = path.getPointAtLength(s);
+        points.push({ x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f });
+      }
+    }
+    const nodes = [...svg.querySelectorAll('g.node')].map((g) => g.getBoundingClientRect());
+    const ink = (t, dx, dy) => {
+      const r = t.getBoundingClientRect();
+      const inset = (r.height - parseFloat(getComputedStyle(t).fontSize) * 0.72) / 2;
+      return { x0: r.left + dx, x1: r.right + dx, y0: r.top + inset + dy, y1: r.bottom - inset + dy };
+    };
+    const clearance = (b) => {
+      let min = Infinity;
+      for (const q of points) min = Math.min(min, Math.hypot(Math.max(b.x0 - q.x, 0, q.x - b.x1), Math.max(b.y0 - q.y, 0, q.y - b.y1)));
+      return min;
+    };
+    const inNode = (b) => nodes.some((n) => Math.min(b.x1, n.right) > Math.max(b.x0, n.left) && Math.min(b.y1, n.bottom) > Math.max(b.y0, n.top));
+    const moves = [];
+    for (const g of svg.querySelectorAll('g.edgeTerminals')) {
+      const t = g.querySelector('text');
+      const at = /translate\\(([-\\d.e]+),\\s*([-\\d.e]+)\\)/.exec(g.getAttribute('transform') || '');
+      if (!t || !at || !points.length) { moves.push(null); continue; }
+      const start = ink(t, 0, 0);
+      const cx = (start.x0 + start.x1) / 2;
+      const cy = (start.y0 + start.y1) / 2;
+      let near = points[0];
+      for (const q of points) if (Math.hypot(q.x - cx, q.y - cy) < Math.hypot(near.x - cx, near.y - cy)) near = q;
+      const len = Math.hypot(cx - near.x, cy - near.y) || 1;
+      const ux = (cx - near.x) / len;
+      const uy = (cy - near.y) / len;
+      let step = 0;
+      while (step < 40 && clearance(ink(t, ux * step * 0.5, uy * step * 0.5)) < CLEAR && !inNode(ink(t, ux * (step + 1) * 0.5, uy * (step + 1) * 0.5))) step++;
+      if (step === 0) { moves.push(null); continue; }
+      const x = Number(at[1]) + ux * step * 0.5;
+      const y = Number(at[2]) + uy * step * 0.5;
+      moves.push('translate(' + (Math.round(x * 100) / 100) + ', ' + (Math.round(y * 100) / 100) + ')');
+    }
+    let i = 0;
+    return markup.replace(/(<g class="edgeTerminals" transform=")(translate\\([^)]*\\))/g, (m, head, old) => head + (moves[i++] || old));
+  } finally {
+    host.remove();
+  }
+};
 window.__renderMermaid = async (id, text, config) => {
   try {
     mermaid.initialize(config);
     await mermaid.parse(text);
     const { svg } = await mermaid.render(id, text, document.getElementById('work'));
-    return { svg };
+    return { svg: clearTerminals(svg) };
   } catch (err) {
     document.getElementById('work').innerHTML = '';
     const stray = document.getElementById('d' + id);
@@ -246,10 +310,18 @@ function startServer(root: string): Promise<{ server: Server; origin: string }> 
  * control points roughjs puts on class, state and flowchart shapes even in the
  * classic look; without it every render differs and the light and dark pass
  * cannot be folded into one file.
+ *
+ * Every label is 16 px, so a figure shown at the three-quarter label floor
+ * still prints it at 12 px. themeCSS raises the one Mermaid sets smaller by a
+ * rule, the multiplicities at the ends of a class diagram's relations (11 px),
+ * before Mermaid measures and centers them; the step numbers of a sequence
+ * diagram, which it sets by attribute, are sized after the render
+ * (scripts/lib/sequence-numbers.ts).
  */
 const RENDER_CONFIG = {
   layout: 'dagre',
   handDrawnSeed: 1,
+  themeCSS: '.edgeTerminals { font-size: 16px; }',
   sequence: {
     useMaxWidth: true,
     mirrorActors: true,
@@ -277,7 +349,13 @@ const RENDER_CONFIG = {
  */
 const OUTPUT_FORMAT = 'neutral-svg-4';
 /** Modules whose code shapes the written SVGs, relative to this file. */
-const RENDERER_MODULES = ['./lib/neutral-svg.ts', './lib/svg-style.ts', '../src/lib/diagrams/natural.ts', '../src/lib/diagrams/suffix-ids.ts'];
+const RENDERER_MODULES = [
+  './lib/neutral-svg.ts',
+  './lib/sequence-numbers.ts',
+  './lib/svg-style.ts',
+  '../src/lib/diagrams/natural.ts',
+  '../src/lib/diagrams/suffix-ids.ts',
+];
 
 /**
  * A hash of the code that turns a Mermaid source into the committed files beyond
@@ -533,7 +611,15 @@ export async function renderDiagrams(options: RenderOptions = {}): Promise<Rende
             failed.add(id);
             continue;
           }
-          svgs.set(id, { ...svgs.get(id), [mode]: r.svg });
+          let svg: string;
+          try {
+            svg = sizeSequenceNumbers(r.svg);
+          } catch (err) {
+            failures.push({ id, source: rel(root, input.path), message: err instanceof Error ? err.message : String(err) });
+            failed.add(id);
+            continue;
+          }
+          svgs.set(id, { ...svgs.get(id), [mode]: svg });
         }
       }
       if (consoleErrors.length) console.warn(`warning: page errors: ${consoleErrors.join(' | ')}`);

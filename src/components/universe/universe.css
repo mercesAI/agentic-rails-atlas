@@ -114,6 +114,36 @@
 .u-persona__option input:checked { border-color: var(--accent); }
 .u-persona__option input:checked::after { scale: 1; }
 .u-persona__option input:focus-visible { outline: none; }
+/* Under 640 px twenty names would make a panel taller than the screen: the same face holds a native list there. The
+   select lies over the face, invisible, and takes the taps and the keys (16 px, so a phone does not zoom on focus);
+   the face shows the choice and draws the focus ring. */
+.u-persona-select { display: none; }
+@media (max-width: 639.98px) {
+  .universe .u-persona { display: none; }
+  .u-persona-select {
+    position: relative; display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; max-width: 100%;
+    min-height: 2.5rem; padding: 0 0.85rem; font-size: var(--text-sm); color: var(--fg-muted);
+    background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius-md);
+    cursor: pointer; transition: var(--tr-ui);
+  }
+  .u-persona-select::after {
+    content: ''; flex: none; width: 0.42em; height: 0.42em; margin-left: 0.15rem;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; translate: 0 -2px;
+  }
+  .u-persona-select:hover { color: var(--fg); border-color: var(--fg-subtle); background: var(--surface-hover); }
+  .u-persona-select[data-active] { color: var(--fg); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .u-persona-select:has(.u-persona-select__field:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  /* One line with an ellipsis (the note under the toolbar names the whole persona). A line clamp, not nowrap, so the
+     name never widens the page: its narrowest form is its longest word. */
+  .u-persona-select__current {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1;
+    min-width: 0; overflow: hidden; font-weight: 600; color: var(--fg);
+  }
+  .u-persona-select__field {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+    font-size: 16px; opacity: 0; cursor: pointer; appearance: none;
+  }
+}
 
 /* ---------------------------------------------------------------- the plate: canvas and inspector */
 .universe__body {

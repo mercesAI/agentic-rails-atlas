@@ -7,19 +7,168 @@
 import { FAMILIES, LAYER_LABELS, LAYERS } from '../../../lib/taxonomy';
 import type { Family, Layer } from '../../../lib/schemas';
 import { FAMILY_SHORT } from './labels';
-import { bubbleRadius, layerIndex, railScore } from './encoding';
-import { relax, round } from './relax';
+import { bubbleRadius, layerIndex, railScore, STATUS_LABELS } from './encoding';
+import { relax, round, type Box } from './relax';
 import type { LayoutGuides, LayoutMode, LayoutResult, PlacedNode, UniverseProtocol } from './types';
 
 export const FRAME_W = 1200;
 export const FRAME_H = 720;
 
-/** Room under a full bubble for the tagline and the status line. */
-const TEXT_ROOM_FULL = 44;
 /** Room under a compact bubble for the status line. */
 const TEXT_ROOM_COMPACT = 22;
-/** Space between the captions of a lower cluster and its family label, kept clear at every chart width. */
-const FAMILY_LABEL_GAP = 30;
+/** Room under a full bubble kept inside its collision circle; its caption boxes (below) keep the captions clear. */
+const TEXT_ROOM_FULL = 44;
+
+// ---------------------------------------------------------------- captions of the wide chart
+
+/**
+ * The captions under the wide chart's discs are set in CSS pixels (universe.css) while the frame scales with the
+ * canvas, so a narrower canvas gives them more frame units. Each caption form is largest at the narrowest canvas that
+ * shows it: the tagline over the status line from 901 px (universe.css hides taglines up to 900 px), and the status
+ * line alone at the narrowest wide chart, 600 px (a window 600 px tall; the portrait chart takes over under 710 px
+ * of width). There a long one-word name (ERC-8004) also leaves its disc and shares the status line's row.
+ */
+export const CAPTION_CANVAS = { tagline: 901, compact: 600 } as const;
+
+/** Caption metrics in CSS pixels on a canvas of the given width: universe.css, .ub__below and the lines in it. */
+export function captionMetrics(canvasPx: number) {
+  const cq = canvasPx / 100;
+  const clamp = (lo: number, v: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const tagFont = clamp(12.5, 1.1 * cq, 15);
+  const statusFont = clamp(12, 1.05 * cq, 14);
+  const nameFont = clamp(13, 1.2 * cq, 16);
+  return {
+    /** Space between the disc and the caption, between the caption's rows, and between a name and a status in one row. */
+    gap: 6,
+    rowGap: 2,
+    columnGap: 8,
+    /** The knockout patch under each row reaches this far past its text (a spread shadow). */
+    knockout: 3,
+    maxWidth: Math.max(150, 17 * cq),
+    tagFont,
+    tagLine: tagFont * 1.25,
+    statusFont,
+    statusLine: statusFont * 1.3,
+    nameFont,
+    nameLine: nameFont * 1.2,
+    dateFont: statusFont,
+    dateLine: statusFont * 1.3,
+  };
+}
+
+/**
+ * Advance widths of the printable ASCII characters (space to tilde), in thousandths of an em, measured in the browser
+ * without kerning: the body face of the taglines and statuses (IBM Plex Sans at 400) and the heading face of the
+ * names (Bricolage Grotesque at 650). Kerning only tightens text, so these sums are never narrower than the line the
+ * browser sets. The dates are monospaced (JetBrains Mono, 0.6 em a character).
+ */
+const ADVANCE = {
+  body:
+    '236,284,419,713,598,927,694,242,335,335,450,600,272,399,272,383,600,600,600,600,600,600,600,600,600,600,292,292,' +
+    '600,600,600,477,891,641,653,621,671,583,559,695,707,400,510,634,501,812,707,708,606,708,640,581,572,678,609,891,' +
+    '613,593,580,317,383,317,600,565,600,534,580,503,580,549,324,528,568,250,250,527,272,873,568,560,580,580,367,487,' +
+    '351,568,492,768,507,499,464,343,314,343,600',
+  heading:
+    '234,284,349,623,638,969,755,173,317,309,425,525,188,349,224,359,663,340,598,603,616,607,654,505,653,649,234,212,' +
+    '525,525,525,419,978,691,679,678,698,615,589,717,719,289,370,681,508,932,768,720,641,722,674,649,566,725,669,979,' +
+    '686,631,568,322,353,314,566,560,283,581,633,563,633,578,394,598,625,273,277,583,270,938,625,608,633,633,428,542,' +
+    '393,616,566,854,560,599,518,350,268,339,525',
+};
+const ADVANCES = { body: ADVANCE.body.split(',').map(Number), heading: ADVANCE.heading.split(',').map(Number) };
+/** Any other character: a little wider than the widest lowercase letters. */
+const OTHER_ADVANCE = 0.9;
+const EM_MONO = 0.6;
+/** The status dot and the space after it, in em of the status font. */
+const STATUS_DOT_EM = 1.02;
+
+/** Width in pixels of a line of text in the body or the heading face. */
+export function textWidth(text: string, fontPx: number, face: 'body' | 'heading' = 'body'): number {
+  const table = ADVANCES[face];
+  let em = 0;
+  for (const ch of text) {
+    const c = ch.charCodeAt(0);
+    em += c >= 32 && c < 127 ? table[c - 32]! / 1000 : OTHER_ADVANCE;
+  }
+  return em * fontPx;
+}
+
+/** Width in pixels of a line of body text. */
+export function bodyWidth(text: string, fontPx: number): number {
+  return textWidth(text, fontPx, 'body');
+}
+
+/** Widths of the lines of a body text wrapped at spaces into a width, as the browser breaks it. */
+export function wrapLines(text: string, width: number, fontPx: number): number[] {
+  const space = bodyWidth(' ', fontPx);
+  const lines: number[] = [];
+  let line = 0;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const w = bodyWidth(word, fontPx);
+    if (line > 0 && line + space + w > width) {
+      lines.push(line);
+      line = w;
+    } else line = line > 0 ? line + space + w : w;
+  }
+  if (line > 0) lines.push(line);
+  return lines;
+}
+
+/** A one-word label too long for a small disc (ERC-8004): the disc shows the monogram and the name goes under it. */
+export function isLongWord(label: string): boolean {
+  return !/\s/.test(label) && label.length > 6;
+}
+
+/**
+ * The box a disc's caption takes, as offsets from the disc's center in frame units, on a canvas of the given width:
+ * the rows universe.css draws there (a name, a tagline, the status, a date), their knockout patch and `air` pixels
+ * around it.
+ */
+export function captionBox(
+  p: Pick<UniverseProtocol, 'bubbleLabel' | 'tagline' | 'status' | 'firstAnnounced'>,
+  r: number,
+  mode: LayoutMode,
+  canvasPx: number,
+  air = 3,
+): Box {
+  const m = captionMetrics(canvasPx);
+  const compact = mode !== 'constellation';
+  const tagline = !compact && canvasPx > 900;
+  const mono = mode === 'layers' || (compact && isLongWord(p.bubbleLabel));
+  const alt = !compact && isLongWord(p.bubbleLabel) && canvasPx < 870;
+  const statusW = STATUS_DOT_EM * m.statusFont + bodyWidth(STATUS_LABELS[p.status], m.statusFont);
+  const nameW = textWidth(p.bubbleLabel, m.nameFont, 'heading');
+  const rows: { w: number; h: number }[] = [];
+  if (mono) rows.push({ w: nameW, h: m.nameLine });
+  if (alt && canvasPx >= 431) {
+    // Under 870 px the name and the status share one row (universe.css, .ub__below[data-alt]).
+    rows.push({ w: nameW + m.columnGap + statusW, h: Math.max(m.nameLine, m.statusLine) });
+  } else {
+    if (alt) rows.push({ w: nameW, h: m.nameLine });
+    if (tagline) {
+      const lines = wrapLines(p.tagline, m.maxWidth, m.tagFont);
+      // A wrapped tagline's patch spans the caption's whole width.
+      rows.push({ w: lines.length > 1 ? m.maxWidth : Math.min(m.maxWidth, lines[0] ?? 0), h: lines.length * m.tagLine });
+    }
+    rows.push({ w: statusW, h: m.statusLine });
+  }
+  if (mode === 'timeline') rows.push({ w: p.firstAnnounced.length * EM_MONO * m.dateFont, h: m.dateLine });
+  const unit = FRAME_W / canvasPx;
+  const width = Math.min(m.maxWidth, Math.max(...rows.map((row) => row.w)));
+  const height = rows.reduce((s, row) => s + row.h, 0) + (rows.length - 1) * m.rowGap;
+  const pad = m.knockout + air;
+  return {
+    x0: round(-(width / 2 + pad) * unit),
+    x1: round((width / 2 + pad) * unit),
+    y0: round(r + (m.gap - pad) * unit),
+    y1: round(r + (m.gap + height + pad) * unit),
+  };
+}
+
+/** Space between the captions of a lower cluster and its family label (beyond the air around the captions). */
+const FAMILY_LABEL_GAP = 4;
+/** Cap height and descent of the family label (12 px uppercase mono, universe.css) in pixels. */
+const FAMILY_LABEL_ASCENT = 10;
+const FAMILY_LABEL_DESCENT = 4;
 
 export function emptyGuides(): LayoutGuides {
   return { rings: [], labels: [], hlines: [], vlines: [], spans: [] };
@@ -69,25 +218,34 @@ export function familyCenters(width = FRAME_W, height = FRAME_H): Record<Family,
   return out;
 }
 
+/** The caption forms the wide Constellation keeps clear: the tagline form and the compact one, each at its narrowest canvas. */
+const CONSTELLATION_FORMS = [CAPTION_CANVAS.tagline, CAPTION_CANVAS.compact] as const;
+
 export function constellationLayout(protocols: readonly UniverseProtocol[]): LayoutResult {
   const width = FRAME_W;
   const height = FRAME_H;
   const centers = familyCenters(width, height);
   const sorted = [...protocols].sort(byOrder);
   const radii = new Map(sorted.map((p) => [p.slug, bubbleRadius(p)]));
+  const boxes = new Map(sorted.map((p) => [p.slug, CONSTELLATION_FORMS.map((c) => captionBox(p, radii.get(p.slug) ?? 54, 'constellation', c))]));
   const inFamily = new Map<Family, number>();
   const placed = relax(
     sorted.map((p) => {
       const k = inFamily.get(p.family) ?? 0;
       inFamily.set(p.family, k + 1);
       const c = centers[p.family];
-      // Spread family members on a small arc so the relaxation starts untangled.
+      const r = radii.get(p.slug) ?? 54;
+      // Spread family members on a small arc so the relaxation starts untangled, wide enough that the captions'
+      // final nudge stays small and each family keeps together.
       const a = (k * 2 * Math.PI) / 3 + (p.family === 'payment-execution' ? Math.PI / 2 : 0);
       return {
         id: p.slug,
-        tx: c.x + (k === 0 && countFamily(sorted, p.family) === 1 ? 0 : Math.cos(a) * 70),
-        ty: c.y + (k === 0 && countFamily(sorted, p.family) === 1 ? 0 : Math.sin(a) * 40),
-        cr: (radii.get(p.slug) ?? 54) + TEXT_ROOM_FULL / 2 + 14,
+        tx: c.x + (k === 0 && countFamily(sorted, p.family) === 1 ? 0 : Math.cos(a) * 90),
+        ty: c.y + (k === 0 && countFamily(sorted, p.family) === 1 ? 0 : Math.sin(a) * 50),
+        cr: r + TEXT_ROOM_FULL / 2 + 14,
+        r,
+        // Each caption, in each of its forms, stays clear of the other discs and captions.
+        boxes: boxes.get(p.slug),
       };
     }),
     { strengthX: 0.08, strengthY: 0.1, ticks: 320, bounds: { x0: 40, y0: 30, x1: width - 40, y1: height - 40 } },
@@ -106,11 +264,17 @@ export function constellationLayout(protocols: readonly UniverseProtocol[]): Lay
     if (members.length === 0) continue;
     const xs = members.map((p) => nodes[p.slug]!.x);
     const top = Math.min(...members.map((p) => nodes[p.slug]!.y - nodes[p.slug]!.r));
-    const bottom = Math.max(...members.map((p) => nodes[p.slug]!.y + nodes[p.slug]!.r));
     const upper = centers[f].y < cy;
+    // A lower cluster's name sits under the lowest of its captions, in every caption form.
+    const below = Math.max(
+      ...CONSTELLATION_FORMS.flatMap((c, k) =>
+        members.map((p) => nodes[p.slug]!.y + boxes.get(p.slug)![k]!.y1 + ((FAMILY_LABEL_GAP + FAMILY_LABEL_ASCENT) * FRAME_W) / c),
+      ),
+    );
+    const floor = height - (FAMILY_LABEL_DESCENT * FRAME_W) / CAPTION_CANVAS.compact;
     guides.labels.push({
       x: round(xs.reduce((s, v) => s + v, 0) / xs.length),
-      y: round(upper ? top - 16 : Math.min(bottom + TEXT_ROOM_FULL + FAMILY_LABEL_GAP, height - 8)),
+      y: round(upper ? top - 16 : Math.min(below, floor)),
       text: FAMILY_SHORT[f],
       anchor: 'middle',
       kind: 'family',
