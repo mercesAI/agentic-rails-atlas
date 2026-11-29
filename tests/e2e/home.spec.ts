@@ -431,3 +431,28 @@ test.describe('command palette', () => {
     await expect(page.getByText('No results.')).toBeVisible();
   });
 });
+
+test.describe('protocol lanes', () => {
+  test('every lane fills its rows with cards, and a lane of one protocol shows one wide card', async ({ page }) => {
+    await page.goto('/');
+    const lanes = await page.locator('.lane__cards').evaluateAll((lists) =>
+      lists.map((ol) => {
+        const width = ol.getBoundingClientRect().width;
+        const rows = new Map<number, { left: number; right: number }>();
+        for (const card of ol.children) {
+          const r = card.getBoundingClientRect();
+          const key = Math.round(r.top);
+          const row = rows.get(key) ?? { left: Infinity, right: -Infinity };
+          rows.set(key, { left: Math.min(row.left, r.left), right: Math.max(row.right, r.right) });
+        }
+        return { count: Number(ol.getAttribute('data-count')), cards: ol.children.length, width, filled: [...rows.values()].map((row) => row.right - row.left) };
+      }),
+    );
+    expect(lanes.length).toBeGreaterThan(0);
+    for (const lane of lanes) {
+      // The count the grid is sized by is the number of cards, and no row of a lane leaves a free cell at its end.
+      expect(lane.count).toBe(lane.cards);
+      for (const filled of lane.filled) expect(filled).toBeGreaterThan(lane.width - 2);
+    }
+  });
+});

@@ -259,12 +259,16 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
         <div class="protocol-list lanes">
           {groups.map((g) => (
             <section class="lane" data-family={g.family}>
+              {/* A header line on the lane's top edge: the number, the family, and what the lane holds. */}
               <div class="lane__head">
                 <span class="lane__n" aria-hidden="true">{pad2(g.index)}</span>
                 <h3 class="lane__name" id={`lane-${g.family}`}>{g.label}</h3>
-                <p class="lane__count">{g.items.length} {g.items.length === 1 ? 'protocol' : 'protocols'}</p>
-                <p class="lane__stat">{events24(g.items.reduce((n, p) => n + (activity.get(p.slug)?.total ?? 0), 0))}</p>
+                <p class="lane__meta">
+                  <span class="lane__count">{g.items.length} {g.items.length === 1 ? 'protocol' : 'protocols'}</span>
+                  <span class="lane__stat">{events24(g.items.reduce((n, p) => n + (activity.get(p.slug)?.total ?? 0), 0))}</span>
+                </p>
               </div>
+              {/* The grid follows the lane's card count (data-count): a lane of one shows one wide card. */}
               <ol class="lane__cards" data-count={g.items.length}>
                 {g.items.map((p) => {
                   const v = versionParts(p.latestVersion.label, p.latestVersion.date);
@@ -542,57 +546,50 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   #protocols-h:focus { outline: none; }
 
   /* ---------------------------------------------------------- lanes */
-  .lanes { display: grid; gap: var(--space-5); }
-  .lane { position: relative; isolation: isolate; display: grid; gap: var(--space-4); }
+  /* Four lanes in stack order. Each opens with a header line on its top edge (the number, the family, what it holds)
+     over a hairline with a short lead in the family hue, and its cards fill their row: the grid follows the lane's card
+     count (data-count on the list), so no lane leaves an empty slot. A lane of one shows one wide card (the plate on the
+     left, the whole summary and the facts beside it, the activity strip along its foot); two or three cards share the
+     row, and three that do not fit side by side put the third under the other two as a wide card. The lanes respond
+     to their own width (a container), not the window's. */
+  .lanes { container: lanes / inline-size; display: grid; gap: var(--space-8); }
+  .lane { display: grid; gap: var(--space-4); }
   .lane__head {
-    position: relative; isolation: isolate; overflow: hidden;
-    display: grid; align-content: start; gap: var(--space-1);
-    padding: var(--space-5); border-radius: var(--radius-lg);
-    background: var(--family-block);
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4);
+    padding-top: var(--space-3);
+    background:
+      linear-gradient(var(--family-fill), var(--family-fill)) left top / 2.5rem 2px no-repeat,
+      linear-gradient(var(--family-line), var(--family-line)) left top / 100% 1px no-repeat;
   }
-  /* Wide screens: the lane head is a compact tinted block as tall as its text, and it follows the reader down the lane. */
-  @media (min-width: 1024px) {
-    .lane { grid-template-columns: 14.5rem minmax(0, 1fr); gap: var(--space-5); align-items: start; }
-    .lane__head { position: sticky; top: calc(var(--header-h) + var(--space-4)); }
+  .lane__n { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.02em; color: var(--family-ink); font-variant-numeric: tabular-nums; }
+  /* The name wraps inside its own box, so the number never stands alone on a line above it. */
+  .lane__name { flex: 1 1 12rem; min-width: 0; font-size: var(--text-xl); line-height: 1.2; letter-spacing: var(--tracking-tight); color: var(--fg); }
+  .lane__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin-left: auto; font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+  .lane__meta > * + *::before { content: '\00B7'; content: '\00B7' / ''; margin-right: var(--space-3); color: var(--fg-subtle); }
+  /* Phones: the family name leads, and the counts take the line under it. */
+  @container lanes (max-width: 34.99rem) {
+    .lane__meta { flex-basis: 100%; margin-left: 0; }
+    .lane__name { font-size: var(--text-lg); }
   }
-  .lane__stat { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--family-line); font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
-  .lane__head::before {
-    content: ''; position: absolute; inset: 0; z-index: -1;
-    background-image: linear-gradient(to right, var(--family-line) 1px, transparent 1px), linear-gradient(to bottom, var(--family-line) 1px, transparent 1px);
-    background-size: 24px 24px; opacity: 0.55;
-    mask-image: linear-gradient(to bottom right, #000, transparent 70%);
-    -webkit-mask-image: linear-gradient(to bottom right, #000, transparent 70%);
-  }
-  .lane__n { font-family: var(--font-heading); font-size: 2.75rem; font-weight: 650; line-height: 1; letter-spacing: -0.04em; color: var(--family-ink); font-variant-numeric: tabular-nums; }
-  .lane__name { margin-top: var(--space-2); font-size: var(--text-lg); line-height: 1.2; color: var(--fg); }
-  .lane__count { font-size: var(--text-sm); color: var(--fg-muted); }
-  @media (max-width: 1023.98px) {
-    .lane__head { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; align-items: center; column-gap: var(--space-4); padding: var(--space-4) var(--space-5); }
-    .lane__n { grid-row: span 2; font-size: 2.25rem; }
-    .lane__name { margin: 0; }
-    .lane__stat { display: none; }
-  }
-  /* Every card of every lane has one width, whatever the size of its family: one column on phones, two from 720 px and
-     three from 1100 px, so a lane with fewer protocols leaves free cells. From 720 px a faint band of the family tint
-     runs behind the whole lane row (its head, its cards and the free cells), so a free cell reads as part of the lane. */
+
   .lane__cards { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
-  @media (min-width: 720px) {
-    .lanes { gap: var(--space-8); }
-    .lane__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .lane::before {
-      content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--space-3)); pointer-events: none;
-      border-radius: var(--radius-xl); background: var(--lane-band);
-    }
+  @container lanes (min-width: 40rem) {
+    .lane__cards:not([data-count='1']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (min-width: 1100px) {
-    .lane__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @container lanes (min-width: 62rem) {
+    .lane__cards[data-count='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
-  .lane { --lane-band: color-mix(in oklab, var(--family-fill) 7%, transparent); }
+  /* Three narrow cards side by side (a 62rem to 75rem lane): a smaller name and tighter sides, so names keep to two lines. */
+  @container lanes (62rem <= width < 75rem) {
+    .lane__cards[data-count='3'] .pcard__name { font-size: var(--text-lg); }
+    .lane__cards[data-count='3'] :is(.pcard__plate, .pcard__body, .pcard__foot) { padding-inline: var(--space-4); }
+  }
 
   /* A protocol card: a family plate on top (the bubble and the status), then name, role, summary and a footer. */
   /* No size container on the card: containment would stop it from being a subgrid of its lane (below). */
   .card.pcard { padding: 0; gap: 0; overflow: hidden; }
   .pcard__plate {
+    --rings-at: 2.6rem 50%;
     position: relative; isolation: isolate;
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-4);
     padding: var(--space-4) var(--space-5);
@@ -601,7 +598,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   }
   .pcard__plate::before {
     content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.7;
-    background: repeating-radial-gradient(circle at 2.6rem 50%, transparent 0 21px, var(--family-line) 21px 22px);
+    background: repeating-radial-gradient(circle at var(--rings-at), transparent 0 21px, var(--family-line) 21px 22px);
     mask-image: linear-gradient(to right, #000 30%, transparent 85%);
     -webkit-mask-image: linear-gradient(to right, #000 30%, transparent 85%);
   }
@@ -633,19 +630,81 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .pcard__facts time { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 500; }
   .pcard .activity { width: 100%; }
   .card.pcard { display: flex; flex-direction: column; }
-  /* From 720 px the cards of a row share their row tracks (plate, text, facts, activity strip) through subgrid, so the
-     dashed dividers, the fact labels and the activity strips of a lane line up whatever wraps in one card. A card alone
-     in its row (phones) keeps its own height. */
-  @media (min-width: 720px) {
-    .card.pcard { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; }
+  /* Cards that share a row share its row tracks (plate, text, facts, activity strip) through subgrid, so the dashed
+     dividers, the fact labels and the activity strips of a lane line up whatever wraps in one card. A card alone in
+     its row (phones, the wide card) keeps its own height. */
+  @container lanes (min-width: 40rem) {
+    .lane__cards:not([data-count='1']) > .card.pcard { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; }
     /* The text keeps its own line heights in a taller row (the summary stays clamped to its lines). */
-    .card.pcard > .pcard__body { align-content: start; }
-    .card.pcard > .pcard__foot { grid-row: span 2; grid-template-rows: subgrid; align-content: normal; margin-top: 0; }
+    .lane__cards:not([data-count='1']) > .card.pcard > .pcard__body { align-content: start; }
+    .lane__cards:not([data-count='1']) > .card.pcard > .pcard__foot { grid-row: span 2; grid-template-rows: subgrid; align-content: normal; margin-top: 0; }
   }
-  /* Narrow cards (three to a lane from 1100 to 1279 px): a smaller name and tighter sides, so names keep to two lines. */
-  @media (min-width: 1100px) and (max-width: 1279.98px) {
-    .pcard__name { font-size: var(--text-lg); }
-    .pcard__plate, .pcard__body, .pcard__foot { padding-inline: var(--space-4); }
+  /* Two cards in a lane of 75rem or more are wide enough to set the facts and the activity strip side by side in one
+     row of the foot, so the card is a row shorter; the row tracks stay shared, so both cards still line up. */
+  @container lanes (min-width: 75rem) {
+    .lane__cards[data-count='2'] > .card.pcard { grid-row: span 3; }
+    .lane__cards[data-count='2'] > .card.pcard > .pcard__foot {
+      grid-row: auto; grid-template-rows: none; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      align-items: end; column-gap: var(--space-6);
+    }
+  }
+  /* The wide card: the plate as a column on the left, the name, role, whole summary and facts beside it, and the
+     activity strip along the foot. From a 70rem lane the facts take a column of their own on the right. */
+  @container lanes (min-width: 40rem) {
+    .lane__cards[data-count='1'] > .card.pcard {
+      display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+      grid-template-areas: 'plate body' 'plate facts' 'strip strip';
+    }
+    .lane__cards[data-count='1'] > .pcard > .pcard__plate {
+      --rings-at: 50% 2.9rem;
+      grid-area: plate; grid-template-columns: auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: start; justify-items: start;
+      row-gap: var(--space-3); padding: var(--space-5);
+    }
+    .lane__cards[data-count='1'] > .pcard > .pcard__plate::before {
+      mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
+    }
+    .lane__cards[data-count='1'] > .pcard .pcard__plate .status, .lane__cards[data-count='1'] > .pcard .pcard__go { grid-column: auto; }
+    .lane__cards[data-count='1'] > .pcard .pcard__go { align-self: end; }
+    .lane__cards[data-count='1'] > .pcard > .pcard__body { grid-area: body; align-content: start; padding: var(--space-5) var(--space-6) var(--space-4); }
+    .lane__cards[data-count='1'] > .pcard .pcard__summary { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; max-width: 80ch; }
+    .lane__cards[data-count='1'] > .pcard > .pcard__foot { display: contents; }
+    .lane__cards[data-count='1'] > .pcard .pcard__facts { grid-area: facts; align-self: end; max-width: 36rem; padding: 0 var(--space-6) var(--space-5); }
+    .lane__cards[data-count='1'] > .pcard .activity { grid-area: strip; padding: var(--space-4) var(--space-6) var(--space-5); border-top: 1px dashed var(--border); }
+  }
+  @container lanes (min-width: 70rem) {
+    .lane__cards[data-count='1'] > .card.pcard {
+      grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) minmax(15rem, 19rem);
+      grid-template-areas: 'plate body facts' 'strip strip strip';
+    }
+    .lane__cards[data-count='1'] > .pcard .pcard__facts {
+      grid-template-columns: minmax(0, 1fr); align-self: stretch; align-content: start; gap: var(--space-4);
+      padding: var(--space-6) var(--space-6) var(--space-5); border-left: 1px dashed var(--border);
+    }
+  }
+  /* Three cards in a lane too narrow for three side by side: the third goes under the other two, wide. */
+  @container lanes (40rem <= width < 62rem) {
+    .lane__cards[data-count='3'] > .card.pcard:nth-child(3) {
+      grid-column: 1 / -1; grid-row: auto; grid-template-rows: none; row-gap: 0;
+      grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+      grid-template-areas: 'plate body' 'plate facts' 'strip strip';
+    }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__plate {
+      --rings-at: 50% 2.9rem;
+      grid-area: plate; grid-template-columns: auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: start; justify-items: start;
+      row-gap: var(--space-3); padding: var(--space-5);
+    }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__plate::before {
+      mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
+    }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__plate .status, .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__go { grid-column: auto; }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__go { align-self: end; }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__body { grid-area: body; align-content: start; padding: var(--space-5) var(--space-6) var(--space-4); }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__summary { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; max-width: 80ch; }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__foot { display: contents; }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__facts { grid-area: facts; align-self: end; max-width: 36rem; padding: 0 var(--space-6) var(--space-5); }
+    .lane__cards[data-count='3'] > .pcard:nth-child(3) .activity { grid-area: strip; padding: var(--space-4) var(--space-6) var(--space-5); border-top: 1px dashed var(--border); }
   }
   /* Hover and press: the card lifts with a family glow, the plate deepens, the bubble turns and the arrow travels. */
   .pcard:hover .pcard__plate { background: var(--family-block-strong); }
@@ -728,6 +787,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .home { gap: var(--space-9); }
     .home__head, .start__intro { margin-bottom: var(--space-4); }
     .hero__actions .btn { flex: 1 1 100%; }
+    .lanes { gap: var(--space-7); }
     .lane__cards { gap: var(--space-4); }
     .pcard__plate { padding-block: var(--space-3); }
     .pcard .pcard__plate .monogram--disc[data-family] { width: 2.75rem; font-size: 0.8125rem; }
