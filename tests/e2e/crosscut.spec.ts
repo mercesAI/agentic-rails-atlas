@@ -234,6 +234,33 @@ test('glossary: anchors exist and the filter narrows the list', async ({ page })
   expect(await page.locator('.cc-gl-defs').first().evaluate(() => [...document.querySelectorAll('.cc-gl-defs')].some((d) => d.textContent?.includes('`')))).toBe(false);
 });
 
+test('glossary on a phone: every letter and Stubs show at once, and a letter link lands clear of the bar', async ({ page }) => {
+  test.skip(test.info().project.name !== 'mobile', 'phones only');
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/glossary/');
+    const bar = await page.locator('.cc-letters').evaluate((ul) => {
+      const box = ul.getBoundingClientRect();
+      const links = [...ul.querySelectorAll('a')].map((a) => a.getBoundingClientRect());
+      return {
+        scrolls: ul.scrollWidth > ul.clientWidth + 1,
+        outside: links.filter((r) => r.left < box.left - 0.5 || r.right > box.right + 0.5).length,
+        small: links.filter((r) => r.width < 24 || r.height < 24).length,
+        rows: new Set(links.map((r) => Math.round(r.top))).size,
+      };
+    });
+    expect(bar, `${width} px`).toEqual({ scrolls: false, outside: 0, small: 0, rows: width >= 368 ? 2 : 3 });
+    await page.goto('/glossary/#letter-m');
+    await page.locator('#gl-q[data-bound]').waitFor({ state: 'attached' });
+    const land = await page.evaluate(() => {
+      const b = document.querySelector('.cc-letters-bar')!.getBoundingClientRect();
+      return { bar: b.bottom, head: document.getElementById('letter-m')!.getBoundingClientRect().top };
+    });
+    expect(land.head, `${width} px`).toBeGreaterThanOrEqual(land.bar);
+    await expect(page.locator('.cc-letters a[aria-current]')).toHaveText('M');
+  }
+});
+
 test('library: filters show as chips, and export downloads a BibTeX file', async ({ page }) => {
   await page.goto('/library/');
   await settle(page);

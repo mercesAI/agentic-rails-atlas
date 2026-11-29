@@ -413,12 +413,14 @@
 .cc-gl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
 .cc-gl-tools .cc-count { flex-basis: 100%; }
 .cc-gl-proto { min-width: 12rem; font-size: var(--text-base); cursor: pointer; }
-/* The letter bar sticks under the site header; a letter with no visible term is disabled while a filter is set. */
+/* The letter bar sticks under the site header where it fits (lib/glossary-filter.ts sets data-static where it would
+   take more than an eighth of the screen's height); a letter with no visible term is disabled while a filter is set. */
 .cc-letters-bar {
   position: sticky; top: calc(var(--header-h) + 1px); z-index: 10; margin: 0 calc(-1 * var(--space-3)) var(--space-4);
   padding: var(--space-2) var(--space-3); background: color-mix(in srgb, var(--bg) 88%, transparent);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: var(--radius-md); box-shadow: 0 1px 0 var(--border);
 }
+.cc-letters-bar[data-static] { position: static; }
 .cc-letters { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
 .cc-letters a {
   display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 0.35rem;
@@ -431,18 +433,21 @@
 .cc-letters__stubs { margin-left: auto; }
 .cc-letters__stubs a { font-family: var(--font-body); padding: 0 0.6rem; }
 /* The root's scroll-padding already clears the site header; jump targets and anything that takes focus under the bar
-   also clear the bar (--gl-bar: its height, set by lib/glossary-filter.ts, as it grows when the letters wrap). */
-.cc-letters-bar ~ * :where(a[href], button, input, select, summary, [tabindex]) { scroll-margin-top: var(--gl-bar, 3rem); }
+   also clear the bar (--gl-bar: its height, set by lib/glossary-filter.ts, as it grows when the letters wrap; 0 when
+   the bar does not stick). Until the script has measured it, --gl-bar-rest is the bar's height in CSS: one row, two
+   rows of letters on phones, three below 368 px. */
+.cc-letters-bar ~ * { --gl-bar-rest: 3rem; }
+.cc-letters-bar ~ * :where(a[href], button, input, select, summary, [tabindex], h2[id]) { scroll-margin-top: var(--gl-bar, var(--gl-bar-rest)); }
 .cc-gl-letter {
   display: flex; align-items: baseline; gap: var(--space-3); margin-top: var(--space-8); padding-bottom: var(--space-2);
-  font-size: var(--text-2xl); border-bottom: 1px solid var(--border-strong); scroll-margin-top: var(--gl-bar, 3rem);
+  font-size: var(--text-2xl); border-bottom: 1px solid var(--border-strong); scroll-margin-top: var(--gl-bar, var(--gl-bar-rest));
 }
 .gl-group:first-of-type .cc-gl-letter { margin-top: var(--space-4); }
 .cc-gl-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .cc-gl-results[hidden] { display: none; }
 .cc-gl-term {
   display: grid; gap: var(--space-2) var(--space-8); padding: var(--space-5) var(--space-3); margin-inline: calc(-1 * var(--space-3));
-  border-bottom: 1px solid var(--border); border-radius: var(--radius-md); scroll-margin-top: var(--gl-bar, 3rem);
+  border-bottom: 1px solid var(--border); border-radius: var(--radius-md); scroll-margin-top: var(--gl-bar, var(--gl-bar-rest));
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 .cc-gl-term:hover { background: color-mix(in srgb, var(--surface-hover) 55%, transparent); }
@@ -754,10 +759,14 @@ a.cc-stack-block:active { translate: 0 0; scale: 0.98; transition-duration: 60ms
   .cc-lib-select { max-width: none; width: 100%; }
   .cc-lib-facet { flex: 1 1 calc(50% - var(--space-2)); }
   .cc-lib-kinds { flex-basis: 100%; margin-right: 0; }
-  /* Glossary: the letter bar scrolls sideways in one row. */
-  .cc-letters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .cc-letters::-webkit-scrollbar { display: none; }
+  /* Glossary: every letter and Stubs show at once, in even cells of at least 24 px: two rows from about 370 px, three
+     on the narrowest phones. Stubs takes the last three cells of the last row. */
+  .cc-letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.5rem, 1fr)); gap: 2px 0; }
+  .cc-letters a { display: grid; width: 100%; min-width: 0; height: 1.75rem; padding: 0; }
+  .cc-letters__stubs { grid-column: span 3 / -1; margin-left: 0; }
+  .cc-letters__stubs a { padding: 0 0.4rem; }
   .cc-letters-bar { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); border-radius: 0; }
+  .cc-letters-bar ~ * { --gl-bar-rest: calc(2 * 1.75rem + 2px + 2 * var(--space-2)); }
   .cc-gl-proto { flex: 1 1 10rem; min-width: 0; }
   /* Control points: one stage at a time beside the protocol column. */
   :root.js .cc-points__stages { display: flex; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)) var(--space-3); padding: 0.2rem var(--gutter) 0.35rem; }
@@ -784,6 +793,10 @@ a.cc-stack-block:active { translate: 0 0; scale: 0.98; transition-duration: 60ms
 @media (max-width: 359.98px) {
   .cc-points__corner, .cc-points__table tbody th[scope='row'] { width: 6.5rem; }
   .cc-points__table :is(th, td) { padding-inline: 0.6rem; }
+}
+/* Fewer than fourteen 24 px letter cells fit in a row: the glossary letters take three rows. */
+@media (max-width: 367.98px) {
+  .cc-letters-bar ~ * { --gl-bar-rest: calc(3 * 1.75rem + 4px + 2 * var(--space-2)); }
 }
 
 /* ================================================================ print */
