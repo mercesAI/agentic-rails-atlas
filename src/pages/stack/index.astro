@@ -15,6 +15,8 @@ import '../../components/crosscut/crosscut.css';
 const protocols = await loadProtocolInfos();
 const placed = protocols.filter((p) => p.layerPrimary);
 const missing = protocols.filter((p) => !p.layerPrimary);
+// Paper is too narrow for eight protocol columns: print shows the map as two halves of four columns each.
+const halves = [placed.slice(0, Math.ceil(placed.length / 2)), placed.slice(Math.ceil(placed.length / 2))].filter((h) => h.length > 0);
 const rows = layerRows();
 let primary = 0;
 let secondary = 0;
@@ -57,6 +59,10 @@ for (const p of placed) for (const r of rows) {
     <div class="cc-wide">
       <div class="cc-frame cc-stackmap" role="region" aria-labelledby="stack-cap" tabindex="0">
         <StackMap protocols={protocols} captionId="stack-cap" />
+      </div>
+      {/* Print only (crosscut.css): the same map in two halves that fit the page; not shown, read or indexed on screen. */}
+      <div class="cc-stackmap-print" data-pagefind-ignore>
+        {halves.map((h, i) => <StackMap protocols={h} captionId={`stack-cap-print-${i + 1}`} />)}
       </div>
     </div>
     <p class="cc-note cc-after">

@@ -753,6 +753,8 @@ a.cc-stack-block:active { translate: 0 0; scale: 0.98; transition-duration: 60ms
 .stackmap tfoot :is(th, td) { padding-block: 0.7rem; border-top: 1px solid var(--border-strong); background: var(--surface); }
 .stackmap__family { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--text-xs); line-height: 1.3; color: var(--fg-muted); text-align: left; }
 .stackmap__family .dot { flex: none; }
+/* The two halves of four columns that print in place of the map (stack/index.astro); never shown on screen. */
+.cc-stackmap-print { display: none; }
 
 /* ================================================================ phones */
 @media (max-width: 640px) {
@@ -881,6 +883,23 @@ a.cc-stack-block:active { translate: 0 0; scale: 0.98; transition-duration: 60ms
   .cc-ctrl-btn { min-height: 0; padding: 0.1rem 0; }
   .cc-radar__panel { visibility: visible; grid-area: auto; }
   .cc-ctrl-panel, .cc-ctrl-levels, .cc-points__stages, .cc-lib-tools, .cc-lib-status, .cc-busy, .cc-expand { display: none !important; }
+  /* The stack map: two halves of four protocol columns, each the page width, in place of the eight-column map. */
+  .cc-stackmap { display: none !important; }
+  .cc-stackmap-print { display: grid; gap: 6mm; }
+  .cc-stackmap-print .stackmap { width: 100% !important; table-layout: fixed; font-size: 9pt; break-inside: avoid; }
+  .cc-stackmap-print .stackmap__corner { width: 7.5rem; }
+  .cc-stackmap-print .stackmap :is(thead th:first-child, tbody th, tfoot th) { position: static; }
+  .cc-stackmap-print .stackmap tbody td { height: 3.4rem; }
+  .cc-stackmap-print .cc-stack-block { min-height: 2.6rem; max-width: 10rem; padding: 0.3rem 0.4rem; }
+  /* The methodology claims table: number columns hug their figures, the share bar shrinks and the freshness badge
+     may wrap under its date, so all eight columns fit the page. */
+  .cc-claims { overflow: visible; }
+  .cc-claims table { width: 100%; font-size: 9pt; }
+  .cc-claims :is(th, td) { padding: 0.3rem 0.4rem; }
+  .cc-claims tbody th[scope='row'] { white-space: normal; }
+  .cc-claims .cc-bar { min-width: 2.5rem; }
+  .cc-claims .fresh { align-items: baseline; gap: 0.35em; min-height: 0; padding: 0; white-space: normal; background: none; border: 0; }
+  .cc-claims .fresh > span:not(.sr-only) { min-width: 0; }
   .cc-diff-groups .cc-cell__detail { display: block !important; }
   .cc-diff-group__more > summary, .cc-radar-more > summary { display: none; }
   .cc-diff-group__h { padding-right: 0; }
