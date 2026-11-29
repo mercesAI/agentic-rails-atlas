@@ -23,6 +23,22 @@ async function scrollThrough(page: Page) {
   });
 }
 
+/**
+ * Waits until the right rail is still: filled by the page script, and either fully shown or hidden. The rail fades in
+ * once it is filled and again when it stops standing aside (back from the source list at the foot of the page, or
+ * past a wide block), so a contrast check made during the fade measures its muted text at part opacity.
+ */
+async function railSettled(page: Page) {
+  await page.waitForFunction(() => {
+    const inner = document.querySelector<HTMLElement>('.proto__right-inner');
+    // No rail at this width (it shows from 1280 px).
+    if (!inner || inner.getClientRects().length === 0) return true;
+    if (!inner.hasAttribute('data-ready')) return false;
+    const cs = getComputedStyle(inner);
+    return cs.visibility === 'hidden' || cs.opacity === '1';
+  });
+}
+
 test.describe('protocol page template', () => {
   test.skip(slugs.length === 0, 'no protocol content yet');
 
@@ -126,6 +142,7 @@ test.describe('protocol page template', () => {
           await page.addInitScript((t) => localStorage.setItem('atlas:theme', t), theme);
           await page.goto(`/p/${slug}/`);
           await scrollThrough(page);
+          await railSettled(page);
           const results = await new AxeBuilder({ page })
             .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
             .analyze();
@@ -144,6 +161,7 @@ test.describe('protocol page template', () => {
           await page.goto(`/p/${slug}/`);
           // The figure script has checked every figure once (each lazy one included).
           await page.waitForFunction(() => document.querySelectorAll('.diagram-figure[data-rendered="true"]:not([data-measured])').length === 0);
+          await railSettled(page);
           expect(await page.evaluate(() => window.scrollY)).toBe(0);
           const results = await new AxeBuilder({ page })
             .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
