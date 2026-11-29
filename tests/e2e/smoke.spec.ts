@@ -34,9 +34,9 @@ test.describe('smoke', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await page.keyboard.press('/');
-    await expect(page.getByRole('combobox')).toBeFocused();
+    await expect(page.getByRole('combobox', { name: /^Search pages/ })).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('combobox')).toBeHidden();
+    await expect(page.getByRole('combobox', { name: /^Search pages/ })).toBeHidden();
   });
 
   for (const theme of ['dark', 'light'] as const) {

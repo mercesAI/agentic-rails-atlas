@@ -265,6 +265,69 @@ test.describe('home universe on a large monitor', () => {
   });
 });
 
+test.describe('home universe captions on the wide chart', () => {
+  // The chart's canvas is capped by the window's height too, so these sizes cover canvases from 887 px (no taglines)
+  // and 904 px (taglines at their narrowest) to the widest the page gives (1112 px).
+  const SIZES = [[1024, 768], [1024, 900], [1280, 800], [1280, 900], [1440, 900], [1920, 1080], [2560, 1440]] as const;
+  for (const [w, h] of SIZES) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`no caption meets another bubble, caption or guide label at ${w}x${h}, every view (${theme})`, async ({ page }) => {
+        // The viewport is set here, so one project is enough.
+        test.skip(test.info().project.name !== 'desktop', 'desktop project only');
+        await page.setViewportSize({ width: w, height: h });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.addInitScript((t) => localStorage.setItem('atlas:theme', t), theme);
+        await page.goto('/');
+        await hydrated(page);
+        const stage = page.locator('.universe__inline .universe__stage');
+        for (const label of MODES) {
+          await stage.getByRole('group', { name: 'Layout' }).getByRole('button', { name: label, exact: true }).click();
+          await expect(stage).toHaveAttribute('data-mode', /.+/);
+          await page.mouse.move(1, 1);
+          // Each caption row with the patch of plate color behind it (a 3 px spread shadow), against every other disc,
+          // every caption of another bubble and every label of the guide layer.
+          const hits = await stage.evaluate((s) => {
+            const out: string[] = [];
+            const bubbles = [...s.querySelectorAll<HTMLElement>('.universe__canvas a.ub')];
+            const discs = bubbles.map((a) => {
+              const r = a.querySelector('.ub__disc')!.getBoundingClientRect();
+              return { slug: a.dataset.slug ?? '', cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: r.width / 2 };
+            });
+            const caps = bubbles.flatMap((a) =>
+              [...a.querySelectorAll('.ub__below > :is(.ub__tagline, .ub__status, .ub__name, .ub__date)')]
+                .filter((el) => getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0)
+                .map((el) => {
+                  const r = el.getBoundingClientRect();
+                  return { slug: a.dataset.slug ?? '', kind: el.className.split(' ')[0], x0: r.left - 3, y0: r.top - 3, x1: r.right + 3, y1: r.bottom + 3 };
+                }),
+            );
+            const guides = [...s.querySelectorAll('.universe__svg--wide .u-guides:not(.u-guides--leaving) :is(text:not(:has(tspan)), tspan)')]
+              .filter((t) => getComputedStyle(t).display !== 'none' && t.getClientRects().length > 0)
+              .map((t) => {
+                const r = t.getBoundingClientRect();
+                return { text: t.textContent ?? '', left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+              });
+            const meet = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) =>
+              Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.5;
+            for (const c of caps) {
+              for (const d of discs) {
+                if (d.slug === c.slug) continue;
+                const nx = Math.max(c.x0, Math.min(d.cx, c.x1));
+                const ny = Math.max(c.y0, Math.min(d.cy, c.y1));
+                if (Math.hypot(nx - d.cx, ny - d.cy) < d.r - 0.5) out.push(`${c.slug} ${c.kind} meets the ${d.slug} disc`);
+              }
+              for (const o of caps) if (o.slug > c.slug && meet(c, o)) out.push(`${c.slug} ${c.kind} meets ${o.slug} ${o.kind}`);
+              for (const g of guides) if (meet(c, { x0: g.left, y0: g.top, x1: g.right, y1: g.bottom })) out.push(`${c.slug} ${c.kind} meets "${g.text}"`);
+            }
+            return out;
+          });
+          expect(hits, `${label} at ${w}x${h} (${theme})`).toEqual([]);
+        }
+      });
+    }
+  }
+});
+
 test.describe('home universe (under 710 px)', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 1440) >= 710, 'mobile only');
 
@@ -309,8 +372,8 @@ test.describe('home universe (under 710 px)', () => {
     const stage = page.locator('.universe__portrait .universe__stage--inline');
     const card = stage.locator('.universe__aside');
     await expect(card).toBeHidden();
-    // The bubbles are one Tab stop: Tab from the persona picker lands on it and opens its card.
-    await stage.locator('.u-persona summary').focus();
+    // The bubbles are one Tab stop: Tab from the persona picker (a native list on a phone) lands on it and opens its card.
+    await stage.getByRole('combobox', { name: 'Persona' }).focus();
     await page.keyboard.press('Tab');
     const slug = (await page.evaluate(() => document.activeElement?.getAttribute('data-slug'))) ?? '';
     expect(slug).not.toBe('');
@@ -371,7 +434,7 @@ test.describe('command palette', () => {
     await page.goto('/');
     await shortcutsReady(page);
     await page.keyboard.press('/');
-    const field = page.getByRole('combobox');
+    const field = page.getByRole('combobox', { name: /^Search pages/ });
     await expect(field).toBeFocused();
     await expect(page.locator('dialog.command-palette')).toHaveAttribute('tabindex', '-1');
     await expect(page.locator('.palette__list')).toHaveAttribute('tabindex', '-1');
@@ -398,7 +461,7 @@ test.describe('command palette', () => {
     await page.goto('/');
     await shortcutsReady(page);
     await page.keyboard.press('/');
-    const field = page.getByRole('combobox');
+    const field = page.getByRole('combobox', { name: /^Search pages/ });
     await field.fill('mandate');
     await expect.poll(() => page.locator('.palette__item').count(), { timeout: 10_000 }).toBeGreaterThan(9);
     const n = await page.locator('.palette__item').count();
@@ -417,7 +480,7 @@ test.describe('command palette', () => {
     await page.goto('/');
     await shortcutsReady(page);
     await page.keyboard.press('/');
-    const field = page.getByRole('combobox');
+    const field = page.getByRole('combobox', { name: /^Search pages/ });
     await field.fill('refund');
     await expect(page.locator('.palette__kind', { hasText: 'full text' }).first()).toBeVisible({ timeout: 10_000 });
     const stale = await page.evaluate(async () => {
