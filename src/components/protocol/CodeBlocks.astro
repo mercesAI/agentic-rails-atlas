@@ -13,6 +13,7 @@ import Breakable from '../ui/Breakable.astro';
 import Cite from '../ui/Cite.astro';
 import DatedText from '../ui/DatedText.astro';
 import ExternalLink from '../ui/ExternalLink.astro';
+import { codeIsWide } from './lib/code-width';
 
 interface Snippet {
   title: string;
@@ -44,10 +45,7 @@ const langOf = (l: string): Lang | 'plaintext' => {
   const k = l.toLowerCase();
   return k in bundledLanguages ? (k as Lang) : 'plaintext';
 };
-/** Characters of code that fit the reading measure (46rem minus the padding) in the 14 px mono face. */
-const MEASURE_CHARS = 80;
-const longest = Math.max(0, ...snippets.flatMap((s) => s.code.split('\n').map((line) => line.replace(/\t/g, '  ').length)));
-const wide = longest > MEASURE_CHARS;
+const wide = codeIsWide(snippets);
 /** Splits text at YYYY-MM-DD dates: odd entries are dates. */
 const DATE_SPLIT = /(\d{4}-\d{2}-\d{2})/;
 const pieces = (text: string) => text.split(DATE_SPLIT);

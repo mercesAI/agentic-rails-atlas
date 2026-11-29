@@ -4,6 +4,7 @@ import Section from '../Section.astro';
 import CodeBlocks from '../CodeBlocks.astro';
 import type { ProtocolPageContext } from '../lib/load';
 import { countLabel, listJoin } from '../lib/quiz';
+import { codeIsWide } from '../lib/code-width';
 
 export interface Props {
   ctx: ProtocolPageContext;
@@ -16,7 +17,7 @@ const lead = data
   ? `${countLabel(data.snippets.length, 'snippet')} in ${listJoin(languages)}, each with its SDK and version${data.labs.length ? `, plus ${countLabel(data.labs.length, 'local lab')}` : ''}.`
   : '';
 ---
-<Section id="n-code" class="psec--build" missing={data ? null : `${ctx.contentPath}code.json`}>
+<Section id="n-code" class="psec--build" wideHead={data ? codeIsWide(data.snippets) : false} missing={data ? null : `${ctx.contentPath}code.json`}>
   {data && <p class="section-lede">{lead}</p>}
   {data && <CodeBlocks snippets={data.snippets} labs={data.labs} />}
 </Section>
