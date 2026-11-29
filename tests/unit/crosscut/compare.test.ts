@@ -5,12 +5,14 @@ import {
   diffSummary,
   filterDimensions,
   groupOf,
+  groupRows,
   groupsFor,
   indexCells,
   protocolsWithCells,
 } from '../../../src/components/crosscut/lib/compare';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import DiffTable from '../../../src/components/crosscut/DiffTable';
 import { buildProtocolInfos } from '../../../src/components/crosscut/lib/protocols';
 import { CiteMarker } from '../../../src/components/crosscut/parts';
 
@@ -73,6 +75,28 @@ describe('pick two diff', () => {
   });
   it('knows which protocols have cells', () => {
     expect([...protocolsWithCells(cells)].sort()).toEqual(['ap2', 'x402']);
+  });
+  it('splits the rows by group in display order, leaving out empty groups', () => {
+    const groups = groupRows(diffProtocols(dims, idx, 'x402', 'ap2'));
+    expect(groups.map((g) => [g.id, g.rows.map((r) => r.dimension.id)])).toEqual([
+      ['overview', ['primary-job']],
+      ['mechanics', ['transports']],
+      ['economics', ['who-pays']],
+      ['other', ['brand-new']],
+    ]);
+  });
+  it('folds each group under its heading, the first open, with ids that links can open', () => {
+    const infos = buildProtocolInfos([]);
+    const [a, b] = [infos.find((p) => p.slug === 'x402')!, infos.find((p) => p.slug === 'ap2')!];
+    const html = renderToStaticMarkup(createElement(DiffTable, { a, b, dimensions: dims, cells, numbers: {}, tableId: 't' }));
+    const folds = [...html.matchAll(/<details id="diff-fold-([a-z-]+)"[^>]*>/g)];
+    expect(folds.map((m) => m[1])).toEqual(['overview', 'mechanics', 'economics', 'other']);
+    expect(folds.map((m) => / open=""/.test(m[0]))).toEqual([true, false, false, false]);
+    expect(html).toContain('<h3 id="diff-g-mechanics" class="cc-diff-group__h" data-opens="diff-fold-mechanics">');
+    expect(html).toContain('id="diff-transports"');
+    expect(html).toContain('data-print-open=""');
+    // The details start folded with the script only: the static markup says "auto".
+    expect(html).toMatch(/^<div id="t" class="cc-diff-groups" data-details="auto">/);
   });
 });
 

@@ -163,6 +163,13 @@ export function diffProtocols(dims: Dimension[], cells: CellIndex, a: string, b:
   });
 }
 
+/** Rows split by dimension group, in display order (the pick-two table folds each group under its heading). */
+export function groupRows<T extends { dimension: Dimension }>(rows: T[]): { id: string; label: string; rows: T[] }[] {
+  return groupsFor(rows.map((r) => r.dimension))
+    .map((g) => ({ ...g, rows: rows.filter((r) => groupOf(r.dimension).id === g.id) }))
+    .filter((g) => g.rows.length > 0);
+}
+
 export function diffSummary(rows: DiffRow[]): Record<DiffStatus, number> {
   const out: Record<DiffStatus, number> = { same: 0, different: 0, missing: 0 };
   for (const r of rows) out[r.status] += 1;

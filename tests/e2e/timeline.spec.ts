@@ -20,6 +20,39 @@ async function openFilters(page: Page) {
   if (narrow(page) && (await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
 }
 
+/**
+ * Tabs from the first chip of a row to its last and checks that every chip that takes focus shows whole, clear of the
+ * row's edge fades (on phones a row keeps one line and scrolls sideways). Returns the number of chips visited.
+ */
+async function tabThroughChipRow(page: Page, first: string): Promise<number> {
+  const start = page.locator(first).first();
+  await start.focus();
+  await start.evaluate((el) => el.closest('.tl-chips__list')?.setAttribute('data-test-row', ''));
+  let visited = 0;
+  for (;;) {
+    const box = await page.evaluate(() => {
+      const chip = document.activeElement as HTMLElement | null;
+      const row = chip?.closest<HTMLElement>('.tl-chips__list[data-test-row]');
+      if (!chip || !row) {
+        document.querySelector('[data-test-row]')?.removeAttribute('data-test-row');
+        return null;
+      }
+      const r = chip.getBoundingClientRect();
+      const l = row.getBoundingClientRect();
+      const fadeStart = parseFloat(getComputedStyle(row).paddingLeft) - 4;
+      return { text: chip.innerText.trim(), left: r.left - l.left, right: l.right - r.right, fadeStart, scrolls: row.scrollWidth > row.clientWidth };
+    });
+    if (!box) return visited;
+    visited += 1;
+    if (box.scrolls) {
+      // The left fade ends where the 2 px ring (2 px outside the chip) starts; the right fade is 2rem wide.
+      expect(box.left, `${box.text}: left edge`).toBeGreaterThanOrEqual(box.fadeStart + 3.5);
+      expect(box.right, `${box.text}: right edge`).toBeGreaterThanOrEqual(32 + 3.5);
+    }
+    await page.keyboard.press('Tab');
+  }
+}
+
 test.describe('/timeline/', () => {
   test('the chart starts on the first screen, fitted to its events', async ({ page }) => {
     await page.goto('/timeline/');
@@ -132,6 +165,19 @@ test.describe('/timeline/', () => {
     await openFilters(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
+
+  test('on a phone every filter chip shows whole when Tab reaches it', async ({ page }) => {
+    test.skip(test.info().project.name !== 'mobile', 'the chip rows scroll sideways on phones only');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/timeline/');
+      await ready(page);
+      await openFilters(page);
+      for (const row of ['tl-f-lanes', 'tl-f-kinds', 'tl-f-conf']) {
+        expect(await tabThroughChipRow(page, `[aria-labelledby="${row}"] .tl-chip:not(:disabled)`)).toBeGreaterThan(1);
+      }
+    }
+  });
 });
 
 test.describe('/whats-new/', () => {
@@ -175,6 +221,17 @@ test.describe('/whats-new/', () => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/whats-new/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+
+  test('on a phone every lane chip shows whole when Tab reaches it', async ({ page }) => {
+    test.skip(test.info().project.name !== 'mobile', 'the chip row scrolls sideways on phones only');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/whats-new/');
+      await page.locator('[data-wn][data-wn-ready]').waitFor();
+      const chips = await page.locator('button[data-wn-lane]').count();
+      expect(await tabThroughChipRow(page, 'button[data-wn-lane]')).toBe(chips);
+    }
   });
 });
 

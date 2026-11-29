@@ -4,6 +4,7 @@
  * puts every term back in its letter group when it is cleared. The sticky letter bar disables the letters that
  * have no visible term while a filter is set, and marks the letter in view.
  */
+import { fragmentId } from '../../../lib/url-fragment';
 import { rankFrom } from './glossary';
 
 interface Entry {
@@ -109,10 +110,14 @@ function bind(): void {
   if (bar) {
     let raf = 0;
     let landing = 0;
-    // Jump targets and focused controls clear the bar by its height (crosscut.css --gl-bar), which grows when the
-    // letters wrap to a second row.
+    // The bar sticks under the header only where it fits: at most an eighth of the screen's height (one row of
+    // letters on wide screens, two on most phones). Taller, it stays at the top of the list. Jump targets and focused
+    // controls clear a sticky bar by its height (crosscut.css --gl-bar). Measured when the bar changes size (a new
+    // width), never on a height change alone, so a phone's toolbars showing and hiding do not flip it mid-scroll.
     const measure = () => {
-      bar.parentElement?.style.setProperty('--gl-bar', `${bar.offsetHeight}px`);
+      const fits = bar.offsetHeight <= window.innerHeight / 8;
+      bar.toggleAttribute('data-static', !fits);
+      bar.parentElement?.style.setProperty('--gl-bar', `${fits ? bar.offsetHeight : 0}px`);
       const head = groups[0]?.querySelector<HTMLElement>('.cc-gl-letter');
       const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
       landing = pad + (head ? parseFloat(getComputedStyle(head).scrollMarginTop) || 0 : 0);
@@ -131,6 +136,17 @@ function bind(): void {
       if (!raf) raf = requestAnimationFrame(mark);
     };
     measure();
+    // A fresh load with an address into the list: the browser jumped there before the bar was measured, with the CSS
+    // guess of its height (a sticky bar of one row, two on phones). Where the guess was wrong (more rows, or a bar that
+    // does not stick), the target moves to where a jump lands now: clear of a sticky bar, or right under the header.
+    const id = fragmentId(location.hash);
+    const target = id ? document.getElementById(id) : null;
+    if (target && bar.parentElement?.contains(target) && bar.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
+      const top = target.getBoundingClientRect().top;
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const want = pad + (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+      if (Math.abs(top - want) > 2 && top > -target.offsetHeight && top < window.innerHeight / 2) target.scrollIntoView({ block: 'start' });
+    }
     const resized = new ResizeObserver(() => {
       measure();
       schedule();

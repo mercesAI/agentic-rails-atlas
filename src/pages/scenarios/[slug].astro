@@ -75,8 +75,10 @@ const order = dedupe([
 setPageSources(order, { page, sources, claims });
 const sourceIndex = Object.fromEntries(order.map((id, i) => [id, i + 1]));
 
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const components = { Cite, Callout, Mode, FieldTable };
+/* The rail's contents list: the body's sections, then the parts of the page after the body. */
+const bodySections = headings.filter((h) => h.depth === 2);
 
 const steps = flow ? [...flow.steps].sort((a, b) => a.n - b.n) : [];
 const actorLabel = new Map((flow?.actors ?? []).map((a) => [a.id, a.label]));
@@ -105,6 +107,7 @@ const next = all[at + 1];
   lede={meta.summary}
   lastVerified={meta.lastVerified}
   prose={false}
+  wide
   jsonLd={[articleLd({ type: 'Article', path: `/scenarios/${meta.slug}/`, headline: meta.title, description: trimDescription(meta.summary), dateModified: meta.lastVerified, keywords: meta.protocols.map(name) }), breadcrumbLd([{ name: 'Scenarios', path: '/scenarios/' }, { name: meta.title, path: `/scenarios/${meta.slug}/` }])]}
 >
   <ul slot="meta" class="scn__chips" aria-label="Protocols in this scenario">
@@ -138,8 +141,50 @@ const next = all[at + 1];
   )}
 
   <div class="scn">
-    <div class="prose scn__prose">
-      <PolishedBody><Content components={components} /></PolishedBody>
+    <div class="scn__top">
+      {/* From 1100 px a rail beside the body (hub.css): the contents, the steps by protocol and the actors, sticky while
+          the body scrolls. First in the source, so the keyboard reaches the contents before the body's links. */}
+      <div class="scn__rail" data-scn-rail data-no-copy-link>
+        <div class="card scn-rail">
+          <nav class="scn-rail__part" aria-labelledby="scn-rail-h">
+            <h2 class="scn-rail__title" id="scn-rail-h">On this page</h2>
+            <ol class="scn-rail__toc">
+              {bodySections.map((h) => <li><a href={`#${h.slug}`}><DatedText text={h.text} /></a></li>)}
+              {flow && <li class="scn-rail__after"><a href="#scn-flow-h">Flow player</a></li>}
+              {flow && <li><a href="#scn-legend-h">Which protocol owns each step</a></li>}
+              {flow && <li><a href={`#diagram-${flow.id}`}>Sequence diagram</a></li>}
+              {contextMeta && <li><a href="#scn-context-h">Actors and protocol boundaries</a></li>}
+              <li><a href="#sources">Sources</a></li>
+            </ol>
+          </nav>
+          {flow && strip.steps.length > 0 && (
+            <div class="scn-rail__part">
+              <h2 class="scn-rail__title" id="scn-rail-steps-h">Steps by protocol</h2>
+              <ol class="scn-strip scn-strip--lg" aria-hidden="true">
+                {strip.steps.map((s) => <li data-family={s.family}></li>)}
+              </ol>
+              <ul class="scn-rail__owners" aria-labelledby="scn-rail-steps-h">
+                {strip.owners.map((o) => {
+                  const p = protocolBySlug.get(o.slug);
+                  return <li data-family={p?.family}><span class="dot" data-family={p?.family} aria-hidden="true"></span><span class="scn-rail__owner">{p?.bubbleLabel ?? o.slug}</span> <span class="scn-rail__n">{o.count} {o.count === 1 ? 'step' : 'steps'}</span></li>;
+                })}
+                {strip.unowned > 0 && <li><span class="dot" aria-hidden="true"></span><span class="scn-rail__owner">Not protocol-specific</span> <span class="scn-rail__n">{strip.unowned} {strip.unowned === 1 ? 'step' : 'steps'}</span></li>}
+              </ul>
+            </div>
+          )}
+          {flow && flow.actors.length > 0 && (
+            <div class="scn-rail__part">
+              <h2 class="scn-rail__title" id="scn-rail-actors-h">Actors in the flow</h2>
+              <ul class="scn-rail__actors" aria-labelledby="scn-rail-actors-h">
+                {flow.actors.map((a) => <li><Breakable text={a.label} /></li>)}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+      <div class="prose scn__prose">
+        <PolishedBody><Content components={components} /></PolishedBody>
+      </div>
     </div>
 
     <section class="scn__flow" aria-labelledby="scn-flow-h">
@@ -161,6 +206,13 @@ const next = all[at + 1];
               <li><Chip family={protocolBySlug.get(slug)?.family}>{name(slug)}</Chip></li>
             ))}
           </ul>
+          {/* The player above and the diagram below show the same steps: the table that lists them all at once folds,
+              opens for a link into it (lib/folds.ts) and prints open. */}
+          <details class="disclosure scn__fold" id="scn-steps" data-print-open>
+            <summary>
+              <span class="scn__fold-closed">Show the step table</span><span class="scn__fold-open">Hide the step table</span>
+              <span class="scn__fold-n">{steps.length} steps: owner, control point, what an outsider can see</span>
+            </summary>
           <div class="table-wrap" role="region" aria-labelledby="scn-legend-cap" tabindex="0">
             <table class="scn__legend">
               <caption id="scn-legend-cap">Steps, owning protocol, control points and outside visibility</caption>
@@ -186,17 +238,22 @@ const next = all[at + 1];
               </tbody>
             </table>
           </div>
+          </details>
 
-          <MermaidDiagram
-            id={flow.id}
-            title={`Sequence diagram: ${flow.title}`}
-            caption={`Generated from the flow definition (spec version ${versionText}${v?.showDate ? `, dated ${v.date}` : ''}). The player above uses the same data.`}
-            alt={describeFlow(flow)}
-            altSteps={describeFlowSteps(flow)}
-            sourceOfTruth={flowSot ? { url: flowSot.url, label: flowSot.section ?? 'Specification' } : undefined}
-            generatedFrom={`src/content/flows/${flow.id}.json`}
-            level={3}
-          />
+          {/* On big monitors the drawings grow past the page column (data-breakout, global.css), so fewer of them need
+              a sideways scroll at their smallest readable scale. */}
+          <div class="scn__wide" data-breakout>
+            <MermaidDiagram
+              id={flow.id}
+              title={`Sequence diagram: ${flow.title}`}
+              caption={`Generated from the flow definition (spec version ${versionText}${v?.showDate ? `, dated ${v.date}` : ''}). The player above uses the same data.`}
+              alt={describeFlow(flow)}
+              altSteps={describeFlowSteps(flow)}
+              sourceOfTruth={flowSot ? { url: flowSot.url, label: flowSot.section ?? 'Specification' } : undefined}
+              generatedFrom={`src/content/flows/${flow.id}.json`}
+              level={3}
+            />
+          </div>
         </>
       ) : (
         <p class="scn__none">The flow <code>{meta.flow}</code> is being written.</p>
@@ -206,7 +263,9 @@ const next = all[at + 1];
     {contextMeta && (
       <section class="scn__context" aria-labelledby="scn-context-h">
         <h2 id="scn-context-h" class="scn__h2">Actors and protocol boundaries</h2>
-        <MermaidDiagram id={contextId} generatedFrom={`src/content/diagrams/${contextId}.mmd`} level={3} />
+        <div class="scn__wide" data-breakout>
+          <MermaidDiagram id={contextId} generatedFrom={`src/content/diagrams/${contextId}.mmd`} level={3} />
+        </div>
       </section>
     )}
 
@@ -227,4 +286,13 @@ const next = all[at + 1];
     </nav>
     <SourceList page={page} />
   </div>
+  <script>
+    import { initFolds } from '../../components/hub/lib/folds';
+    import { initScenarioRail } from './_rail';
+    document.addEventListener('astro:page-load', () => {
+      if (!document.querySelector('[data-scn-rail]')) return;
+      initFolds('details.scn__fold');
+      initScenarioRail();
+    });
+  </script>
 </Page>

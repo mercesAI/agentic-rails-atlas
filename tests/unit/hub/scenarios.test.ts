@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { stepStrip } from '../../../src/components/hub/lib/scenarios';
+import { currentIndex } from '../../../src/pages/scenarios/_rail';
 
 const family = (slug: string) => ({ x402: 'payment-execution', 'erc-8004': 'identity-trust' })[slug];
 
@@ -35,5 +36,14 @@ describe('scenario step strip', () => {
       expect(strip.steps.length, file).toBe(flow.steps.length);
       expect(strip.owners.reduce((n, o) => n + o.count, 0) + strip.unowned, file).toBe(flow.steps.length);
     }
+  });
+});
+
+describe('scenario rail', () => {
+  it('marks the last section whose heading has passed the line, none before the first', () => {
+    expect(currentIndex([500, 1200, 2400], 300)).toBe(-1);
+    expect(currentIndex([-800, 120, 900], 300)).toBe(1);
+    expect(currentIndex([-3000, -1200, -40], 300)).toBe(2);
+    expect(currentIndex([], 300)).toBe(-1);
   });
 });

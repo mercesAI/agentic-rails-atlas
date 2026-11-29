@@ -108,13 +108,81 @@ test('compare: filters, citation markers and pick two', async ({ page }) => {
   await expect(hide).toHaveAttribute('aria-pressed', 'true');
   await expect(diff.locator('.cc-diff-row[data-status="same"]:not([hidden])')).toHaveCount(0);
   await hide.click();
-  // Another pair: the table takes the cells of the matrix above.
+  // Another pair: the tables take the cells of the matrix above.
   await diff.getByLabel('Second protocol').selectOption('ap2');
-  await expect(diff.locator('thead th[data-side="b"]')).toContainText('AP2');
+  await expect(diff.locator('thead th[data-side="b"]').first()).toContainText('AP2');
+  await expect(diff.locator('thead th[data-side="b"]').last()).toContainText('AP2');
   const copied = await diff.locator('tbody tr[data-dim="primary-job"] td[data-side="b"] .cc-cell__value').textContent();
   expect(copied).toBe(await page.locator('#mx-ap2--primary-job .cc-cell__value').textContent());
   const statuses = await diff.locator('.cc-diff-row').evaluateAll((els) => els.map((r) => r.getAttribute('data-status')));
   expect(statuses.every((s) => s === 'same' || s === 'different' || s === 'missing')).toBe(true);
+});
+
+test('compare: from 2200 px every protocol column shows whole; narrower, the hint names each column that is cut', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'large monitors only');
+  /** The protocol columns that do not show whole between the sticky dimension column and the frame's right edge. */
+  const cut = () =>
+    page.locator('#cc-mx-frame').evaluate((el) => {
+      const f = el.getBoundingClientRect();
+      const left = f.left + (el.querySelector('thead th')?.getBoundingClientRect().width ?? 0);
+      const right = f.left + el.clientWidth;
+      return [...el.querySelectorAll<HTMLElement>('thead th[data-slug]')]
+        .filter((th) => {
+          const r = th.getBoundingClientRect();
+          return Math.min(r.right, right) - Math.max(r.left, left) < r.width - 1;
+        })
+        .map((th) => th.dataset.name ?? '');
+    });
+  for (const width of [2200, 2560]) {
+    await page.setViewportSize({ width, height: 1300 });
+    await page.goto('/compare/');
+    await page.locator('#matrix-h').scrollIntoViewIfNeeded();
+    await expect(page.locator('astro-island:has(.cc-mx__controls)')).not.toHaveAttribute('ssr', /.*/);
+    await expect(page.locator('.cc-mx')).toHaveAttribute('data-fits', '');
+    expect(await cut(), `${width} px`).toEqual([]);
+    await expect(page.locator('.cc-mx__hint')).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/compare/');
+  await page.locator('#matrix-h').scrollIntoViewIfNeeded();
+  await expect(page.locator('.cc-mx__hint')).toBeVisible();
+  const names = await cut();
+  expect(names.length).toBeGreaterThan(0);
+  const hint = (await page.locator('.cc-mx__hint').textContent()) ?? '';
+  if (names.length <= 4) for (const name of names) expect(hint).toContain(name);
+  else expect(hint).toContain(`${names.length} more protocols`);
+});
+
+test('compare: pick two folds its groups (the first open) with details off, links open a fold, and print shows all', async ({ page }) => {
+  await page.goto('/compare/');
+  const open = await page.locator('details.cc-diff-group__more').evaluateAll((ds) => ds.map((d) => (d as HTMLDetailsElement).open));
+  expect(open.length).toBeGreaterThan(3);
+  expect(open).toEqual(open.map((_, i) => i === 0));
+  // Each heading names its group and its count; the fold's switch says what it shows.
+  await expect(page.locator('#diff-g-mechanics')).toContainText(/Mechanics\s*\d+/);
+  await expect(page.locator('#diff-fold-mechanics > summary')).toHaveText(/^Show\s+the \d+ Mechanics dimensions$/, { useInnerText: true });
+  // Details start folded with the script; the Details chip shows them.
+  const firstDetail = page.locator('.cc-diff-groups .cc-cell__detail').first();
+  await expect(firstDetail).toBeHidden();
+  await page.locator('.cc-diff__controls').scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(.cc-diff__controls)')).not.toHaveAttribute('ssr', /.*/);
+  const details = page.locator('.cc-diff__controls').getByRole('button', { name: 'Details' });
+  await expect(details).toHaveAttribute('aria-pressed', 'false');
+  await details.click();
+  await expect(firstDetail).toBeVisible();
+  // The radar values table folds under the charts.
+  await expect(page.locator('#radar-values')).not.toHaveAttribute('open', '');
+  // A deep link into a closed group, and one to the values table, open their folds and land in view.
+  for (const id of ['diff-transports', 'radar-values']) {
+    await page.goto(`/compare/#${id}`);
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+    await expect(page.locator(`#${id}`).locator('xpath=ancestor-or-self::details[1]')).toHaveAttribute('open', '');
+  }
+  // Print shows every fold's content.
+  await page.goto('/compare/');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#diff-biggest-open-question')).toBeVisible();
+  await expect(page.locator('#radar-table-cap')).toBeVisible();
 });
 
 test('compare: each radar card is one tab stop and the arrow keys read its axes', async ({ page }) => {
@@ -197,6 +265,33 @@ test('glossary: anchors exist and the filter narrows the list', async ({ page })
   await expect(page.locator('.gl-group .cc-gl-term:not([hidden])')).toHaveCount(total);
   // Backtick spans render as code, never as raw backticks.
   expect(await page.locator('.cc-gl-defs').first().evaluate(() => [...document.querySelectorAll('.cc-gl-defs')].some((d) => d.textContent?.includes('`')))).toBe(false);
+});
+
+test('glossary on a phone: every letter and Stubs show at once, and a letter link lands clear of the bar', async ({ page }) => {
+  test.skip(test.info().project.name !== 'mobile', 'phones only');
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/glossary/');
+    const bar = await page.locator('.cc-letters').evaluate((ul) => {
+      const box = ul.getBoundingClientRect();
+      const links = [...ul.querySelectorAll('a')].map((a) => a.getBoundingClientRect());
+      return {
+        scrolls: ul.scrollWidth > ul.clientWidth + 1,
+        outside: links.filter((r) => r.left < box.left - 0.5 || r.right > box.right + 0.5).length,
+        small: links.filter((r) => r.width < 24 || r.height < 24).length,
+        rows: new Set(links.map((r) => Math.round(r.top))).size,
+      };
+    });
+    expect(bar, `${width} px`).toEqual({ scrolls: false, outside: 0, small: 0, rows: width >= 368 ? 2 : 3 });
+    await page.goto('/glossary/#letter-m');
+    await page.locator('#gl-q[data-bound]').waitFor({ state: 'attached' });
+    const land = await page.evaluate(() => {
+      const b = document.querySelector('.cc-letters-bar')!.getBoundingClientRect();
+      return { bar: b.bottom, head: document.getElementById('letter-m')!.getBoundingClientRect().top };
+    });
+    expect(land.head, `${width} px`).toBeGreaterThanOrEqual(land.bar);
+    await expect(page.locator('.cc-letters a[aria-current]')).toHaveText('M');
+  }
 });
 
 test('library: filters show as chips, and export downloads a BibTeX file', async ({ page }) => {
