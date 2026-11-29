@@ -117,6 +117,41 @@ test('compare: filters, citation markers and pick two', async ({ page }) => {
   expect(statuses.every((s) => s === 'same' || s === 'different' || s === 'missing')).toBe(true);
 });
 
+test('compare: from 2200 px every protocol column shows whole; narrower, the hint names each column that is cut', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'large monitors only');
+  /** The protocol columns that do not show whole between the sticky dimension column and the frame's right edge. */
+  const cut = () =>
+    page.locator('#cc-mx-frame').evaluate((el) => {
+      const f = el.getBoundingClientRect();
+      const left = f.left + (el.querySelector('thead th')?.getBoundingClientRect().width ?? 0);
+      const right = f.left + el.clientWidth;
+      return [...el.querySelectorAll<HTMLElement>('thead th[data-slug]')]
+        .filter((th) => {
+          const r = th.getBoundingClientRect();
+          return Math.min(r.right, right) - Math.max(r.left, left) < r.width - 1;
+        })
+        .map((th) => th.dataset.name ?? '');
+    });
+  for (const width of [2200, 2560]) {
+    await page.setViewportSize({ width, height: 1300 });
+    await page.goto('/compare/');
+    await page.locator('#matrix-h').scrollIntoViewIfNeeded();
+    await expect(page.locator('astro-island:has(.cc-mx__controls)')).not.toHaveAttribute('ssr', /.*/);
+    await expect(page.locator('.cc-mx')).toHaveAttribute('data-fits', '');
+    expect(await cut(), `${width} px`).toEqual([]);
+    await expect(page.locator('.cc-mx__hint')).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/compare/');
+  await page.locator('#matrix-h').scrollIntoViewIfNeeded();
+  await expect(page.locator('.cc-mx__hint')).toBeVisible();
+  const names = await cut();
+  expect(names.length).toBeGreaterThan(0);
+  const hint = (await page.locator('.cc-mx__hint').textContent()) ?? '';
+  if (names.length <= 4) for (const name of names) expect(hint).toContain(name);
+  else expect(hint).toContain(`${names.length} more protocols`);
+});
+
 test('compare: each radar card is one tab stop and the arrow keys read its axes', async ({ page }) => {
   await page.goto('/compare/');
   const card = page.locator('.cc-radar-card').first();

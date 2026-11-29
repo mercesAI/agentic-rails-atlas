@@ -123,10 +123,11 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
       next.fits = table.getBoundingClientRect().width <= el.clientWidth + 1;
       next.atStart = el.scrollLeft <= 1;
       next.atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+      // A column counts as in view only when it shows whole: the hint names every one that is cut.
       for (const th of table.querySelectorAll<HTMLElement>('thead th[data-slug]:not([hidden])')) {
         const r = th.getBoundingClientRect();
         const seen = Math.min(r.right, right) - Math.max(r.left, left);
-        if (seen >= r.width * 0.6) next.inView += 1;
+        if (seen >= r.width - 1) next.inView += 1;
         else (r.left + r.width / 2 > (left + right) / 2 ? next.right : next.left).push(th.dataset.name ?? '');
       }
       if (wrap) {
