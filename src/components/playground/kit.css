@@ -57,12 +57,20 @@
 .pg__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .pg__actions .btn .pg-icon { width: 1.1em; height: 1.1em; }
 .pg__body { padding: var(--pg-pad); min-height: 6rem; }
-/* Until the simulation mounts, the body keeps the height it will have (measured per playground, set by the frame),
-   so content below does not move when it arrives and deep links below land where they point. */
-.pg__body[aria-busy='true'] { min-height: var(--pg-reserve-narrow, 12rem); }
-@container pg (min-width: 45rem) {
-  .pg__body[aria-busy='true'] { min-height: var(--pg-reserve-wide, 12rem); }
-}
+/* Until the simulation mounts, the body keeps the height it will have, so content below does not move when it arrives
+   and deep links below land where they point. The heights are measured per playground at a set of frame widths
+   (reserve.ts); the frame sets one straight line per band between two of them, and these container queries pick the
+   band by the frame's width. The bands start at the widths of reserve.ts RESERVE_AT (a unit test compares them). */
+.pg__body[aria-busy='true'] { min-height: var(--pg-rn0, 12rem); }
+@container pg (min-width: 20.5rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rn1, 12rem); } }
+@container pg (min-width: 22.375rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rn2, 12rem); } }
+@container pg (min-width: 24.727rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rn3, 12rem); } }
+@container pg (min-width: 34.5rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rn4, 12rem); } }
+@container pg (min-width: 41rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rn5, 12rem); } }
+@container pg (min-width: 45rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rw0, 12rem); } }
+@container pg (min-width: 51.75rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rw1, 12rem); } }
+@container pg (min-width: 57rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rw2, 12rem); } }
+@container pg (min-width: 67rem) { .pg__body[aria-busy='true'] { min-height: var(--pg-rw3, 12rem); } }
 /* Mounted but before its first run is on screen (PlaygroundFrame sets data-settling): the bench is laid out but not
    shown, and the loading note stays at the top, so the bench appears once, complete, and nothing moves. */
 .pg__body[data-settling] { position: relative; }

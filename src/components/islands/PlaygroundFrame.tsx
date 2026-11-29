@@ -1,7 +1,7 @@
 import { Component, useCallback, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { FrameContext, type FrameApi } from '../playground/frame';
 import { Icon } from '../playground/icons';
-import { RESERVE } from '../playground/reserve';
+import { RESERVE, reserveVars } from '../playground/reserve';
 import { richText } from './text';
 
 interface Props {
@@ -118,7 +118,7 @@ export default function PlaygroundFrame({ slug, specVersion, title, children }: 
   const settling = state === 'ready' && !settled;
   const busy = state === 'idle' || state === 'loading' || settling;
   const reserve = slug ? RESERVE[slug] : undefined;
-  const style = reserve ? ({ '--pg-reserve-narrow': `${reserve.narrow}px`, '--pg-reserve-wide': `${reserve.wide}px` } as CSSProperties) : undefined;
+  const style = reserve ? (reserveVars(reserve) as CSSProperties) : undefined;
 
   return (
     <div className="pg" data-pg={slug} style={style}>

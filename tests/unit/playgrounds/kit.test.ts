@@ -1,9 +1,9 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { faultIcon } from '../../../src/components/playground/icons';
 import type { LeadItem } from '../../../src/components/playground/lead';
-import { RESERVE } from '../../../src/components/playground/reserve';
+import { RESERVE, RESERVE_AT, reserveVars } from '../../../src/components/playground/reserve';
 
 const DIR = join('src', 'playgrounds');
 const slugs = readdirSync(DIR, { withFileTypes: true })
@@ -19,10 +19,29 @@ describe('playground kit', () => {
     for (const slug of slugs) {
       const r = RESERVE[slug];
       expect(r, slug).toBeDefined();
-      expect(r!.narrow, slug).toBeGreaterThan(200);
-      expect(r!.wide, slug).toBeGreaterThan(200);
+      // One height (rem) per measured frame width, each more than a screen line of controls.
+      expect(r!.narrow, slug).toHaveLength(RESERVE_AT.narrow.length);
+      expect(r!.wide, slug).toHaveLength(RESERVE_AT.wide.length);
+      for (const h of [...r!.narrow, ...r!.wide]) expect(h, slug).toBeGreaterThan(12);
     }
     expect(Object.keys(RESERVE).sort()).toEqual([...slugs].sort());
+  });
+
+  it('draws the reserve between measured widths as straight lines, in bands that start where kit.css starts them', () => {
+    const vars = reserveVars({ narrow: [100, 80, 70, 60, 50, 40, 40], wide: [90, 80, 70, 60] });
+    // At a measured width a line gives that width's height; the last band of each layout holds or runs on.
+    expect(vars['--pg-rn0']).toBe('calc(100rem + -8 * (100cqw - 18rem))');
+    expect(vars['--pg-rn5']).toBe('40rem');
+    expect(vars['--pg-rw3']).toBe('60rem');
+    expect(Object.keys(vars)).toHaveLength(RESERVE_AT.narrow.length - 1 + RESERVE_AT.wide.length);
+    const css = readFileSync(join('src', 'components', 'playground', 'kit.css'), 'utf8');
+    const bands = [...css.matchAll(/@container pg \(min-width: ([\d.]+)rem\) \{ \.pg__body\[aria-busy='true'\] \{ min-height: var\((--pg-r[nw]\d)/g)].map((m) => [Number(m[1]), m[2]]);
+    const expected = [
+      ...RESERVE_AT.narrow.slice(1, -1).map((w, i) => [w, `--pg-rn${i + 1}`]),
+      [45, '--pg-rw0'],
+      ...RESERVE_AT.wide.slice(1).map((w, i) => [w, `--pg-rw${i + 1}`]),
+    ];
+    expect(bands).toEqual(expected);
   });
 
   it('gives every playground a lead line of counts taken from its data', async () => {
