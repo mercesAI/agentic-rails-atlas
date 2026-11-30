@@ -166,6 +166,25 @@ test.describe('/timeline/', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 
+  test('pressing a lane chip leaves the toolbar and the chip row where they are', async ({ page }) => {
+    test.skip(test.info().project.name !== 'desktop', 'the one-row toolbar is a desktop layout');
+    for (const width of [1440, 1920]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto('/timeline/');
+      await ready(page);
+      const chip = page.locator('.tl-chips--lanes .tl-chip', { hasText: /^x402/ });
+      const top = async () => chip.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+      const before = await top();
+      await chip.click();
+      await expect(chip).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.tl-filters-btn')).toContainText('(1 active)');
+      expect(await top(), `chip row at ${width} px after a press`).toBe(before);
+      await chip.click();
+      await expect(chip).toHaveAttribute('aria-pressed', 'false');
+      expect(await top(), `chip row at ${width} px after the press is undone`).toBe(before);
+    }
+  });
+
   test('on a phone every filter chip shows whole when Tab reaches it', async ({ page }) => {
     test.skip(test.info().project.name !== 'mobile', 'the chip rows scroll sideways on phones only');
     for (const width of [390, 320]) {

@@ -439,7 +439,9 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
             >
               <span className="tl-filters-btn__more">More filters</span>
               <span className="tl-filters-btn__all">Filters</span>{' '}
-              {active > 0 && <span className="tl-filters-btn__n">({active} active)</span>}
+              {/* The count keeps a slot of fixed width, there but hidden at zero, so a chip press never resizes the toolbar. */}
+              <span className="tl-filters-btn__n" data-zero={active === 0 ? '' : undefined} aria-hidden="true">{active}</span>
+              {active > 0 && <span className="sr-only">({active} active)</span>}
             </button>
             {/* aria-disabled once the data is here: the button keeps focus after it resets everything (disabled drops it). */}
             <button
