@@ -347,6 +347,63 @@ for (const theme of ['dark', 'light'] as const) {
   });
 }
 
+test('controls on a phone: every stage chip shows at once and takes focus in view', async ({ page }) => {
+  test.skip(test.info().project.name !== 'mobile', 'the stage chips show on phones only');
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/controls/');
+    const row = page.locator('.cc-points__stages');
+    await expect(row).toBeVisible();
+    // The chips wrap into rows: the row never scrolls sideways, so no chip hides past its edge.
+    expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    const chips = row.locator('[data-stage]');
+    const n = await chips.count();
+    expect(n).toBe(5);
+    await chips.first().focus();
+    for (let i = 0; i < n; i++) {
+      const box = await page.evaluate(() => {
+        const r = (document.activeElement as HTMLElement).getBoundingClientRect();
+        return { left: r.left, right: r.right, stage: (document.activeElement as HTMLElement).dataset.stage ?? '' };
+      });
+      expect(box.stage, `chip ${i + 1} has focus`).not.toBe('');
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      if (i < n - 1) await page.keyboard.press('Tab');
+    }
+  }
+});
+
+test('stack on a phone: a map block that takes keyboard focus comes clear of the sticky layer column', async ({ page }) => {
+  test.skip(test.info().project.name !== 'mobile', 'the map scrolls sideways on phones only');
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/stack/');
+  const frame = page.locator('.cc-stackmap[role="region"]');
+  await expect(frame).toBeVisible();
+  expect(await frame.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await frame.focus();
+  // Every stop inside the map (the protocol header links, then the blocks) until focus leaves it.
+  let blocks = 0;
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press('Tab');
+    const box = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const map = el.closest<HTMLElement>('.cc-stackmap');
+      if (!map || el === map) return null;
+      const cell = el.closest('td, th');
+      const lead = cell?.parentElement instanceof HTMLTableRowElement ? cell.parentElement.cells[0] : undefined;
+      const sticky = !!lead && lead !== cell && getComputedStyle(lead).position === 'sticky';
+      const f = map.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return { name: el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '', block: el.matches('.cc-stack-block'), left: r.left, right: r.right, column: sticky ? lead!.getBoundingClientRect().right : f.left, frameRight: f.right };
+    });
+    if (!box) break;
+    if (box.block) blocks++;
+    expect(box.left, `${box.name}: clear of the sticky column`).toBeGreaterThanOrEqual(box.column - 1);
+    expect(box.right, `${box.name}: inside the frame`).toBeLessThanOrEqual(box.frameRight + 1);
+  }
+  expect(blocks).toBeGreaterThan(3);
+});
+
 test('stack: the map is one table whose blocks open the protocol page', async ({ page }) => {
   await page.goto('/stack/');
   await expect(page.getByRole('table')).toHaveCount(1);

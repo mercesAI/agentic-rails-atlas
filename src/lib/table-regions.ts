@@ -6,11 +6,15 @@
  * A link or control that takes keyboard focus inside a region that scrolls sideways comes whole into its view, clear
  * of a sticky first column (the region's scroll-padding, or its row's sticky first cell): Chrome scrolls a focused
  * element sideways only when less than about 32 px of it shows, so a cell could take focus cut at the edge or under
- * the column.
+ * the column. The same reveal covers the tool pages' scrolling frames (`.cc-frame[role="region"]`: the stack map, the
+ * control points), which manage their own tab stop.
  * Runs on every page load (Base.astro).
  */
 let observer: ResizeObserver | null = null;
 let revealing = false;
+
+/** Scrolling regions whose focused content is revealed clear of their edges and sticky first column. */
+const REVEAL_REGIONS = '.table-wrap[role="region"], .cc-frame[role="region"]';
 
 /** True when a region's content is wider than its box (a hidden region, 0 by 0, never is). */
 export function overflows(box: { scrollWidth: number; clientWidth: number }): boolean {
@@ -30,7 +34,7 @@ export function revealDelta(box: { left: number; right: number }, view: { start:
 function revealFocus(e: FocusEvent): void {
   const t = e.target;
   if (!(t instanceof HTMLElement)) return;
-  const wrap = t.closest<HTMLElement>('.table-wrap[role="region"]');
+  const wrap = t.closest<HTMLElement>(REVEAL_REGIONS);
   if (!wrap || wrap === t || !overflows(wrap)) return;
   // Keyboard focus only: a pointer press must not move the link out from under the pointer before the click lands.
   if (!t.matches(':focus-visible')) return;
