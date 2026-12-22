@@ -396,8 +396,11 @@ code, kbd, pre, samp, .mono {
   font-size: 0.92em;
 }
 
-/* Links are text-colored; the underline, not a hue, marks them, and it firms up under the pointer. */
+/* Links are text-colored, so the underline marks them, not a hue: every plain or external link outside the header and
+   the navigation lists carries one in --fg-subtle, and under the pointer it turns the text color and 2px. Buttons,
+   cards, chips and navigation links are drawn by their own classes. The selector weighs nothing, so any of those wins. */
 a { color: var(--link); text-decoration-color: var(--fg-subtle); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+:where(a:not([class]), a.ext, a.cc-ext):not(:where(.site-header, nav) *) { text-decoration-line: underline; }
 a:hover { color: var(--link-hover); text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 0; }
