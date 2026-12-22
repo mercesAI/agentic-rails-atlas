@@ -67,7 +67,6 @@
   color: var(--fg); background: var(--surface); border: 0; border-radius: calc(var(--radius-md) - 3px); cursor: pointer; transition: var(--tr-ui);
 }
 .u-zoom__btn:hover { background: var(--surface-hover); }
-.u-zoom__btn:active { scale: 0.94; }
 
 /* Persona picker: a popover of radio rows, filled column by column. */
 .u-persona { position: relative; font-size: var(--text-sm); color: var(--fg-muted); }
@@ -84,7 +83,6 @@
 }
 .u-persona[open] summary::after { rotate: -135deg; translate: 0 1px; }
 .u-persona summary:hover { color: var(--fg); border-color: var(--fg-subtle); background: var(--surface-hover); }
-.u-persona summary:active { scale: 0.97; }
 .u-persona[data-active] summary { color: var(--fg); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .u-persona__lead { color: var(--fg-muted); }
 .u-persona__current { font-weight: 600; color: var(--fg); }
@@ -94,7 +92,6 @@
   display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 11), auto); gap: 2px var(--space-3);
   width: max-content; max-width: min(34rem, calc(100vw - 2 * var(--gutter))); padding: var(--space-3);
   background: var(--bg-elevated); border: 0; border-radius: var(--radius-lg); box-shadow: var(--elev-3);
-  animation: pop-in var(--dur-base) var(--ease-enter);
 }
 @media (max-width: 639.98px) { .u-persona__panel { grid-auto-flow: row; grid-template-rows: none; } }
 .u-persona__option {
@@ -195,8 +192,6 @@
 .universe__svg { --frame: 1200px; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .universe__svg--portrait { --frame: 320px; display: none; }
 .universe__svg * { vector-effect: non-scaling-stroke; }
-/* A view change: the old guides fade out while the new ones fade in. */
-.u-guides { animation: fade-in var(--dur-slow) var(--ease-out) both; }
 .u-guides--leaving { animation: u-fade-out var(--dur-base) var(--ease-out) forwards; }
 .u-guides[data-enter] { animation-delay: var(--dur-fast); }
 @keyframes u-fade-out { to { opacity: 0; } }
@@ -251,7 +246,7 @@
 .u-span[data-active='true'] line { opacity: 0.85; }
 .u-edges :is(line, path) { fill: none; }
 /* Relation lines of the active bubble fade in (about 180 ms); in portrait they are curves around the other discs. */
-.u-edges--active :is(line, path) { stroke: var(--fg-muted); stroke-width: 1.75; animation: fade-in calc(var(--dur-base) * 0.82) var(--ease-out) both; }
+.u-edges--active :is(line, path) { stroke: var(--fg-muted); stroke-width: 1.75; }
 .u-arrow { fill: var(--fg-muted); }
 
 /* ---------------------------------------------------------------- bubbles */
@@ -278,11 +273,9 @@
 .ub[data-ring='dotted'] .ub__disc { border-style: dotted; border-width: 3px; }
 .ub[data-ring='double'] .ub__disc { border-style: double; border-width: 5px; }
 .ub:hover .ub__disc, .ub[data-active='true'] .ub__disc {
-  scale: 1.06;
   box-shadow: 0 0 0 7px var(--family-soft), 0 0 0 8px color-mix(in srgb, var(--family-fill) 40%, transparent),
     0 14px 36px color-mix(in srgb, var(--family-fill) 30%, transparent);
 }
-.ub:active .ub__disc { scale: 0.97; }
 .ub[data-neighbor='true'] .ub__disc { box-shadow: 0 0 0 4px var(--family-soft); }
 /* While one bubble is active, the unrelated ones lose saturation (text keeps its contrast). */
 .universe__canvas[data-has-active] .ub:not([data-active]):not([data-neighbor]) .ub__disc { filter: saturate(0.25); border-color: var(--border-strong); }
@@ -320,8 +313,6 @@
 .ub__below :is(.ub__tagline, .ub__status, .ub__name, .ub__date) {
   background: var(--u-plate); border-radius: 3px; box-shadow: 0 0 0 3px var(--u-plate);
 }
-/* Captions change with the view (taglines, names, dates): after a switch they fade in behind the glide. */
-.ub__below[data-fade] { animation: fade-in var(--dur-base) var(--ease-out) var(--dur-fast) both; }
 .ub__tagline { font-size: clamp(13px, 1.1cqw, 15px); line-height: 1.25; color: var(--fg-muted); }
 /* A narrow chart has no room for taglines under the bubbles; the inspector shows them. */
 @container (max-width: 900px) {
@@ -371,7 +362,7 @@
   transition: scale var(--dur-base) var(--ease-enter), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 .usat__dot--legend { display: inline-block; vertical-align: -1px; margin-right: 0.3rem; }
-.usat:hover .usat__dot, .usat:focus-visible .usat__dot, .usat[data-active] .usat__dot { scale: 1.35; border-color: var(--fg); background: var(--accent-soft); }
+.usat:hover .usat__dot, .usat:focus-visible .usat__dot, .usat[data-active] .usat__dot { border-color: var(--fg); background: var(--accent-soft); }
 .usat:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 50%; }
 /* A name tag next to the dot; it opens toward the middle of the chart, so the window never cuts it. */
 .usat__tip {
@@ -384,7 +375,7 @@
 }
 .usat[data-side='right'] .usat__tip { left: auto; right: 0; }
 .usat[data-low] .usat__tip { bottom: auto; top: calc(100% + 6px); }
-.usat:hover .usat__tip, .usat:focus-visible .usat__tip { opacity: 1; visibility: visible; translate: 0 0; z-index: 6; }
+.usat:hover .usat__tip, .usat:focus-visible .usat__tip { opacity: 1; visibility: visible; z-index: 6; }
 .usat:hover, .usat:focus-visible { z-index: 6; }
 /* Beside the chart the inspector already names the satellite, so the tag stays hidden there. */
 @media (min-width: 1360px) {
@@ -525,7 +516,6 @@
   cursor: pointer; transition: var(--tr-ui);
 }
 .ucard__close:hover { color: var(--fg); background: var(--surface-hover); }
-.ucard__close:active { scale: 0.94; }
 
 /* ---------------------------------------------------------------- legend */
 .ulegend {

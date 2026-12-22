@@ -29,15 +29,14 @@
 /* Links in running text are underlined, never told apart by color alone; the underline firms up on hover. */
 :is(.prose, .psec, .callout__body) :is(p, li, dd, td) a:not([class]),
 .prose > p a:not([class]) {
-  text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
-  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+  text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
+  text-decoration-color: var(--fg-subtle);
   transition: color var(--dur-fast) var(--ease-out), text-decoration-color var(--dur-fast) var(--ease-out);
 }
-:is(.prose, .psec, .callout__body) :is(p, li, dd, td) a:not([class]):hover { text-decoration-color: currentColor; }
-.proto :is(.prose, .psec) :is(p, li, dd, td) a:not([class]):hover { color: var(--family-ink, var(--link-hover)); }
+:is(.prose, .psec, .callout__body) :is(p, li, dd, td) a:not([class]):hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .prose :not(pre) > code {
-  padding: 0.1em 0.35em; font-size: max(0.8125rem, 0.88em);
-  background: color-mix(in srgb, var(--fg) 7%, transparent); border-radius: var(--radius-sm);
+  padding: 0; font-size: max(0.8125rem, 0.9em);
+  background: none; border-radius: 0;
 }
 .prose a > code { color: inherit; }
 /* Uppercase 13 px header cells: code inside keeps that size instead of shrinking again. */
@@ -50,7 +49,7 @@
 :is(h2, h3, h4)[id] > a[href^='#']:only-child { color: inherit; text-decoration: none; }
 :is(h2, h3, h4)[id] > a[href^='#']:only-child::after {
   content: '#'; content: '#' / '';
-  margin-left: 0.3em; font-family: var(--font-mono); font-size: 0.8em; font-weight: 400; color: var(--fg-subtle);
+  margin-left: 0.3em; font-variant-numeric: tabular-nums; font-size: 0.8em; font-weight: 400; color: var(--fg-subtle);
   opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 :is(h2, h3, h4)[id] > a[href^='#']:only-child:is(:hover, :focus-visible)::after { opacity: 1; }
@@ -86,14 +85,12 @@
   caption-side: top; text-align: left; padding: 0.75rem 0.95rem;
   font-family: var(--font-heading); font-weight: 600; color: var(--fg);
 }
-.field-table__version { margin-left: 0.6em; font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 400; color: var(--fg-muted); }
+.field-table__version { margin-left: 0.6em; font-family: var(--font-mono); font-size: max(0.8125rem, 0.9em); font-weight: 400; color: var(--fg-muted); }
 .prose th, .prose td, .table-wrap th, .table-wrap td {
   padding: 0.6rem 0.95rem; text-align: left; vertical-align: top; border-top: 1px solid var(--border);
 }
-.prose thead th, .table-wrap thead th {
-  font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--fg-muted); background: var(--bg-sunken);
-}
+/* Table heads: 13 px, sentence case, the secondary text color, no fill. */
+.prose thead th, .table-wrap thead th { font-size: var(--text-xs); font-weight: 500; color: var(--fg-subtle); background: var(--bg); }
 .table-wrap tbody th { font-weight: 600; }
 /* Dates in tables stay whole ("2026-11-28", never "2026-" over "11-28"); a narrow table scrolls instead. */
 .prose table time, .table-wrap time { white-space: nowrap; }
@@ -112,28 +109,24 @@
 :root[data-theme='dark'] .astro-code,
 :root[data-theme='dark'] .astro-code span { color: var(--shiki-dark); font-style: var(--shiki-dark-font-style); font-weight: var(--shiki-dark-font-weight); }
 pre:not(.astro-code) {
-  padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.875rem;
-  background: var(--bg-sunken); border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--border);
+  padding: 1rem; overflow-x: auto; font-size: 0.875rem;
+  background: var(--bg-sunken); border-radius: 0; box-shadow: inset 0 0 0 1px var(--border);
 }
 
-/* Callouts: a tinted surface with the kind's rule on the left (the only element that uses a left rule). */
+/* Callouts are notices: a 2 px rule on the left (the caution color for a caution, the text color otherwise), a title
+   in 600 and the text in the secondary color, on the page with no tinted box. */
 .callout {
-  --c: var(--link);
-  position: relative; margin: 1.5em 0; padding: 1rem 1.2rem 1rem 1.25rem;
-  background: color-mix(in srgb, var(--c) 7%, var(--bg-elevated)); border-left: 3px solid var(--c);
-  border-radius: var(--radius-md); box-shadow: var(--elev-1); font-size: 1rem;
+  --c: var(--fg);
+  position: relative; margin: 1.5em 0; padding: 0.25rem 0 0.25rem 1.25rem;
+  background: none; border-left: 2px solid var(--c);
+  border-radius: 0; font-size: 1rem; color: var(--fg-muted);
 }
-.callout[data-kind='caution'] { --c: var(--fresh-amber); }
-.callout[data-kind='disambiguation'] { --c: var(--status-mixed); }
-.callout[data-kind='changed'] { --c: var(--fresh-green); }
+.callout[data-kind='caution'] { --c: var(--caution); }
 .callout__title {
   display: flex; align-items: center; gap: 0.55rem; margin: 0 0 0.45rem;
-  font-family: var(--font-heading); font-size: 0.9375rem; font-weight: 600; color: var(--fg);
+  font-family: var(--font-heading); font-size: 1rem; font-weight: 600; color: var(--fg);
 }
-.callout__glyph { flex: none; width: 0.75rem; height: 0.75rem; border: 1.5px solid var(--c); border-radius: 50%; }
-.callout[data-kind='caution'] .callout__glyph { border-radius: 1px; transform: rotate(45deg); }
-.callout[data-kind='disambiguation'] .callout__glyph { border-style: double; border-width: 3px; }
-.callout[data-kind='changed'] .callout__glyph { background: var(--c); }
+.callout__glyph { display: none; }
 .callout__body > * + * { margin-top: 0.6em; }
 
 /* Citation markers: never split across lines, never parted from the word before them (a word joiner as
@@ -144,17 +137,18 @@ pre:not(.astro-code) {
 .cite::before { content: '\2060'; content: '\2060' / ''; }
 .cite a {
   display: inline-block; padding: 12px 0.2em; margin: -12px 0;
-  font-family: var(--font-mono); text-decoration: none; color: var(--link); border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums; text-decoration: none; color: var(--link); border-radius: var(--radius-sm);
   background: linear-gradient(transparent, transparent) center / 100% 1.4em no-repeat;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 .cite a:hover { background-image: linear-gradient(var(--selection), var(--selection)); color: var(--link-hover); }
-.cite a:active { scale: 0.94; }
+/* Markers are told by their brackets: no underline, even inside running text. */
+:is(.prose, .psec, .callout__body) :is(p, li, dd, td) .cite a { text-decoration-line: none; }
 .cite a[data-missing] { color: var(--confidence-unverified); }
 .cite__flag {
   display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; margin-left: 0.15em;
-  font-family: var(--font-mono); font-size: max(0.8125rem, 0.85em); color: var(--confidence-unverified);
-  border: 1px dashed var(--confidence-unverified); border-radius: 50%;
+  font-variant-numeric: tabular-nums; font-size: max(0.8125rem, 0.85em); color: var(--caution);
+  border: 1px solid var(--caution); border-radius: 0;
 }
 
 /* Glossary terms inserted by rehype-glossary */
@@ -163,51 +157,25 @@ button.term {
   text-decoration: underline dotted var(--fg-subtle); text-decoration-thickness: 1px; text-underline-offset: 0.2em;
   cursor: help; transition: text-decoration-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-button.term:hover { text-decoration-color: var(--link); text-decoration-style: solid; }
-/* The tooltip (lib/client/glossary-tooltip.ts sets its width, side and place): it fades in and out over 120 ms with a
-   4 px shift from the term's side; under reduced motion it simply appears. */
+button.term:hover { text-decoration-color: currentColor; text-decoration-style: solid; }
+/* The tooltip (lib/client/glossary-tooltip.ts sets its width, side and place): a floating layer that appears at once. */
 .term-tooltip {
   position: absolute; z-index: 60; padding: 0.8rem 0.95rem;
   font-size: 0.875rem; line-height: 1.5; color: var(--fg); overflow-wrap: break-word;
-  background: var(--bg-elevated); border-radius: var(--radius-md); box-shadow: var(--elev-3);
-  opacity: 1; translate: none;
-  transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out), display var(--dur-fast) allow-discrete;
+  background: var(--bg); border-radius: 0; box-shadow: var(--elev-3);
 }
-.term-tooltip[hidden] { display: none; opacity: 0; translate: 0 4px; }
-.term-tooltip[data-side='above'][hidden] { translate: 0 -4px; }
-@starting-style {
-  .term-tooltip:not([hidden]) { opacity: 0; translate: 0 4px; }
-  .term-tooltip[data-side='above']:not([hidden]) { translate: 0 -4px; }
-}
+.term-tooltip[hidden] { display: none; }
 .term-tooltip p + p, .term-tooltip p + a { margin-top: 0.35rem; display: block; }
 .term-tooltip__hint { font-size: 0.8125rem; color: var(--fg-muted); }
 .term-tooltip code { font-family: var(--font-mono); font-size: max(0.8125rem, 0.85em); }
 .term-tooltip__term { font-family: var(--font-heading); font-weight: 600; }
 
-/* Page headers of hubs and tools (layouts/Page.astro): a neutral plate with a faint graticule. */
+/* Page headers of hubs and tools (layouts/Page.astro): on the page, with no plate. */
 .page-header {
-  position: relative; isolation: isolate; max-width: var(--content-width); margin-bottom: var(--space-9);
+  position: relative; max-width: var(--content-width); margin-bottom: var(--space-9);
   padding-block: var(--space-3) var(--space-2);
 }
-.page-header::before {
-  content: ''; position: absolute; z-index: -1; pointer-events: none;
-  /* Full bleed from a header that is narrower than the page: offset by the page column's left edge. 100cqw is the
-     width of the body container, the page without the scrollbar, so the plate never scrolls the page sideways. */
-  top: calc(-1 * (var(--header-h) + clamp(1.5rem, 4vw, 3rem))); bottom: calc(-1 * var(--space-6));
-  left: calc(-1 * ((100cqw - min(100cqw, var(--page-max))) / 2 + var(--gutter))); width: 100cqw;
-  background:
-    radial-gradient(34rem 20rem at 85% 10%, var(--accent-soft), transparent 70%),
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) 0 0 / 48px 48px;
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
-}
-.page-header > * { animation: rise-in var(--dur-reveal) var(--ease-enter) backwards; }
-.page-header > :nth-child(2) { animation-delay: 50ms; }
-.page-header > :nth-child(n + 3) { animation-delay: 100ms; }
-.page-header__eyebrow {
-  font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted);
-}
+.page-header__eyebrow { font-size: var(--text-sm); font-weight: 500; color: var(--fg-subtle); }
 .page-header h1 { font-size: var(--text-3xl); line-height: 1.02; letter-spacing: var(--tracking-display); font-weight: 600; margin-top: 0.5rem; }
 .page-header__lede { margin-top: var(--space-4); font-size: var(--text-md); line-height: 1.6; color: var(--fg-muted); max-width: 44rem; }
 .page-header__meta { margin-top: var(--space-4); display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.875rem; color: var(--fg-muted); }

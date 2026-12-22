@@ -112,7 +112,6 @@ const ACTIVITY_MONTHS = 24;
 const groups = groupByFamily(protocols);
 const activity = new Map(protocols.map((p) => [p.slug, monthlyActivity(datesBySlug.get(p.slug) ?? [], BUILD_DATE, ACTIVITY_MONTHS)]));
 const activityMax = Math.max(1, ...[...activity.values()].map((a) => a.peak));
-const pad2 = (n: number) => String(n).padStart(2, '0');
 const events24 = (n: number) => `${fmt(n)} ${n === 1 ? 'event' : 'events'} in ${ACTIVITY_MONTHS} months`;
 
 // The at-a-glance dial: one ring per family (identity innermost, as the stack reads top down) and one star
@@ -229,7 +228,6 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
 
     <section class="home__universe" aria-labelledby="universe-h">
       <header class="home__head">
-        <span class="home__no" aria-hidden="true">01</span>
         <h2 id="universe-h">Protocol universe</h2>
         <p class="home__lede">Eight bubbles, four ways to arrange them: by family, by layer, by rail and by date.</p>
       </header>
@@ -249,7 +247,6 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
 
     <section class="home__protocols" aria-labelledby="protocols-h">
       <header class="home__head">
-        <span class="home__no" aria-hidden="true">02</span>
         <h2 id="protocols-h" tabindex="-1">Protocols</h2>
         <p class="home__lede">The same {protocols.length} in stack order, one lane per layer family: identity and trust on top, payment execution at the bottom.</p>
       </header>
@@ -261,7 +258,6 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
             <section class="lane" data-family={g.family}>
               {/* A header line on the lane's top edge: the number, the family, and what the lane holds. */}
               <div class="lane__head">
-                <span class="lane__n" aria-hidden="true">{pad2(g.index)}</span>
                 <h3 class="lane__name" id={`lane-${g.family}`}>{g.label}</h3>
                 <p class="lane__meta">
                   <span class="lane__count">{g.items.length} {g.items.length === 1 ? 'protocol' : 'protocols'}</span>
@@ -304,7 +300,6 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
 
     <section class="home__changed" aria-labelledby="changed-h">
       <header class="home__head">
-        <span class="home__no" aria-hidden="true">03</span>
         <h2 id="changed-h">Changed in the last 60 days</h2>
         <p class="home__lede">
           Timeline events dated <time datetime={since}>{since}</time> to <time datetime={BUILD_DATE}>{BUILD_DATE}</time>, newest first.
@@ -345,7 +340,6 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
 
     <section class="start" aria-labelledby="start-h">
       <div class="start__intro">
-        <span class="home__no" aria-hidden="true">04</span>
         <h2 id="start-h">Start here</h2>
         <p class="home__lede">New to agent payments? The learning path walks through the layers in order, from identity to settlement.</p>
       </div>
@@ -395,46 +389,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
 
   /* ---------------------------------------------------------- hero */
   .hero {
-    position: relative; isolation: isolate;
+    position: relative;
     display: grid; gap: var(--space-7) var(--space-10); align-items: center;
-  }
-  /* The sky: family-hued glows across the band; a ring field and a graticule centered on the panel; all full-bleed and under the header.
-     The width comes from the body container (100cqw), so the band is exactly as wide as the page. */
-  .hero::before, .hero::after {
-    content: ''; position: absolute; z-index: -1; pointer-events: none;
-    inset: calc(-1 * (var(--header-h) + clamp(1.5rem, 4vw, 3rem))) calc(50% - 50cqw) calc(-1 * var(--space-8));
-  }
-  .hero::before {
-    background:
-      radial-gradient(38rem 26rem at 74% 30%, color-mix(in srgb, var(--family-checkout-fill) 20%, transparent), transparent 70%),
-      radial-gradient(30rem 22rem at 92% 72%, color-mix(in srgb, var(--family-payment-fill) 16%, transparent), transparent 70%),
-      radial-gradient(28rem 20rem at 50% 88%, color-mix(in srgb, var(--family-identity-fill) 14%, transparent), transparent 70%),
-      radial-gradient(24rem 16rem at 90% 2%, color-mix(in srgb, var(--family-authorization-fill) 13%, transparent), transparent 70%);
-    mask-image: linear-gradient(to bottom, #000 72%, transparent);
-    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
-  }
-  /* The ring field, graticule and stars sit around the panel and fade out before the text column; the dark sky adds
-     a sparse, static star field there (--star-field is none in light). */
-  .hero::after {
-    background:
-      var(--star-field),
-      radial-gradient(1.5px 1.5px at 58% 16%, var(--star), transparent),
-      radial-gradient(1px 1px at 66% 74%, var(--star), transparent),
-      radial-gradient(1.5px 1.5px at 92% 12%, var(--star), transparent),
-      radial-gradient(1px 1px at 97% 64%, var(--star), transparent),
-      radial-gradient(1.5px 1.5px at 51% 46%, var(--star), transparent),
-      repeating-radial-gradient(circle at 76% 46%, transparent 0 71px, var(--grid-line-strong) 71px 72px),
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px) 0 0 / 48px 48px,
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) 0 0 / 48px 48px;
-    mask-image: radial-gradient(ellipse 52% 96% at 76% 42%, #000 30%, transparent 82%);
-    -webkit-mask-image: radial-gradient(ellipse 52% 96% at 76% 42%, #000 30%, transparent 82%);
-    animation: fade-in 900ms var(--ease-out) both;
-  }
-  @media (max-width: 1099.98px) {
-    .hero::after {
-      mask-image: radial-gradient(ellipse 90% 60% at 50% 70%, #000 20%, transparent 80%);
-      -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 70%, #000 20%, transparent 80%);
-    }
   }
   @media (min-width: 1100px) {
     .hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); }
@@ -444,7 +400,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: var(--space-9); }
   }
   .hero__text { display: grid; gap: var(--space-5); justify-items: start; }
-  .eyebrow.hero__eyebrow { color: var(--fg-muted); }
+  .eyebrow.hero__eyebrow { font-size: var(--text-sm); color: var(--fg-subtle); }
   .hero__title {
     font-size: clamp(2.75rem, 1.2rem + 3.6vw, 4.75rem); line-height: 0.98; letter-spacing: var(--tracking-display); font-weight: 600;
   }
@@ -497,13 +453,13 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .glance__key { width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--c); }
   .glance__verified { font-size: var(--text-sm); color: var(--fg-muted); }
   .glance__verified-label { color: var(--fg-muted); }
-  .glance__verified time { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 500; color: var(--fg); }
+  .glance__verified time { font-variant-numeric: tabular-nums; font-size: 0.8125rem; font-weight: 500; color: var(--fg); }
   .glance__news { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border); }
   .glance__news-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
   .glance__sub { font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; }
   .glance__list { display: grid; gap: var(--space-2); }
   .glance__list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; gap: var(--space-3); font-size: var(--text-sm); line-height: 1.45; }
-  .glance__list time { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-muted); }
+  .glance__list time { font-variant-numeric: tabular-nums; font-size: var(--text-xs); color: var(--fg-muted); }
   .glance__who { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--fg); white-space: nowrap; }
   /* A long title wraps to a second line; only a third line would be cut. */
   .glance__list a, .glance__list li > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
@@ -522,7 +478,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   }
 
   /* ---------------------------------------------------------- section heads */
-  .home__head, .start__intro { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--space-4); row-gap: var(--space-2); margin-bottom: var(--space-6); }
+  .home__head, .start__intro { display: grid; grid-template-columns: minmax(0, 1fr); align-items: baseline; row-gap: var(--space-2); margin-bottom: var(--space-6); }
   .home__universe { position: relative; }
   .home__universe .home__head { margin-bottom: var(--space-4); }
   /* Wide screens: the chart's toolbar shares the heading row, so the plate starts higher. */
@@ -532,14 +488,9 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .home__universe .universe__inline .universe__note { position: absolute; top: calc(100% + 0.4rem); right: 0; white-space: nowrap; }
     .home__universe .home__head { margin-bottom: var(--space-5); }
   }
-  .home__no {
-    grid-row: span 3; align-self: start; translate: 0 0.35rem;
-    font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 500; color: var(--fg-muted);
-    padding: 0.2rem 0.45rem; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border-strong);
-  }
   .home__head h2, .start__intro h2 { font-size: var(--text-2xl); letter-spacing: var(--tracking-tight); }
-  .home__lede { grid-column: 2; max-width: 46rem; font-size: var(--text-base); color: var(--fg-muted); }
-  .home__links { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font-size: var(--text-sm); }
+  .home__lede { max-width: 46rem; font-size: var(--text-base); color: var(--fg-muted); }
+  .home__links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font-size: var(--text-sm); }
   .home__empty { color: var(--fg-muted); font-size: var(--text-base); }
   #protocols-h:focus { outline: none; }
 
@@ -559,8 +510,6 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
       linear-gradient(var(--family-fill), var(--family-fill)) left top / 2.5rem 2px no-repeat,
       linear-gradient(var(--family-line), var(--family-line)) left top / 100% 1px no-repeat;
   }
-  .lane__n { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.02em; color: var(--family-ink); font-variant-numeric: tabular-nums; }
-  /* The name wraps inside its own box, so the number never stands alone on a line above it. */
   .lane__name { flex: 1 1 12rem; min-width: 0; font-size: var(--text-xl); line-height: 1.2; letter-spacing: var(--tracking-tight); color: var(--fg); }
   .lane__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin-left: auto; font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
   .lane__meta > * + *::before { content: '\00B7'; content: '\00B7' / ''; margin-right: var(--space-3); color: var(--fg-subtle); }
@@ -625,7 +574,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .pcard__facts div { display: grid; align-content: start; gap: 0.1rem; min-width: 0; }
   .pcard__facts dt { font-size: var(--text-xs); color: var(--fg-muted); }
   .pcard__facts dd { font-weight: 600; color: var(--fg); }
-  .pcard__facts time { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 500; }
+  .pcard__facts time { font-variant-numeric: tabular-nums; font-size: 0.875rem; font-weight: 500; }
   .pcard .activity { width: 100%; }
   .card.pcard { display: flex; flex-direction: column; }
   /* Cards that share a row share its row tracks (plate, text, facts, activity strip) through subgrid, so the dashed
@@ -710,8 +659,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   }
   /* Hover and press: the card lifts with a family glow, the plate deepens, the bubble turns and the arrow travels. */
   .pcard:hover .pcard__plate { background: var(--family-block-strong); }
-  .pcard:hover .pcard__plate .monogram { rotate: -10deg; scale: 1.06; }
-  .pcard:hover .pcard__go { translate: 4px 0; color: var(--bg-elevated); background: var(--family-ink); }
+  .pcard:hover .pcard__go { color: var(--bg-elevated); background: var(--family-ink); }
   .pcard:hover .pcard__name a { color: var(--family-ink); }
   .pcard:hover .activity__fill { fill: var(--family-fill); }
 
@@ -719,7 +667,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .changes { display: grid; gap: var(--space-7); }
   .changes__day { display: grid; gap: var(--space-3); }
   .changes__date { display: flex; align-items: baseline; gap: var(--space-4); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
-  .changes__date time { font-family: var(--font-mono); font-size: var(--text-base); font-weight: 600; color: var(--fg); }
+  .changes__date time { font-variant-numeric: tabular-nums; font-size: var(--text-base); font-weight: 600; color: var(--fg); }
   .changes__date span { font-size: var(--text-sm); color: var(--fg-muted); }
   .changes__list { display: grid; gap: 0 var(--space-8); }
   @media (min-width: 900px) { .changes__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -756,13 +704,12 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .start__grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
   @media (min-width: 1100px) {
     .start { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2.2fr); gap: var(--space-8); align-items: start; }
-    .start__intro { margin-bottom: 0; grid-template-columns: auto minmax(0, 1fr); }
+    .start__intro { margin-bottom: 0; }
     .start__intro .home__lede { max-width: 22rem; }
     .start__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   .card.start__card { align-content: start; gap: var(--space-2); }
   .start__glyph { width: 2rem; height: 2rem; margin-bottom: var(--space-3); color: var(--accent); transition: rotate var(--dur-base) var(--ease-enter), scale var(--dur-base) var(--ease-enter); }
-  .start__card:hover .start__glyph { rotate: -8deg; scale: 1.1; }
   .start__card .card__title { font-size: var(--text-md); }
   .start__card:hover .card__title { color: var(--link-hover); }
   .card.start__progress { gap: var(--space-3); align-content: start; }

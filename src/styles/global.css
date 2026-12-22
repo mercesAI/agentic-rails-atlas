@@ -114,21 +114,8 @@ time { white-space: nowrap; }
   margin-inline: calc(-1 * var(--bleed));
 }
 
-/* The heading a link lands on flashes once; under reduced motion a static bar marks it instead. */
-:is(h2, h3, h4)[id]:target, :target > :first-child > :is(h2, h3):first-child { border-radius: var(--radius-sm); }
-@media (prefers-reduced-motion: no-preference) {
-  :is(h2, h3, h4)[id]:target, :target > :first-child > :is(h2, h3):first-child { animation: target-flash 1.8s var(--ease-out) 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(h2, h3, h4)[id]:target, :target > :first-child > :is(h2, h3):first-child { box-shadow: -0.75rem 0 0 -0.5rem var(--accent); }
-}
-@keyframes target-flash {
-  0%, 35% { background-color: var(--selection); box-shadow: 0 0 0 0.35em var(--selection); }
-  100% { background-color: transparent; box-shadow: 0 0 0 0.35em transparent; }
-}
+/* The heading a link lands on: a static bar in the accent beside it (nothing flashes or fades). */
+:is(h2, h3, h4)[id]:target, :target > :first-child > :is(h2, h3):first-child { box-shadow: -0.75rem 0 0 -0.5rem var(--accent); }
 
-/* View transitions: the root cross-fades; a named element (a home bubble and the monogram of its protocol page) glides. */
-::view-transition-old(root),
-::view-transition-new(root) { animation-duration: var(--dur-base); }
-::view-transition-group(*) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease-enter); }
-::view-transition-old(*):only-child { animation-duration: var(--dur-fast); }
+/* View transitions: a page swap is instant (nothing cross-fades or glides). */
+::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none; }

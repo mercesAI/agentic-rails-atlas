@@ -1,7 +1,7 @@
 ---
 /**
- * Protocol page masthead (ARCHITECTURE.md Section 5), tinted by the protocol's family: the bubble
- * (its disc carries transition:name bubble-<slug>, so the home bubble glides into it), "Protocol n of 8"
+ * Protocol page masthead (ARCHITECTURE.md Section 5), on the page in a 1 px line box: the bubble
+ * (its disc carries the view-transition name of its home bubble), "Protocol n of 8"
  * with the family, name, tagline, status with the first sentence of the status note (the rest is a
  * disclosure), rail and layer chips, then the key facts (stewards, latest version, state as of, first
  * announced, timeline activity), shown once on the page.
@@ -24,16 +24,15 @@ export interface Props {
 const { meta, eventDates = [], total = 8 } = Astro.props;
 const layers = [meta.layerPrimary, ...meta.layersSecondary.filter((l) => l !== meta.layerPrimary)];
 const note = meta.statusNote ? splitFirstSentence(meta.statusNote) : null;
-const pad2 = (n: number) => String(n).padStart(2, '0');
 ---
 <header class="proto-header" data-family={meta.family} id="proto-top" data-no-copy-link>
-  <div class="proto-header__plate" data-no={pad2(meta.order)}>
+  <div class="proto-header__plate">
     <div class="proto-header__id">
       <Monogram label={meta.monogram} family={meta.family} shape="disc" size="xl" rails={meta.rails} vtName={`bubble-${meta.slug}`} class="proto-header__disc" />
       <div class="proto-header__titles">
         <p class="proto-header__eyebrow">
           <span class="proto-header__order">Protocol {meta.order} of {total}</span>
-          <span class="proto-header__family"><span class="dot" data-family={meta.family} aria-hidden="true"></span>{FAMILY_LABELS[meta.family]}</span>
+          <span class="proto-header__family">{FAMILY_LABELS[meta.family]}</span>
         </p>
         <h1 class="proto-header__name">{meta.name}</h1>
         <p class="proto-header__tagline">{meta.tagline}</p>
