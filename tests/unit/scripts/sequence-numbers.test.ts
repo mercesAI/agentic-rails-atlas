@@ -18,19 +18,19 @@ describe('sizeSequenceNumbers', () => {
     expect(out).not.toContain('font-family="sans-serif"');
     expect(out).not.toContain('font-size="12px"');
     expect(out.match(new RegExp(`font-size="${NUMBER_FONT_PX}px" font-weight="600"`, 'g'))).toHaveLength(2);
-    // Half a figure's height (0.349 em of 16 px) under the line: the digits are centered on it.
-    expect(out).toContain('<text x="90" y="133.58"');
-    expect(out).toContain('<text x="497" y="185.58"');
+    // Half a figure's height (0.36 em of 16 px) under the line: the digits are centered on it.
+    expect(out).toContain('<text x="90" y="133.76"');
+    expect(out).toContain('<text x="497" y="185.76"');
     expect(out).toContain('text-anchor="middle" class="sequenceNumber">1</text>');
   });
 
   it('keeps the circle for one digit and gives longer numbers a pill of the same height from a marker of their own', () => {
     const out = sizeSequenceNumbers(svg(step(9, 90, 100), step(10, 90, 150), step(11, 300, 200), step(100, 300, 250)));
     expect(out).toContain('<circle cx="15" cy="15" r="6"></circle>');
-    expect(out).toContain('marker-start="url(#mmd-demo-sequencenumber)"></line><text x="90" y="105.58"');
-    // Two digits: 2 x 0.6 em of 16 px plus 5.5 px at each end (30.2 px), in marker units (half of the page's pixels),
+    expect(out).toContain('marker-start="url(#mmd-demo-sequencenumber)"></line><text x="90" y="105.76"');
+    // Two digits: 2 x 0.68 em of 16 px plus 5.5 px at each end (32.76 px), in marker units (half of the page's pixels),
     // and the circle's 24 px height.
-    expect(out).toContain('<marker id="mmd-demo-n2-sequencenumber" refX="15" refY="15" markerWidth="60" markerHeight="40" orient="auto"><rect x="7.45" y="9" width="15.1" height="12" rx="6" ry="6"></rect></marker>');
+    expect(out).toContain('<marker id="mmd-demo-n2-sequencenumber" refX="15" refY="15" markerWidth="60" markerHeight="40" orient="auto"><rect x="6.81" y="9" width="16.38" height="12" rx="6" ry="6"></rect></marker>');
     expect(out).toContain('<marker id="mmd-demo-n3-sequencenumber"');
     expect(out.match(/url\(#mmd-demo-n2-sequencenumber\)/g)).toHaveLength(2);
     expect(out.match(/url\(#mmd-demo-n3-sequencenumber\)/g)).toHaveLength(1);

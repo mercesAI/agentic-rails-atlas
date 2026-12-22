@@ -115,8 +115,9 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
   const labels = useMemo(() => new Map(flow.actors.map((a) => [a.id, a.label])), [flow.actors]);
   const label = (id: string) => labels.get(id) ?? id;
   const total = steps.length;
-  /** The narrowest a lane may get: room for the longest word of any actor name (in the actor type's ch). */
-  const laneMin = `${Math.max(8, ...flow.actors.flatMap((a) => a.label.split(/\s+/).map((w) => w.length + 3)))}ch`;
+  /** The narrowest a lane may get: room for the longest word of any actor name, at 0.6 em a character (the width the
+   *  lanes were tuned to; the text face's ch is wider, so the unit is em). */
+  const laneMin = `${Math.round(Math.max(8, ...flow.actors.flatMap((a) => a.label.split(/\s+/).map((w) => w.length + 3))) * 6) / 10}em`;
   const hasPayloads = deferred.length > 0 || flow.steps.some((s) => s.payload);
 
   const [state, dispatch] = useReducer(

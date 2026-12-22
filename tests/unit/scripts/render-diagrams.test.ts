@@ -52,7 +52,7 @@ vi.mock('../../../scripts/lib/browser', () => ({
 }));
 
 const REPO = join(__dirname, '..', '..', '..');
-const FONTS = ['ibm-plex-sans', 'bricolage-grotesque', 'jetbrains-mono'];
+const FONTS = ['instrument-sans'];
 const OUT = 'src/generated/diagrams';
 const HASH_REASON = 'source, theme, render config or Mermaid version changed since the last render';
 const COLORS_STALE = { id: 'colors.css', source: `${OUT}/colors.css`, reason: 'does not match the color pairs in index.json' };
@@ -234,9 +234,9 @@ describe('checkDiagrams', () => {
     expect(checkDiagrams({ root }).stale.map((s) => [s.id, s.reason])).toEqual([['alpha', HASH_REASON], ['beta', HASH_REASON]]);
     write('node_modules/mermaid/package.json', '{"version":"12.1.0"}');
     expect(checkDiagrams({ root }).stale).toEqual([]);
-    write('node_modules/@fontsource-variable/ibm-plex-sans/package.json', '{"version":"5.4.0"}');
+    write('node_modules/@fontsource-variable/instrument-sans/package.json', '{"version":"5.4.0"}');
     expect(checkDiagrams({ root }).stale.map((s) => s.id)).toEqual(['alpha', 'beta']);
-    write('node_modules/@fontsource-variable/ibm-plex-sans/package.json', '{"version":"5.3.0"}');
+    write('node_modules/@fontsource-variable/instrument-sans/package.json', '{"version":"5.3.0"}');
     expect(checkDiagrams({ root }).stale).toEqual([]);
     // The first :root block wins in parseTokens, so a new one in front changes the theme variables.
     write('src/styles/tokens.css', `:root { --bg: #123456; }\n${read('src/styles/tokens.css')}`);

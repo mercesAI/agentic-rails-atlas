@@ -104,7 +104,7 @@ export function themeVariables(tokens: TokenMap, mode: 'light' | 'dark'): Record
   const note = t('--diagram-note-bg', t('--surface-hover', node));
   const boundary = t('--diagram-boundary', t('--focus', '#c08a3e'));
   const muted = t('--fg-muted', line);
-  const font = t('--font-body', "'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif");
+  const font = t('--font-body', "'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif");
   return {
     darkMode: mode === 'dark',
     background: bg,
@@ -169,7 +169,8 @@ const MIME: Record<string, string> = {
   '.map': 'application/json',
 };
 
-const FONT_PACKAGES = ['ibm-plex-sans', 'bricolage-grotesque', 'jetbrains-mono'];
+/** The drawings use the text face only (none sets code), so only its package is loaded and hashed. */
+const FONT_PACKAGES = ['instrument-sans'];
 
 function pageHtml(): string {
   const fontCss = FONT_PACKAGES.map((p) => `<link rel="stylesheet" href="/fonts/${p}/index.css">`).join('\n');

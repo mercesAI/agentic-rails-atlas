@@ -413,7 +413,7 @@ test.describe('diagrams stay readable', () => {
         const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
         return parseFloat(getComputedStyle(label).fontSize) * scale;
       });
-    // In a figure of 900 px or more the drawing is fitted to the column while that keeps the labels at 12 px or more; a
+    // In a figure of 900 px or more the drawing is fitted to the column while that keeps the labels at 13 px or more; a
     // drawing that would need more shrinking stays at that size and scrolls sideways (a tab stop then, with the hint).
     // A narrower figure (a phone) shows the whole drawing as a preview; full screen is its reading view.
     const { fitScale, width } = await figure.evaluate((f) => {
@@ -422,7 +422,7 @@ test.describe('diagrams stay readable', () => {
       return { fitScale: w / Number(svg.dataset.naturalWidth), width: w };
     });
     const hint = figure.getByText('Scroll sideways to see the whole diagram');
-    if (width < 900 || fitScale >= 0.75) {
+    if (width < 900 || fitScale >= 0.8125) {
       await expect(canvas).toHaveAttribute('data-fit', '');
       await expect(canvas).not.toHaveAttribute('tabindex', /./);
       await expect(hint).toBeHidden();
@@ -431,7 +431,7 @@ test.describe('diagrams stay readable', () => {
       await expect(canvas).toHaveAttribute('tabindex', '0');
       await expect(hint).toBeVisible();
     }
-    if (width >= 900) expect(await labelSize()).toBeGreaterThanOrEqual(11.9);
+    if (width >= 900) expect(await labelSize()).toBeGreaterThanOrEqual(12.9);
     // One toggle shows at a time: in the head while the drawing is fitted, in the bar above it while it scrolls.
     const toggle = figure.getByRole('button', { name: /Actual size/ });
     await expect(toggle).toHaveCount(1);

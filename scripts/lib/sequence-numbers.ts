@@ -20,12 +20,15 @@
 export const NUMBER_FONT_PX = 16;
 const NUMBER_WEIGHT = 600;
 /**
- * Half the height of a lining figure in the diagram face, in em (IBM Plex Sans: cap height 0.698 em): the baseline
- * sits this far below the line, so the digits are centered on it.
+ * Half the height of a lining figure in the diagram face, in em (Instrument Sans: figures 0.72 em tall, the cap
+ * height): the baseline sits this far below the line, so the digits are centered on it.
  */
-const FIGURE_HALF_EM = 0.349;
-/** Width of a figure in em (IBM Plex Sans figures are tabular, 0.6 em) and the room the pill keeps at each end, in px. */
-const FIGURE_EM = 0.6;
+const FIGURE_HALF_EM = 0.36;
+/**
+ * Width of a figure in em: Instrument Sans figures are proportional, and the widest at 600 (0) is 0.677 em, so 0.68
+ * holds any number. Then the room the pill keeps at each end, in px.
+ */
+const FIGURE_EM = 0.68;
 const PILL_PAD_PX = 5.5;
 /** The marker draws at twice its own units (the 2 px stroke of the line it is set on). */
 const MARKER_SCALE = 2;

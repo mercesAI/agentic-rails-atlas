@@ -79,7 +79,7 @@ describe('tokens.css', () => {
     for (let i = 1; i <= 12; i++) expect(root[`--space-${i}`], `--space-${i}`).toBeDefined();
     for (const r of ['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl', '--radius-pill']) expect(root[r], r).toBeDefined();
     for (const e of ['--elev-1', '--elev-2', '--elev-3', '--ease-out', '--ease-enter']) expect(root[e], e).toBeDefined();
-    expect(root['--text-xs']).toBe('0.75rem');
+    expect(root['--text-xs']).toBe('0.8125rem');
   });
 });
 

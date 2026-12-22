@@ -34,8 +34,8 @@ export const CAPTION_CANVAS = { tagline: 901, compact: 600 } as const;
 export function captionMetrics(canvasPx: number) {
   const cq = canvasPx / 100;
   const clamp = (lo: number, v: number, hi: number) => Math.min(hi, Math.max(lo, v));
-  const tagFont = clamp(12.5, 1.1 * cq, 15);
-  const statusFont = clamp(12, 1.05 * cq, 14);
+  const tagFont = clamp(13, 1.1 * cq, 15);
+  const statusFont = clamp(13, 1.05 * cq, 14);
   const nameFont = clamp(13, 1.2 * cq, 16);
   return {
     /** Space between the disc and the caption, between the caption's rows, and between a name and a status in one row. */
@@ -44,7 +44,7 @@ export function captionMetrics(canvasPx: number) {
     columnGap: 8,
     /** The knockout patch under each row reaches this far past its text (a spread shadow). */
     knockout: 3,
-    maxWidth: Math.max(150, 17 * cq),
+    maxWidth: Math.max(160, 18.2 * cq),
     tagFont,
     tagLine: tagFont * 1.25,
     statusFont,
@@ -58,21 +58,22 @@ export function captionMetrics(canvasPx: number) {
 
 /**
  * Advance widths of the printable ASCII characters (space to tilde), in thousandths of an em, measured in the browser
- * without kerning: the body face of the taglines and statuses (IBM Plex Sans at 400) and the heading face of the
- * names (Bricolage Grotesque at 650). Kerning only tightens text, so these sums are never narrower than the line the
- * browser sets. The dates are monospaced (JetBrains Mono, 0.6 em a character).
+ * without kerning and rounded up: the text face at the weight of the taglines and statuses (Instrument Sans at 400) and
+ * at the weight of the names (600). Kerning only tightens text, so these sums are never narrower than the line the
+ * browser sets. The dates take tabular figures, 0.6 em each, and their hyphens are narrower, so 0.6 em a character
+ * covers them.
  */
 const ADVANCE = {
   body:
-    '236,284,419,713,598,927,694,242,335,335,450,600,272,399,272,383,600,600,600,600,600,600,600,600,600,600,292,292,' +
-    '600,600,600,477,891,641,653,621,671,583,559,695,707,400,510,634,501,812,707,708,606,708,640,581,572,678,609,891,' +
-    '613,593,580,317,383,317,600,565,600,534,580,503,580,549,324,528,568,250,250,527,272,873,568,560,580,580,367,487,' +
-    '351,568,492,768,507,499,464,343,314,343,600',
+    '200,273,384,716,608,786,755,232,406,406,408,531,255,506,255,443,666,391,545,574,600,574,599,532,582,610,255,255,' +
+    '531,531,531,567,853,728,636,741,752,638,602,765,736,255,455,692,588,906,736,786,656,787,656,608,648,712,728,' +
+    '1089,688,676,623,406,443,406,531,426,354,533,606,533,606,564,354,606,599,240,240,535,240,922,599,584,606,606,' +
+    '375,473,377,589,523,767,551,523,496,406,242,406,531',
   heading:
-    '234,284,349,623,638,969,755,173,317,309,425,525,188,349,224,359,663,340,598,603,616,607,654,505,653,649,234,212,' +
-    '525,525,525,419,978,691,679,678,698,615,589,717,719,289,370,681,508,932,768,720,641,722,674,649,566,725,669,979,' +
-    '686,631,568,322,353,314,566,560,283,581,633,563,633,578,394,598,625,273,277,583,270,938,625,608,633,633,428,542,' +
-    '393,616,566,854,560,599,518,350,268,339,525',
+    '194,296,450,727,638,786,768,257,440,440,431,545,276,493,276,445,677,387,558,580,615,582,616,561,599,620,276,276,' +
+    '545,545,545,581,868,734,645,748,755,630,594,764,726,255,427,713,590,898,726,795,667,806,665,638,665,704,734,' +
+    '1087,707,701,632,440,445,440,545,467,354,559,621,553,621,571,371,621,613,261,261,558,261,941,613,598,621,621,' +
+    '391,494,407,604,537,800,588,537,514,440,234,440,545',
 };
 const ADVANCES = { body: ADVANCE.body.split(',').map(Number), heading: ADVANCE.heading.split(',').map(Number) };
 /** Any other character: a little wider than the widest lowercase letters. */
@@ -166,7 +167,7 @@ export function captionBox(
 
 /** Space between the captions of a lower cluster and its family label (beyond the air around the captions). */
 const FAMILY_LABEL_GAP = 4;
-/** Cap height and descent of the family label (12 px uppercase mono, universe.css) in pixels. */
+/** Cap height and descent of the family label (13 px uppercase mono, universe.css) in pixels. */
 const FAMILY_LABEL_ASCENT = 10;
 const FAMILY_LABEL_DESCENT = 4;
 
@@ -392,7 +393,7 @@ export function railsLayout(protocols: readonly UniverseProtocol[]): LayoutResul
 
 export const TIMELINE_X0 = 110;
 export const TIMELINE_X1 = 1110;
-export const TIMELINE_LANES = [140, 300, 460, 220, 380] as const;
+export const TIMELINE_LANES = [140, 306, 460, 220, 380] as const;
 const DAY = 86_400_000;
 
 export function parseDate(d: string): Date {

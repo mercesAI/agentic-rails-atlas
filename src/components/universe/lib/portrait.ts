@@ -27,12 +27,14 @@ export function px(v: number): number {
   return v / PORTRAIT_MIN_SCALE;
 }
 
-// Caption metrics in CSS pixels (universe.css): the gap under a disc, line boxes and the widths that matter.
+// Caption metrics in CSS pixels (universe.css): the gap under a disc, line boxes and the widths that matter, at the
+// 13 px the captions take on a phone: the status and date line (13 x 1.3), the widest name (ERC-8004, 66.4 px at 600)
+// and the widest status with its dot (Mixed, 50.5 px), from the advance tables in layouts.ts.
 const CAPTION_GAP = 6;
-const LINE = 15.6;
+const LINE = 16.9;
 const LINE_GAP = 2;
-const NAME_W = 66;
-const STATUS_W = 48;
+const NAME_W = 67;
+const STATUS_W = 51;
 /** Space between the frame's edge and the first or last band. */
 const EDGE = 4;
 

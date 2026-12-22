@@ -193,14 +193,15 @@ describe('captions on the wide chart', () => {
   const site = siteProtocols();
 
   it('the text model breaks the taglines where the browser does', () => {
-    // Widths measured in the browser at 12.5 px: 150.5 px, 151.9 px and 167.8 px, set on one line.
-    expect(bodyWidth('Agent checkout and orders', 12.5)).toBeGreaterThanOrEqual(150.5);
-    expect(bodyWidth('Agent checkout and orders', 12.5)).toBeLessThan(152);
+    // Widths measured in the browser at 13 px: 161.3 px, 162.1 px and 180.8 px, set on one line.
+    expect(bodyWidth('Agent checkout and orders', 13)).toBeGreaterThanOrEqual(161.3);
+    expect(bodyWidth('Agent checkout and orders', 13)).toBeLessThan(163);
+    expect(bodyWidth('HTTP Payment authentication', 13)).toBeGreaterThanOrEqual(180.8);
     const narrowest = captionMetrics(CAPTION_CANVAS.tagline).maxWidth;
-    expect(wrapLines('Agent checkout and orders', narrowest, 12.5)).toHaveLength(1);
-    expect(wrapLines('Signed purchase mandates', narrowest, 12.5)).toHaveLength(1);
-    expect(wrapLines('HTTP Payment authentication', captionMetrics(WINDOWS['1440x900']!).maxWidth, 12.5)).toHaveLength(2);
-    expect(wrapLines('HTTP Payment authentication', captionMetrics(WINDOWS['1920x1080']!).maxWidth, 12.5)).toHaveLength(1);
+    expect(wrapLines('Agent checkout and orders', narrowest, 13)).toHaveLength(1);
+    expect(wrapLines('Signed purchase mandates', narrowest, 13)).toHaveLength(1);
+    expect(wrapLines('HTTP Payment authentication', captionMetrics(WINDOWS['1440x900']!).maxWidth, 13)).toHaveLength(2);
+    expect(wrapLines('HTTP Payment authentication', captionMetrics(WINDOWS['1920x1080']!).maxWidth, 13)).toHaveLength(1);
   });
 
   it('a caption box grows with its wrapped lines and shrinks in frame units on a wider canvas', () => {
