@@ -10,7 +10,7 @@ export const MAX_DESCRIPTION = 160;
 export const MAX_TITLE = 60;
 
 /** The browser bar color per scheme: the page ground (--bg) of each theme in styles/tokens.css (a unit test keeps them equal). */
-export const THEME_COLOR = { light: '#f7f7f5', dark: '#0a0d14' } as const;
+export const THEME_COLOR = { light: '#ffffff', dark: '#0e0f12' } as const;
 
 /** Trim a description to about 160 characters at a sentence or word boundary. */
 export function trimDescription(text: string, max = MAX_DESCRIPTION): string {

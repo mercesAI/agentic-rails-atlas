@@ -61,9 +61,16 @@ describe('tokens.css', () => {
     expect(THEME_COLOR.light).toBe(block(":root[data-theme='light']")['--bg']);
   });
 
-  it('keeps the star field out of the light theme', () => {
+  it('draws no star field in either theme', () => {
     expect(block(":root[data-theme='light']")['--star-field']).toBe('none');
-    expect(block(':root {')['--star-field']).toContain('radial-gradient');
+    expect(block(':root {')['--star-field']).toBe('none');
+  });
+
+  it('keeps corners square and the one shadow for floating layers', () => {
+    const root = block(':root {');
+    for (const r of ['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl', '--radius-pill']) expect(root[r], r).toBe('0px');
+    for (const e of ['--elev-1', '--elev-2']) expect(root[e], e).toBe('0 0 0 1px var(--border)');
+    expect(block(":root[data-theme='light']")['--elev-3']).toContain('0 8px 24px');
   });
 
   it('has the type, space, radius and elevation scales', () => {

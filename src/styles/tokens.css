@@ -1,7 +1,7 @@
 /*
   Design tokens for the Agentic Rails Atlas.
-  Concept: an observatory for payment rails, laid out like a field guide to a star atlas.
-  Dark-first (a night sky), with an equally polished light theme (a printed star chart).
+  A quiet record: a white page with near-black text in light, a near-black page in dark, 1 px hairlines,
+  square corners and no decoration. Black is the one accent: the primary action, the focus ring and the current page.
   The four layer families are the only saturated hues; everything else is neutral.
   Rails are encoded by ring style (solid = card network, dashed = crypto-native, double = rail-agnostic or multi-rail), never by color.
   Status is a small dot, never a block.
@@ -9,8 +9,9 @@
   Scales (shared by every page):
   - type: --text-xs (12 px) up to --text-display; nothing renders under 12 px, running text never under 14 px
   - space: --space-1 (4 px) up to --space-12 (96 px), plus --space-section between page sections
-  - radius: sm, md, lg, xl, pill
-  - elevation: --elev-1 to --elev-3 (fill plus soft shadow in light; fill plus a faint inner edge in dark)
+  - radius: sm, md, lg, xl, pill, all 0: corners are square everywhere
+  - elevation: --elev-1 and --elev-2 draw a 1 px line; --elev-3 is the one shadow, for floating layers (menus, tooltips,
+    dialogs) only, and in dark a stronger line instead, since a shadow does not read on a dark page
   - motion: --dur-fast and --dur-base for state changes, --dur-slow for layout glides, --ease-out and --ease-enter
 */
 
@@ -23,43 +24,41 @@
 :root {
   color-scheme: dark;
 
-  /* Neutral scale (dark theme: a night sky) */
-  --bg: #0a0d14;
-  --bg-elevated: #10141d;
-  --bg-sunken: #060810;
-  --bg-overlay: rgb(10 13 20 / 0.78);
-  --surface: #151a25;
-  --surface-hover: #1b2130;
-  --surface-raised: #171c28;
-  --border: #242b3a;
-  --border-strong: #35405a;
+  /* Neutral scale (dark theme) */
+  --bg: #0e0f12;
+  --bg-elevated: #0e0f12;
+  --bg-sunken: #16181c;
+  --bg-overlay: #0e0f12;
+  --surface: #0e0f12;
+  --surface-hover: #16181c;
+  --surface-raised: #0e0f12;
+  --border: #2a2e36;
+  --border-strong: #6b717b;
   /* The boundary of form controls and stateful pills: at least 3:1 against every surface it sits on. */
-  --control-border: #606c8a;
-  --fg: #e7eaf0;
-  --fg-muted: #a3acbe;
-  --fg-subtle: #808aa0;
-  --fg-inverse: #0a0d14;
-  --accent: #c9d4ff;
-  --accent-fg: #0a0d14;
-  --accent-hover: #e1e7ff;
-  --accent-soft: rgb(159 180 255 / 0.14);
-  --focus: #ffd166;
-  --link: #9fb4ff;
-  --link-hover: #c9d4ff;
-  --selection: rgb(159 180 255 / 0.3);
+  --control-border: #6b717b;
+  --fg: #eceef1;
+  --fg-muted: #b4b9c2;
+  --fg-subtle: #9aa0aa;
+  --fg-inverse: #0e0f12;
+  --accent: #eceef1;
+  --accent-fg: #0e0f12;
+  --accent-hover: #c9cdd4;
+  --accent-soft: #16181c;
+  --focus: #eceef1;
+  --link: #eceef1;
+  --link-hover: #eceef1;
+  --selection: #16181c;
+  /* The two meaning colors: attention and errors, always with words beside them. */
+  --caution: #e3a857;
+  --warn: #f2877d;
 
-  /* Instrument lines: graticules, tick rules and ring fields */
-  --grid-line: rgb(159 180 255 / 0.07);
-  --grid-line-strong: rgb(159 180 255 / 0.15);
-  --tick: rgb(159 180 255 / 0.32);
-  --star: rgb(231 234 240 / 0.55);
-  /* A sparse, static star field for the night sky (home hero, page headers): four tiles of coprime sizes with one
-     star each, so the field never reads as a grid. A background layer list; none in the light theme. */
-  --star-field:
-    radial-gradient(circle at 37px 91px, rgb(231 234 240 / 0.5) 0 0.7px, transparent 1.4px) 0 0 / 211px 157px,
-    radial-gradient(circle at 173px 29px, rgb(231 234 240 / 0.7) 0 0.9px, transparent 1.7px) 0 0 / 293px 211px,
-    radial-gradient(circle at 61px 187px, rgb(201 212 255 / 0.45) 0 0.6px, transparent 1.3px) 0 0 / 367px 241px,
-    radial-gradient(circle at 402px 118px, rgb(255 241 214 / 0.8) 0 1.1px, transparent 2.2px) 0 0 / 509px 331px;
+  /* Hairlines inside data graphics (timeline grid and axis ticks, progress rings): faint text-colored lines */
+  --grid-line: rgb(236 238 241 / 0.06);
+  --grid-line-strong: rgb(236 238 241 / 0.12);
+  --tick: rgb(236 238 241 / 0.3);
+  --star: transparent;
+  /* No star field: the page is plain. */
+  --star-field: none;
 
   /* Family hues (the only saturated colors). Each has a fill (bubble), an ink (text on neutral bg) and a soft (tinted background). */
   --family-identity-fill: #3fa7a1;
@@ -101,12 +100,12 @@
 
   /* Diagram palette (Mermaid theme variables derive from these) */
   --diagram-bg: transparent;
-  --diagram-line: #8a93a8;
-  --diagram-node-bg: #151a25;
-  --diagram-node-border: #35405a;
-  --diagram-text: #e7eaf0;
-  --diagram-note-bg: #1b2130;
-  --diagram-boundary: #c08a3e;
+  --diagram-line: #b4b9c2;
+  --diagram-node-bg: #0e0f12;
+  --diagram-node-border: #6b717b;
+  --diagram-text: #eceef1;
+  --diagram-note-bg: #16181c;
+  --diagram-boundary: #6b717b;
 
   /* Type scale */
   --text-xs: 0.75rem;
@@ -142,21 +141,17 @@
   --space-12: 6rem;
   --space-section: clamp(4rem, 2.6rem + 4vw, 7rem);
 
-  /* Shape */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-pill: 999px;
+  /* Shape: square corners everywhere */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-pill: 0px;
 
-  /* Elevation: dark surfaces get a faint inner edge instead of a visible outline */
-  --edge: inset 0 0 0 1px rgb(255 255 255 / 0.06);
-  --edge-top: inset 0 1px 0 rgb(255 255 255 / 0.05);
-  --elev-1: var(--edge), var(--edge-top), 0 1px 2px rgb(0 0 0 / 0.45);
-  --elev-2: var(--edge), var(--edge-top), 0 10px 28px rgb(0 0 0 / 0.5);
-  --elev-3: var(--edge), var(--edge-top), 0 22px 60px rgb(0 0 0 / 0.6);
-  --shadow-1: var(--elev-1);
-  --shadow-2: var(--elev-3);
+  /* Elevation: a 1 px line for frames and panels; the floating layer in dark takes the stronger line, no shadow */
+  --elev-1: 0 0 0 1px var(--border);
+  --elev-2: 0 0 0 1px var(--border);
+  --elev-3: 0 0 0 1px var(--border-strong);
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -182,33 +177,35 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f7f7f5;
+  --bg: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-sunken: #efefeb;
-  --bg-overlay: rgb(247 247 245 / 0.82);
+  --bg-sunken: #f5f6f8;
+  --bg-overlay: #ffffff;
   --surface: #ffffff;
-  --surface-hover: #f0f1f4;
+  --surface-hover: #f5f6f8;
   --surface-raised: #ffffff;
-  --border: #dcdee4;
-  --border-strong: #b8bcc8;
-  --control-border: #83899b;
-  --fg: #171a21;
-  --fg-muted: #4a5163;
-  --fg-subtle: #626a7e;
-  --fg-inverse: #f7f7f5;
-  --accent: #27306b;
+  --border: #d5d8de;
+  --border-strong: #858b95;
+  --control-border: #858b95;
+  --fg: #0e0f12;
+  --fg-muted: #4a505a;
+  --fg-subtle: #5c626d;
+  --fg-inverse: #ffffff;
+  --accent: #0e0f12;
   --accent-fg: #ffffff;
-  --accent-hover: #1a2156;
-  --accent-soft: rgb(39 48 107 / 0.08);
-  --focus: #b2560f;
-  --link: #2d4bcf;
-  --link-hover: #1a2f9a;
-  --selection: rgb(45 75 207 / 0.18);
+  --accent-hover: #2b2e35;
+  --accent-soft: #f5f6f8;
+  --focus: #0e0f12;
+  --link: #0e0f12;
+  --link-hover: #0e0f12;
+  --selection: #f5f6f8;
+  --caution: #8a4b08;
+  --warn: #b42318;
 
-  --grid-line: rgb(39 48 107 / 0.06);
-  --grid-line-strong: rgb(39 48 107 / 0.12);
-  --tick: rgb(39 48 107 / 0.3);
-  --star: rgb(23 26 33 / 0.35);
+  --grid-line: rgb(14 15 18 / 0.06);
+  --grid-line-strong: rgb(14 15 18 / 0.12);
+  --tick: rgb(14 15 18 / 0.3);
+  --star: transparent;
   --star-field: none;
 
   --family-identity-fill: #2a8a85;
@@ -244,53 +241,49 @@
   --support-external: #2d4bcf;
   --support-none: #626a7e;
 
-  --diagram-line: #4a5163;
+  --diagram-line: #4a505a;
   --diagram-node-bg: #ffffff;
-  --diagram-node-border: #b8bcc8;
-  --diagram-text: #171a21;
-  --diagram-note-bg: #f0f1f4;
-  --diagram-boundary: #b4792b;
+  --diagram-node-border: #858b95;
+  --diagram-text: #0e0f12;
+  --diagram-note-bg: #f5f6f8;
+  --diagram-boundary: #858b95;
 
-  --edge: 0 0 0 1px rgb(23 26 33 / 0.07);
-  --edge-top: 0 0 0 0 transparent;
-  --elev-1: var(--edge), 0 1px 2px rgb(23 26 33 / 0.06);
-  --elev-2: var(--edge), 0 2px 4px rgb(23 26 33 / 0.04), 0 12px 28px rgb(23 26 33 / 0.1);
-  --elev-3: var(--edge), 0 4px 10px rgb(23 26 33 / 0.06), 0 24px 56px rgb(23 26 33 / 0.16);
-  --shadow-1: var(--elev-1);
-  --shadow-2: var(--elev-3);
+  --elev-3: 0 0 0 1px var(--border), 0 1px 2px rgb(14 15 18 / 0.06), 0 8px 24px rgb(14 15 18 / 0.08);
 }
 
 /* System theme: no data-theme attribute and the OS prefers light. Keep in sync with the block above (a unit test compares them). */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --bg: #f7f7f5;
+    --bg: #ffffff;
     --bg-elevated: #ffffff;
-    --bg-sunken: #efefeb;
-    --bg-overlay: rgb(247 247 245 / 0.82);
+    --bg-sunken: #f5f6f8;
+    --bg-overlay: #ffffff;
     --surface: #ffffff;
-    --surface-hover: #f0f1f4;
+    --surface-hover: #f5f6f8;
     --surface-raised: #ffffff;
-    --border: #dcdee4;
-    --border-strong: #b8bcc8;
-    --control-border: #83899b;
-    --fg: #171a21;
-    --fg-muted: #4a5163;
-    --fg-subtle: #626a7e;
-    --fg-inverse: #f7f7f5;
-    --accent: #27306b;
+    --border: #d5d8de;
+    --border-strong: #858b95;
+    --control-border: #858b95;
+    --fg: #0e0f12;
+    --fg-muted: #4a505a;
+    --fg-subtle: #5c626d;
+    --fg-inverse: #ffffff;
+    --accent: #0e0f12;
     --accent-fg: #ffffff;
-    --accent-hover: #1a2156;
-    --accent-soft: rgb(39 48 107 / 0.08);
-    --focus: #b2560f;
-    --link: #2d4bcf;
-    --link-hover: #1a2f9a;
-    --selection: rgb(45 75 207 / 0.18);
+    --accent-hover: #2b2e35;
+    --accent-soft: #f5f6f8;
+    --focus: #0e0f12;
+    --link: #0e0f12;
+    --link-hover: #0e0f12;
+    --selection: #f5f6f8;
+    --caution: #8a4b08;
+    --warn: #b42318;
 
-    --grid-line: rgb(39 48 107 / 0.06);
-    --grid-line-strong: rgb(39 48 107 / 0.12);
-    --tick: rgb(39 48 107 / 0.3);
-    --star: rgb(23 26 33 / 0.35);
+    --grid-line: rgb(14 15 18 / 0.06);
+    --grid-line-strong: rgb(14 15 18 / 0.12);
+    --tick: rgb(14 15 18 / 0.3);
+    --star: transparent;
     --star-field: none;
 
     --family-identity-fill: #2a8a85;
@@ -326,20 +319,14 @@
     --support-external: #2d4bcf;
     --support-none: #626a7e;
 
-    --diagram-line: #4a5163;
+    --diagram-line: #4a505a;
     --diagram-node-bg: #ffffff;
-    --diagram-node-border: #b8bcc8;
-    --diagram-text: #171a21;
-    --diagram-note-bg: #f0f1f4;
-    --diagram-boundary: #b4792b;
+    --diagram-node-border: #858b95;
+    --diagram-text: #0e0f12;
+    --diagram-note-bg: #f5f6f8;
+    --diagram-boundary: #858b95;
 
-    --edge: 0 0 0 1px rgb(23 26 33 / 0.07);
-    --edge-top: 0 0 0 0 transparent;
-    --elev-1: var(--edge), 0 1px 2px rgb(23 26 33 / 0.06);
-    --elev-2: var(--edge), 0 2px 4px rgb(23 26 33 / 0.04), 0 12px 28px rgb(23 26 33 / 0.1);
-    --elev-3: var(--edge), 0 4px 10px rgb(23 26 33 / 0.06), 0 24px 56px rgb(23 26 33 / 0.16);
-    --shadow-1: var(--elev-1);
-    --shadow-2: var(--elev-3);
+    --elev-3: 0 0 0 1px var(--border), 0 1px 2px rgb(14 15 18 / 0.06), 0 8px 24px rgb(14 15 18 / 0.08);
   }
 }
 
@@ -365,13 +352,12 @@
   --family-soft: var(--family-payment-soft);
 }
 /* Derived family surfaces: a color block that text can sit on (ink and fg both pass 4.5:1), a stronger block for
-   small marks, the graticule line color inside a block, and the glow of a hovered or active family card. */
+   small marks, the graticule line color inside a block, and the glow of a hovered card, which is off: no glows. */
 [data-family] {
   --family-block: color-mix(in oklab, var(--family-fill) var(--block-mix), var(--bg-elevated));
   --family-block-strong: color-mix(in oklab, var(--family-fill) var(--block-mix-strong), var(--bg-elevated));
   --family-line: color-mix(in srgb, var(--family-fill) 26%, transparent);
-  --family-glow: 0 0 0 1px color-mix(in srgb, var(--family-fill) 55%, transparent),
-    0 14px 40px color-mix(in srgb, var(--family-fill) 24%, transparent);
+  --family-glow: 0 0 0 0 transparent;
 }
 
 html {
@@ -410,12 +396,13 @@ code, kbd, pre, samp, .mono {
   font-size: 0.92em;
 }
 
-a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
-a:hover { color: var(--link-hover); }
+/* Links are text-colored; the underline, not a hue, marks them, and it firms up under the pointer. */
+a { color: var(--link); text-decoration-color: var(--fg-subtle); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+a:hover { color: var(--link-hover); text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 0; }
 
-::selection { background: var(--selection); }
+::selection { background: var(--accent); color: var(--accent-fg); }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --dur-reveal: 0ms; }
