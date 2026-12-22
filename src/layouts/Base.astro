@@ -76,12 +76,11 @@ const data = await siteDataFiles();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={metaDescription} />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="light" />
     <meta name="referrer" content="same-origin" />
     <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1'} />
-    {/* The browser bar follows the page ground of each scheme; the theme switch (lib/client/theme-switch.ts) repaints both for a chosen theme. */}
-    <meta name="theme-color" content={THEME_COLOR.light} media="(prefers-color-scheme: light)" data-scheme="light" />
-    <meta name="theme-color" content={THEME_COLOR.dark} media="(prefers-color-scheme: dark)" data-scheme="dark" />
+    {/* The browser bar takes the page ground; the pre-paint script below and the theme button (lib/client/theme-switch.ts) repaint it for dark. */}
+    <meta name="theme-color" content={THEME_COLOR.light} data-light={THEME_COLOR.light} data-dark={THEME_COLOR.dark} />
     {withCanonical && <link rel="canonical" href={canonical} />}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE_BRAND} />
@@ -100,6 +99,7 @@ const data = await siteDataFiles();
     <link rel="sitemap" href="/sitemap.xml" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
     {jsonLd.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -109,12 +109,17 @@ const data = await siteDataFiles();
       (() => {
         const apply = () => {
           const root = document.documentElement;
+          let theme = 'light';
           try {
-            const t = localStorage.getItem('atlas:theme');
-            if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
-            else root.removeAttribute('data-theme');
+            if (localStorage.getItem('atlas:theme') === 'dark') theme = 'dark';
           } catch {
-            /* storage blocked: system theme */
+            /* storage blocked: light */
+          }
+          root.setAttribute('data-theme', theme);
+          if (theme === 'dark') {
+            document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', 'dark');
+            const bar = document.querySelector('meta[name="theme-color"]');
+            if (bar && bar.dataset.dark) bar.content = bar.dataset.dark;
           }
           let mode = 'practitioner';
           try {

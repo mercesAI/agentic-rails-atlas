@@ -512,7 +512,7 @@ describe('buildManifest', () => {
     }
   });
 
-  it('paints the install surfaces with the page ground a reader without a stated preference sees (light)', () => {
+  it('paints the install surfaces with the light page ground every reader starts in', () => {
     const manifest = buildManifest();
     expect(manifest.theme_color).toBe(THEME_COLOR.light);
     expect(manifest.background_color).toBe(THEME_COLOR.light);

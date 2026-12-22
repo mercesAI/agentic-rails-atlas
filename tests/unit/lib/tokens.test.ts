@@ -28,11 +28,13 @@ function block(selector: string): Record<string, string> {
 }
 
 describe('tokens.css', () => {
-  it('declares the same light theme for data-theme="light" and for the light system preference', () => {
-    const chosen = block(":root[data-theme='light']");
-    const system = block(':root:not([data-theme])');
-    expect(Object.keys(chosen).length).toBeGreaterThan(40);
-    expect(system).toEqual(chosen);
+  it('starts in light, gives dark a value for every light color, and never reads the system setting', () => {
+    const light = block(':root {');
+    const dark = block(":root[data-theme='dark']");
+    expect(Object.keys(dark).length).toBeGreaterThan(40);
+    for (const k of Object.keys(dark)) expect(light[k], k).toBeDefined();
+    expect(css).not.toContain('prefers-color-scheme');
+    expect(css).not.toContain("data-theme='light'");
   });
 
   it('draws control boundaries at 3:1 or more against every surface, in both themes', () => {
@@ -49,7 +51,7 @@ describe('tokens.css', () => {
       const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
       return (hi! + 0.05) / (lo! + 0.05);
     };
-    for (const theme of [block(':root {'), block(":root[data-theme='light']")]) {
+    for (const theme of [block(':root {'), block(":root[data-theme='dark']")]) {
       for (const surface of ['--bg', '--bg-elevated', '--bg-sunken', '--surface', '--surface-hover']) {
         expect(contrast(theme['--control-border']!, theme[surface]!), surface).toBeGreaterThanOrEqual(3);
       }
@@ -57,12 +59,12 @@ describe('tokens.css', () => {
   });
 
   it('paints the browser bar with the page ground of each theme', () => {
-    expect(THEME_COLOR.dark).toBe(block(':root {')['--bg']);
-    expect(THEME_COLOR.light).toBe(block(":root[data-theme='light']")['--bg']);
+    expect(THEME_COLOR.light).toBe(block(':root {')['--bg']);
+    expect(THEME_COLOR.dark).toBe(block(":root[data-theme='dark']")['--bg']);
   });
 
   it('draws no star field in either theme', () => {
-    expect(block(":root[data-theme='light']")['--star-field']).toBe('none');
+    expect(block(":root[data-theme='dark']")['--star-field']).toBe('none');
     expect(block(':root {')['--star-field']).toBe('none');
   });
 
@@ -70,7 +72,8 @@ describe('tokens.css', () => {
     const root = block(':root {');
     for (const r of ['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl', '--radius-pill']) expect(root[r], r).toBe('0px');
     for (const e of ['--elev-1', '--elev-2']) expect(root[e], e).toBe('0 0 0 1px var(--border)');
-    expect(block(":root[data-theme='light']")['--elev-3']).toContain('0 8px 24px');
+    expect(root['--elev-3']).toContain('0 8px 24px');
+    expect(block(":root[data-theme='dark']")['--elev-3']).toBe('0 0 0 1px var(--border-strong)');
   });
 
   it('has the type, space, radius and elevation scales', () => {

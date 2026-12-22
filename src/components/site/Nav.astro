@@ -1,17 +1,16 @@
 ---
 /**
- * Site header. One row from 1100 px: brand, main navigation (Protocols and More open rich menus),
- * search, then the theme switch. Below 1100 px the navigation and the theme switch move into a sheet
- * behind the menu button: the eight protocols as tiles grouped by family, then every other page, with
- * no menu to open. Search stays in the bar. Behavior lives in lib/client/nav.ts.
+ * Site header: one 56 px row on the page ground with a hairline under it. From 1100 px: the wordmark,
+ * the main navigation (Protocols and More open menus), search, then the theme button. Below 1100 px the
+ * navigation and the theme button move into a sheet behind the menu button: the eight protocols by short
+ * name under their family names, then every other page, in rows with no menu to open. Search stays in the
+ * bar. Behavior lives in lib/client/nav.ts.
  *
  * Without JavaScript nothing is dead: the menus open on hover and keyboard focus, the sheet's button
  * becomes a link to the footer navigation, and the search and theme controls are hidden. The `js`
  * class on <html> (set before paint in Base.astro) turns the scripted states on.
  */
 import { getProtocols } from '../../lib/content';
-import { SITE_NAME } from '../../lib/constants';
-import Monogram from '../ui/Monogram.astro';
 import ThemeSwitch from './ThemeSwitch.astro';
 import SearchButton from './SearchButton.astro';
 import { PRIMARY_LINKS, MORE_LINKS, isCurrent } from './nav-links';
@@ -25,16 +24,8 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
 ---
 <header class="site-header" data-nav>
   <div class="site-header__inner">
-    <a class="brand" href="/" aria-current={path === '/' ? 'page' : undefined}>
-      <svg class="brand__mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
-        <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.45" />
-        <g class="brand__orbit">
-          <circle cx="16" cy="16" r="7.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.5 2.5" opacity="0.75" />
-          <circle cx="27.2" cy="9.5" r="1.9" fill="currentColor" />
-        </g>
-        <circle cx="16" cy="16" r="2.6" fill="currentColor" />
-      </svg>
-      <span class="brand__text"><span class="brand__name">{SITE_NAME}</span><span class="brand__by">by merces.ai</span></span>
+    <a class="brand" href="/" aria-label="atlas.merces.ai, home" aria-current={path === '/' ? 'page' : undefined}>
+      <span class="brand__text" translate="no"><span class="brand__dim">atlas.</span><span class="brand__name">merces</span><span class="brand__dim">.ai</span></span>
     </a>
 
     {/* Before the panel in the DOM, so the first Tab after the menu button lands on the sheet's first link. The panel
@@ -42,11 +33,12 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
     <div class="site-header__tools">
       <SearchButton class="search-btn--bar" />
       <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav-panel" data-menu-toggle>
-        <span class="menu-btn__bars" aria-hidden="true"></span>
+        <svg class="menu-btn__open" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.5" /></svg>
+        <svg class="menu-btn__close" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="m4.5 4.5 11 11M15.5 4.5l-11 11" stroke="currentColor" stroke-width="1.5" /></svg>
         <span class="menu-btn__label" data-menu-label>Menu</span>
       </button>
       <a class="menu-btn menu-btn--link" href="#site-footer-nav">
-        <span class="menu-btn__bars" aria-hidden="true"></span>
+        <svg class="menu-btn__open" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.5" /></svg>
         <span class="menu-btn__label">Menu</span>
       </a>
     </div>
@@ -57,7 +49,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
           <li class="site-nav__home"><a class="site-nav__link" href="/" aria-current={path === '/' ? 'page' : undefined}>Home</a></li>
           <li class="site-nav__group site-nav__group--protocols" data-nav-group>
             <button type="button" class="site-nav__trigger" aria-controls="nav-protocols" data-disclosure data-current={inProtocols ? 'true' : undefined}>
-              Protocols<span class="caret" aria-hidden="true"></span>
+              Protocols<svg class="caret" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
             </button>
             <span class="site-nav__label">Protocols</span>
             <div id="nav-protocols" class="site-nav__dropdown mega">
@@ -68,12 +60,11 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
                   <div class="mega__grid">
                     {groups.map((g) => (
                       <div class="mega__family" role="group" data-family={g.family} aria-labelledby={`mega-${g.family}`}>
-                        <p class="mega__family-name" id={`mega-${g.family}`}><span class="mega__family-n" aria-hidden="true">{String(g.index).padStart(2, '0')}</span>{g.label}</p>
+                        <p class="mega__family-name" id={`mega-${g.family}`}>{g.label}</p>
                         <ul class="mega__list">
                           {g.items.map((p) => (
                             <li>
                               <a class="mega__item" href={`/p/${p.slug}/`} aria-current={path === `/p/${p.slug}/` ? 'page' : undefined} data-family={p.family}>
-                                <Monogram label={p.monogram} family={p.family} size="sm" />
                                 <span class="mega__text">
                                   <span class="mega__name">{shortName(p.name)}</span>
                                   <span class="mega__short">{p.bubbleLabel}</span>
@@ -102,7 +93,7 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
           ))}
           <li class="site-nav__group site-nav__group--more" data-nav-group>
             <button type="button" class="site-nav__trigger" aria-controls="nav-more" data-disclosure data-current={inMore ? 'true' : undefined}>
-              More<span class="caret" aria-hidden="true"></span>
+              More<svg class="caret" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
             </button>
             <span class="site-nav__label">More</span>
             <div id="nav-more" class="site-nav__dropdown site-nav__dropdown--more">
@@ -122,7 +113,6 @@ const inMore = MORE_LINKS.some((l) => isCurrent(path, l.href));
       </nav>
       <SearchButton class="search-btn--panel" />
       <div class="site-header__controls">
-        <span class="site-header__controls-label" aria-hidden="true">Theme</span>
         <ThemeSwitch />
       </div>
     </div>

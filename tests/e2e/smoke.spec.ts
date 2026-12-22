@@ -23,11 +23,14 @@ test.describe('smoke', () => {
     await page.goto('/');
     const menu = page.getByRole('button', { name: 'Menu' });
     if (await menu.isVisible()) await menu.click();
-    await page.getByRole('radio', { name: 'Light theme' }).click();
+    // Light unless the reader picks dark: the system setting is not read.
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Theme: switch to dark mode' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    expect(await page.evaluate(() => localStorage.getItem('atlas:theme'))).toBe('light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => localStorage.getItem('atlas:theme'))).toBe('dark');
+    await expect(page.locator('[data-theme-switch]')).toHaveAttribute('aria-label', 'Theme: switch to light mode');
   });
 
   test('command palette opens with the slash key', async ({ page }) => {

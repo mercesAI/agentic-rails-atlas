@@ -79,8 +79,8 @@ function ruleBody(css: string, selector: RegExp): string {
 
 export function parseTokens(css: string): { dark: TokenMap; light: TokenMap; theme: TokenMap } {
   const theme = declarations(ruleBody(css, /^@theme$/));
-  const dark = { ...theme, ...declarations(ruleBody(css, /^:root$/)) };
-  const light = { ...dark, ...declarations(ruleBody(css, /^:root\[data-theme=['"]?light['"]?\]$/)) };
+  const light = { ...theme, ...declarations(ruleBody(css, /^:root$/)) };
+  const dark = { ...light, ...declarations(ruleBody(css, /^:root\[data-theme=['"]?dark['"]?\]$/)) };
   return { dark, light, theme };
 }
 

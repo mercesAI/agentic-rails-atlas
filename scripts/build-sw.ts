@@ -106,15 +106,13 @@ export function toUrl(dist: string, file: string): string {
 }
 
 /**
- * Reads a hex color token from the theme a reader without a stated preference sees: the system light block of
- * tokens.css (`prefers-color-scheme: light` also matches a reader who has not chosen a scheme). A reader who
- * prefers dark gets the dark page ground from the per-scheme theme-color metas in Base.astro.
+ * Reads a hex color token from the theme every reader starts in: the light :root block of tokens.css. A reader
+ * who picks dark gets the dark page ground from the theme-color meta in Base.astro.
  */
 function tokenColor(cssPath: string, name: string, fallback: string): string {
   try {
     const css = readFileSync(cssPath, 'utf8');
-    const media = css.indexOf('@media (prefers-color-scheme: light)');
-    const block = media >= 0 ? css.indexOf(':root:not([data-theme])', media) : -1;
+    const block = css.search(/^:root\s*\{/m);
     if (block < 0) return fallback;
     const body = css.slice(block, css.indexOf('}', block));
     const m = body.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{3,8})\\s*;`));
@@ -378,8 +376,8 @@ export function buildManifest(cssPath: string = TOKENS_CSS): Record<string, unkn
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: tokenColor(cssPath, '--bg', '#f7f7f5'),
-    theme_color: tokenColor(cssPath, '--bg', '#f7f7f5'),
+    background_color: tokenColor(cssPath, '--bg', '#ffffff'),
+    theme_color: tokenColor(cssPath, '--bg', '#ffffff'),
     // The PNGs live in public/; install prompts need the 192 and 512 px sizes, and iOS ignores SVG icons.
     icons: [
       { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },

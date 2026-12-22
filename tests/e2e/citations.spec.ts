@@ -101,7 +101,7 @@ test.describe('citation payload', () => {
 
   for (const theme of ['light', 'dark'] as const) {
     test(`the open drawer passes axe in the ${theme} theme`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: theme });
+      await page.addInitScript((t) => localStorage.setItem('atlas:theme', t), theme);
       await page.goto('/p/x402/');
       // The first activation of a marker loads the drawer and is replayed once it listens (client:demand).
       const marker = page.locator('[data-cite^="clm-"]:visible').first();

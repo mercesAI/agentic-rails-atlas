@@ -1,10 +1,10 @@
 /**
- * Theme preference: system, light or dark. `system` removes data-theme so the
- * CSS media query in tokens.css decides. Stored in `atlas:theme`.
+ * Theme preference: light or dark. Light unless the reader picked dark; the system setting is not read.
+ * The choice is stored in `atlas:theme` and set as data-theme on <html>.
  */
 import { getItem, setItem } from './storage';
 
-export const THEMES = ['system', 'light', 'dark'] as const;
+export const THEMES = ['light', 'dark'] as const;
 export type ThemePref = (typeof THEMES)[number];
 export const THEME_KEY = 'atlas:theme';
 
@@ -13,13 +13,11 @@ export function isThemePref(v: unknown): v is ThemePref {
 }
 
 export function readTheme(): ThemePref {
-  const v = getItem(THEME_KEY);
-  return isThemePref(v) ? v : 'system';
+  return getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
 }
 
 export function applyTheme(pref: ThemePref, root: HTMLElement = document.documentElement): void {
-  if (pref === 'system') delete root.dataset.theme;
-  else root.dataset.theme = pref;
+  root.dataset.theme = pref;
 }
 
 export function saveTheme(pref: ThemePref): void {

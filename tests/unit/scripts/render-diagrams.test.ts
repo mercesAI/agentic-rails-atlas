@@ -109,8 +109,8 @@ describe('renderDiagrams', () => {
     expect(has(`${OUT}/alpha.light.svg`)).toBe(false);
     expect(has(`${OUT}/alpha.dark.svg`)).toBe(false);
     const css = read(`${OUT}/colors.css`);
-    expect(css).toContain(`:root {\n  ${v}: ${bg.dark};\n}\n:root[data-theme='light'] {\n  ${v}: ${bg.light};\n}\n`);
-    expect(css).toContain(`@media print {\n  :root {\n    ${v}: ${bg.light};\n  }\n}\n`);
+    expect(css).toContain(`:root {\n  ${v}: ${bg.light};\n}\n:root[data-theme='dark'] {\n  ${v}: ${bg.dark};\n}\n`);
+    expect(css).toContain(`@media print {\n  :root, :root[data-theme] {\n    ${v}: ${bg.light};\n  }\n}\n`);
   });
 
   it('keeps every style rule when pruning would change paint, and two files when the folded file would', async () => {
