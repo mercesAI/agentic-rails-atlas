@@ -41,7 +41,7 @@
 .pg__bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--pg-pad);
-  background: color-mix(in oklab, var(--family-fill, var(--accent)) 6%, var(--bg-elevated));
+  background: var(--surface-hover);
   border-bottom: 1px solid var(--border);
 }
 .pg__label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: 0; min-width: 0; font-size: var(--text-sm); }
@@ -146,7 +146,7 @@
 .pg-set--fold > .pg-set__sum::after {
   content: ''; width: 0.5rem; height: 0.5rem; margin-right: 0.2rem;
   border-right: 2px solid var(--fg-muted); border-bottom: 2px solid var(--fg-muted);
-  rotate: 45deg; translate: 0 -0.15rem; transition: rotate var(--dur-base) var(--ease-enter);
+  rotate: 45deg; translate: 0 -0.15rem; transition: none;
 }
 .pg-set--fold[open] > .pg-set__sum::after { rotate: 225deg; translate: 0 0.1rem; }
 .pg-set--fold > .pg-set__sum:hover { background: var(--pg-tint); }
@@ -164,12 +164,11 @@
   padding: var(--space-2) var(--pg-pad) calc(var(--space-2) + env(safe-area-inset-bottom));
   background: var(--bg-elevated);
   border-top: 1px solid var(--border);
-  box-shadow: 0 -8px 20px -12px rgb(0 0 0 / 0.35);
 }
 /* Hidden (and out of the accessibility tree) while the controls are on screen; it rises in once they scroll away.
    Movement only, no fade, so its text keeps full contrast in every frame. */
 .pg-bar:not([data-shown]) { visibility: hidden; translate: 0 110%; }
-.pg-bar { transition: translate var(--dur-base) var(--ease-enter), visibility 0s linear var(--dur-base); }
+.pg-bar { transition: none; }
 .pg-bar[data-shown] { transition-delay: 0s; }
 /* Keyboard focus that moves under the action bar scrolls the target clear of it. */
 @container pg (max-width: 44.99rem) {
@@ -214,12 +213,6 @@
   background: color-mix(in oklab, var(--tone, var(--fg-subtle)) 14%, var(--bg-elevated)); border-radius: var(--radius-sm);
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-.pg-outcome[data-tone='busy'] .pg-outcome__icon .pg-icon { animation: pg-spin 900ms linear infinite; }
-@keyframes pg-spin { to { rotate: 1turn; } }
-@media (prefers-reduced-motion: no-preference) {
-  .pg-outcome__in { animation: pg-outcome-in var(--dur-base) var(--ease-enter) both; }
-}
-@keyframes pg-outcome-in { from { opacity: 0; translate: 0 6px; } }
 
 /* A row's status mark: icon plus word in the tone's color. */
 .pg-mark { display: inline-flex; align-items: center; gap: 0.3rem; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; color: var(--fg); }
@@ -316,7 +309,7 @@
 }
 .pg-tab:hover { color: var(--fg); background: var(--pg-tint); }
 .pg-tab[aria-selected='true'] { color: var(--fg); background: var(--surface-raised); box-shadow: var(--elev-1); font-weight: 600; }
-.pg-tab[aria-selected='true']::after { content: ''; position: absolute; left: 0.85rem; right: 0.85rem; bottom: 0.3rem; height: 2px; border-radius: 1px; background: var(--family-fill, var(--accent)); }
+.pg-tab[aria-selected='true']::after { content: ''; position: absolute; left: 0.85rem; right: 0.85rem; bottom: 0.3rem; height: 2px; background: var(--accent); }
 .pg-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pg-panel { min-width: 0; }
 .pg-panel[hidden] { display: none; }

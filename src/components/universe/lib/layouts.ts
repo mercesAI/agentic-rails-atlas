@@ -167,7 +167,7 @@ export function captionBox(
 
 /** Space between the captions of a lower cluster and its family label (beyond the air around the captions). */
 const FAMILY_LABEL_GAP = 4;
-/** Cap height and descent of the family label (13 px uppercase mono, universe.css) in pixels. */
+/** Cap height and descent of the family label (13 px sans, universe.css) in pixels. */
 const FAMILY_LABEL_ASCENT = 10;
 const FAMILY_LABEL_DESCENT = 4;
 

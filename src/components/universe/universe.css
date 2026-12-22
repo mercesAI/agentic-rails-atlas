@@ -1,10 +1,10 @@
 /*
-  Bubble universe styles. Tokens only for color (tokens.css). A star chart on a plate: neutral
-  ground, faint orbits and graticule, graduated edges, thin relation lines, family hues on the
-  bubbles only. Text never renders under 13 px: HTML captions have pixel floors and the SVG guide
-  labels are divided by the chart's scale. Motion uses token durations, which drop to 0 under
-  prefers-reduced-motion. Under 710 px the chart on the page is drawn in portrait (the section
-  "phones" below); the wide chart stays one tap away in a dialog.
+  Bubble universe styles. Tokens only for color (tokens.css). A chart in a 1 px frame: neutral
+  ground, faint orbits, thin relation lines, family hues on the bubbles only. Text never renders
+  under 13 px: HTML captions have pixel floors and the SVG guide labels are divided by the chart's
+  scale. Nothing moves: a view change puts the bubbles in their new places at once. Under 710 px
+  the chart on the page is drawn in portrait (the section "phones" below); the wide chart stays
+  one tap away in a dialog.
 */
 .universe { position: relative; }
 /* Without JavaScript the chart's links work, but its switches, hints and the dialog would not. */
@@ -31,7 +31,6 @@
 .universe__dialog .u-persona { position: static; }
 .universe__dialog .u-persona__panel { left: 0; right: 0; width: auto; max-width: none; }
 .universe__dialog .universe__body { padding: 0; background: none; box-shadow: none; --u-plate: var(--bg); }
-.universe__dialog .universe__body::before, .universe__dialog .universe__body::after { display: none; }
 /* Under the chart: the zoom buttons, then the caveat; the view's name is already on the switch above. */
 .universe__dialog .universe__chart { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
 .universe__dialog .universe__viewport { grid-column: 1 / -1; }
@@ -79,11 +78,11 @@
 .u-persona summary::after {
   content: ''; width: 0.42em; height: 0.42em; margin-left: 0.15rem;
   border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; translate: 0 -2px;
-  transition: rotate var(--dur-base) var(--ease-enter), translate var(--dur-base) var(--ease-enter);
+  transition: none;
 }
 .u-persona[open] summary::after { rotate: -135deg; translate: 0 1px; }
 .u-persona summary:hover { color: var(--fg); border-color: var(--fg-subtle); background: var(--surface-hover); }
-.u-persona[data-active] summary { color: var(--fg); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.u-persona[data-active] summary { color: var(--fg); border-color: var(--accent); }
 .u-persona__lead { color: var(--fg-muted); }
 .u-persona__current { font-weight: 600; color: var(--fg); }
 /* The panel opens leftward from the summary, which sits at the end of the toolbar. */
@@ -107,7 +106,7 @@
   border: 1.5px solid var(--fg-subtle); border-radius: 50%; background: var(--surface); cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-out);
 }
-.u-persona__option input::after { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); scale: 0; transition: scale var(--dur-base) var(--ease-enter); }
+.u-persona__option input::after { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); scale: 0; transition: none; }
 .u-persona__option input:checked { border-color: var(--accent); }
 .u-persona__option input:checked::after { scale: 1; }
 .u-persona__option input:focus-visible { outline: none; }
@@ -128,7 +127,7 @@
     border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; translate: 0 -2px;
   }
   .u-persona-select:hover { color: var(--fg); border-color: var(--fg-subtle); background: var(--surface-hover); }
-  .u-persona-select[data-active] { color: var(--fg); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .u-persona-select[data-active] { color: var(--fg); border-color: var(--accent); }
   .u-persona-select:has(.u-persona-select__field:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
   /* One line with an ellipsis (the note under the toolbar names the whole persona). A line clamp, not nowrap, so the
      name never widens the page: its narrowest form is its longest word. */
@@ -147,28 +146,10 @@
   position: relative; isolation: isolate;
   display: grid; gap: var(--space-5); align-items: stretch;
   grid-template-columns: minmax(0, 1fr) 20rem;
-  padding: var(--space-5); border-radius: var(--radius-xl);
-  background: var(--bg-elevated); box-shadow: var(--elev-1);
+  padding: var(--space-5);
+  background: var(--bg); box-shadow: var(--elev-1);
   /* The plate's color, under the captions that knock out the lines behind them. */
-  --u-plate: var(--bg-elevated);
-}
-/* The graticule: fine coordinate lines every 48 px, faded toward the edges. */
-.universe__body::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background-image: linear-gradient(to right, var(--grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse at 40% 50%, #000 30%, transparent 80%);
-  -webkit-mask-image: radial-gradient(ellipse at 40% 50%, #000 30%, transparent 80%);
-}
-/* Graduated edges along the top and the left: a minor tick every 8 px, a major tick on every graticule line. */
-.universe__body::after {
-  --r: var(--radius-xl);
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background:
-    repeating-linear-gradient(to right, var(--tick) 0 1px, transparent 1px 48px) 48px 0 / calc(100% - 48px - var(--r)) 9px no-repeat,
-    repeating-linear-gradient(to right, var(--grid-line-strong) 0 1px, transparent 1px 8px) var(--r) 0 / calc(100% - 2 * var(--r)) 5px no-repeat,
-    repeating-linear-gradient(to bottom, var(--tick) 0 1px, transparent 1px 48px) 0 48px / 9px calc(100% - 48px - var(--r)) no-repeat,
-    repeating-linear-gradient(to bottom, var(--grid-line-strong) 0 1px, transparent 1px 8px) 0 var(--r) / 5px calc(100% - 2 * var(--r)) no-repeat;
+  --u-plate: var(--bg);
 }
 @media (max-width: 1359.98px) {
   .universe__body { grid-template-columns: minmax(0, 1fr); }
@@ -179,22 +160,20 @@
 .universe__canvas {
   position: relative; width: 100%; max-width: calc((100svh - var(--header-h) - 11.25rem) * var(--ratio, 1.67)); margin-inline: auto;
   container-type: inline-size;
-  transition: aspect-ratio var(--dur-slow) var(--ease-out);
 }
 /* Captions printed on the plate: the view's name and the one caveat every reader needs. */
 .u-plate__foot {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-5);
   margin-top: var(--space-3); padding-inline: var(--space-1);
-  font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.3; letter-spacing: 0.02em; color: var(--fg-muted);
+  font-size: 0.8125rem; line-height: 1.3; color: var(--fg-muted);
 }
 .u-plate__caveat { margin-left: auto; }
 /* Each guide layer knows its frame width (--frame), so its text can be divided by its own scale. */
 .universe__svg { --frame: 1200px; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .universe__svg--portrait { --frame: 320px; display: none; }
 .universe__svg * { vector-effect: non-scaling-stroke; }
-.u-guides--leaving { animation: u-fade-out var(--dur-base) var(--ease-out) forwards; }
-.u-guides[data-enter] { animation-delay: var(--dur-fast); }
-@keyframes u-fade-out { to { opacity: 0; } }
+/* The guide layer of the previous view goes at once (the island removes it a moment later). */
+.u-guides--leaving { display: none; }
 .u-ring { fill: none; stroke: var(--border); stroke-width: 1; }
 .u-ring--orbit { stroke: var(--border-strong); stroke-dasharray: 1 5; }
 .u-grid { stroke: var(--border); stroke-width: 1; }
@@ -203,7 +182,7 @@
 /* Guide text: the SVG is scaled by canvas width / frame width, so sizes are divided by that scale to render true pixels. */
 .u-label { fill: var(--fg-muted); font-family: var(--font-body); font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw))); }
 .u-label--family {
-  font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--fg-muted);
+  font-weight: 500; fill: var(--fg-muted);
   font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw)));
 }
 .u-label--row, .u-label--axis { fill: var(--fg-muted); font-size: 14px; font-size: calc(14px * tan(atan2(var(--frame), 100cqw))); }
@@ -213,10 +192,10 @@
   .u-line--one { display: none; }
   .u-line--two { display: inline; }
 }
-.u-label--tick, .u-label--date { font-family: var(--font-mono); font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw))); }
+.u-label--tick, .u-label--date { font-variant-numeric: tabular-nums; font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw))); }
 /* Orbit categories: sentence case with the count ("Agent identity, 15"), set on the ring or over the band. */
 .u-label--category {
-  font-family: var(--font-body); font-weight: 500; letter-spacing: 0.01em; fill: var(--fg-muted);
+  font-family: var(--font-body); font-weight: 500; fill: var(--fg-muted);
   font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw)));
 }
 /* Portrait guide text. Lines pass behind it: a halo in the plate's color keeps every glyph clear. */
@@ -224,15 +203,15 @@
   paint-order: stroke; stroke: var(--u-plate); stroke-width: 4px; stroke-linejoin: round;
 }
 .u-label--band {
-  font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--family-ink);
+  font-weight: 600; fill: var(--fg);
   font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw)));
 }
-.u-label--band, .u-band { --u-band: color-mix(in oklab, var(--family-fill) 7%, var(--bg-elevated)); }
+.u-label--band, .u-band { --u-band: color-mix(in oklab, var(--family-fill) 7%, var(--bg)); }
 .u-label--band { stroke: var(--u-band); }
 .u-label--layer { fill: var(--fg); font-weight: 500; font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw))); }
 .u-label--rail { fill: var(--fg-muted); font-weight: 500; font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw))); }
 .u-label--quarter {
-  font-family: var(--font-mono); font-weight: 600; fill: var(--fg);
+  font-variant-numeric: tabular-nums; font-weight: 600; fill: var(--fg);
   font-size: 13px; font-size: calc(13px * tan(atan2(var(--frame), 100cqw)));
 }
 .u-label--group {
@@ -242,10 +221,10 @@
 /* A family band of the portrait Constellation: the lane tint of the protocol cards, opaque, so captions can match it. */
 .u-band { fill: var(--u-band); }
 .u-span line { stroke: var(--family-fill); stroke-width: 1.5; opacity: 0.35; }
-.u-span rect { fill: var(--family-soft); stroke: var(--family-fill); stroke-width: 1; opacity: 0.8; }
+.u-span rect { fill: color-mix(in srgb, var(--family-fill) 14%, var(--bg)); stroke: var(--family-fill); stroke-width: 1; opacity: 0.8; }
 .u-span[data-active='true'] line { opacity: 0.85; }
 .u-edges :is(line, path) { fill: none; }
-/* Relation lines of the active bubble fade in (about 180 ms); in portrait they are curves around the other discs. */
+/* Relation lines of the active bubble; in portrait they are curves around the other discs. */
 .u-edges--active :is(line, path) { stroke: var(--fg-muted); stroke-width: 1.75; }
 .u-arrow { fill: var(--fg-muted); }
 
@@ -253,39 +232,30 @@
 .ub {
   position: absolute; display: block; aspect-ratio: 1; border-radius: 50%;
   color: var(--fg); text-decoration: none; z-index: 2;
-  transition:
-    left var(--dur-slow) var(--ease-out), top var(--dur-slow) var(--ease-out), width var(--dur-slow) var(--ease-out);
 }
 .ub:hover, .ub:focus-visible, .ub[data-active='true'] { z-index: 4; color: var(--fg); }
 .ub:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; border-radius: 50%; }
 .ub__disc {
   position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
-  background: color-mix(in srgb, var(--family-fill) 14%, var(--bg-elevated)); border: 2px solid var(--family-fill);
-  animation:
-    ub-in var(--dur-slow) var(--ease-enter) backwards calc(var(--i, 0) * 55ms),
-    ub-drift calc(9s + var(--i, 0) * 0.6s) ease-in-out calc(var(--i, 0) * -1.7s) infinite alternate;
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out), filter var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-enter);
+  background: color-mix(in srgb, var(--family-fill) 14%, var(--bg)); border: 2px solid var(--family-fill);
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
-/* The drift holds still while the chart is in use: pointer anywhere on the plate, or focus inside it. */
-.universe__body:hover .ub__disc, .universe__body:focus-within .ub__disc { animation-play-state: running, paused; }
 .ub[data-ring='dashed'] .ub__disc { border-style: dashed; }
 .ub[data-ring='dotted'] .ub__disc { border-style: dotted; border-width: 3px; }
 .ub[data-ring='double'] .ub__disc { border-style: double; border-width: 5px; }
 .ub:hover .ub__disc, .ub[data-active='true'] .ub__disc {
-  box-shadow: 0 0 0 7px var(--family-soft), 0 0 0 8px color-mix(in srgb, var(--family-fill) 40%, transparent),
-    0 14px 36px color-mix(in srgb, var(--family-fill) 30%, transparent);
+  box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--fg);
 }
-.ub[data-neighbor='true'] .ub__disc { box-shadow: 0 0 0 4px var(--family-soft); }
+.ub[data-neighbor='true'] .ub__disc { box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--border-strong); }
 /* While one bubble is active, the unrelated ones lose saturation (text keeps its contrast). */
 .universe__canvas[data-has-active] .ub:not([data-active]):not([data-neighbor]) .ub__disc { filter: saturate(0.25); border-color: var(--border-strong); }
 .ub__label {
   padding: 0 8%; text-align: center; line-height: 1.08;
-  font-family: var(--font-heading); font-weight: 600; letter-spacing: -0.015em;
+  font-family: var(--font-heading); font-weight: 600;
   font-size: clamp(14px, 1.45cqw, 22px);
 }
 .ub[data-compact='true'] .ub__label { font-size: clamp(13px, 1.2cqw, 17px); }
-.ub__label--mono { font-family: var(--font-mono); font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
+.ub__label--mono { font-weight: 600; white-space: nowrap; }
 .ub[data-compact='true'] .ub__label--mono { font-size: clamp(13px, 1.1cqw, 15px); }
 /* A one-word label too long for its disc (ERC-8004 in Constellation): under 870 px of chart (a disc of 87 px holds
    the word with 2 px to spare) the disc shows the monogram and the name moves under it, as in the compact views, so
@@ -311,7 +281,7 @@
 /* Each caption also sits on a patch of the plate's own color (a spread shadow, so nothing reflows): a relation line or
    a guide passes behind the words, never through their letters. */
 .ub__below :is(.ub__tagline, .ub__status, .ub__name, .ub__date) {
-  background: var(--u-plate); border-radius: 3px; box-shadow: 0 0 0 3px var(--u-plate);
+  background: var(--u-plate); box-shadow: 0 0 0 3px var(--u-plate);
 }
 .ub__tagline { font-size: clamp(13px, 1.1cqw, 15px); line-height: 1.25; color: var(--fg-muted); }
 /* A narrow chart has no room for taglines under the bubbles; the inspector shows them. */
@@ -343,23 +313,16 @@
 .ub[data-relevance='low'] .ub__label { color: var(--fg-muted); font-weight: 500; }
 .ub[data-relevance='low'] .ub__tagline { color: var(--fg-subtle); }
 
-@keyframes ub-in { from { scale: 0.82; } }
-/* The one ambient motion on the site: each bubble drifts a few pixels on its own slow cycle; it pauses while the chart is in use. */
-@keyframes ub-drift {
-  from { translate: 0 0; }
-  to { translate: 3px -4px; }
-}
 
 /* ---------------------------------------------------------------- satellites */
 /* One tab stop for the whole orbit (arrow keys move along it); the inspector shows the one in focus. */
 .usat {
   position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; display: grid; place-items: center;
   border-radius: 50%; z-index: 3; color: var(--fg); text-decoration: none;
-  transition: left var(--dur-slow) var(--ease-out), top var(--dur-slow) var(--ease-out);
 }
 .usat__dot {
-  width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--fg-subtle); background: var(--bg-elevated);
-  transition: scale var(--dur-base) var(--ease-enter), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--fg-subtle); background: var(--bg);
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 .usat__dot--legend { display: inline-block; vertical-align: -1px; margin-right: 0.3rem; }
 .usat:hover .usat__dot, .usat:focus-visible .usat__dot, .usat[data-active] .usat__dot { border-color: var(--fg); background: var(--accent-soft); }
@@ -369,13 +332,12 @@
   position: absolute; bottom: calc(100% + 6px); left: 0;
   display: inline-flex; align-items: center; width: max-content; max-width: 16rem; padding: 0.3rem 0.6rem;
   font-size: var(--text-sm); font-weight: 600; line-height: 1.3; text-align: left; color: var(--fg);
-  background: var(--bg-elevated); border-radius: var(--radius-sm); box-shadow: var(--elev-2);
-  opacity: 0; visibility: hidden; pointer-events: none; translate: 0 4px;
-  transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-base) var(--ease-enter), visibility var(--dur-fast);
+  background: var(--bg); box-shadow: var(--elev-3);
+  visibility: hidden; pointer-events: none;
 }
 .usat[data-side='right'] .usat__tip { left: auto; right: 0; }
 .usat[data-low] .usat__tip { bottom: auto; top: calc(100% + 6px); }
-.usat:hover .usat__tip, .usat:focus-visible .usat__tip { opacity: 1; visibility: visible; z-index: 6; }
+.usat:hover .usat__tip, .usat:focus-visible .usat__tip { visibility: visible; z-index: 6; }
 .usat:hover, .usat:focus-visible { z-index: 6; }
 /* Beside the chart the inspector already names the satellite, so the tag stays hidden there. */
 @media (min-width: 1360px) {
@@ -389,9 +351,7 @@
 .ucard {
   display: flex; flex-direction: column; gap: 0.7rem;
   font-size: var(--text-sm); line-height: 1.45; color: var(--fg);
-  animation: card-in var(--dur-base) var(--ease-enter);
 }
-@keyframes card-in { from { translate: 0 6px; } }
 .ucard__main { grid-area: main; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
 .ucard__facts { grid-area: facts; }
 .ucard__relations { grid-area: rel; }
@@ -443,16 +403,16 @@
 .ucard__head { display: flex; align-items: center; gap: var(--space-3); }
 .ucard__disc {
   flex: none; display: grid; place-items: center; width: 3.25rem; aspect-ratio: 1; border-radius: 50%;
-  font-family: var(--font-heading); font-size: 0.8125rem; font-weight: 600; color: var(--family-ink);
-  background: var(--family-soft); border: 2px solid var(--family-fill);
+  font-family: var(--font-heading); font-size: 0.8125rem; font-weight: 600; color: var(--fg);
+  background: color-mix(in srgb, var(--family-fill) 14%, var(--bg)); border: 2px solid var(--family-fill);
 }
 .ucard__disc[data-ring='dashed'] { border-style: dashed; }
 .ucard__disc[data-ring='double'] { border-style: double; border-width: 5px; }
 .ucard__disc[data-ring='dotted'] { border-style: dotted; border-width: 3px; }
-.ucard__disc--sat { width: 2.5rem; margin-inline: 0.375rem; background: var(--surface); border: 1.5px solid var(--fg-subtle); box-shadow: inset 0 0 0 0.55rem var(--accent-soft); }
+.ucard__disc--sat { width: 2.5rem; margin-inline: 0.375rem; background: var(--bg); border: 1.5px solid var(--fg-subtle); }
 .ucard__titles { display: grid; gap: 0.15rem; min-width: 0; }
-.ucard__eyebrow { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em; color: var(--family-ink, var(--fg-muted)); }
-.ucard__name { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-lg); line-height: 1.15; letter-spacing: -0.015em; color: var(--fg); }
+.ucard__eyebrow { font-size: var(--text-xs); font-weight: 500; color: var(--fg-subtle); }
+.ucard__name { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-lg); line-height: 1.15; color: var(--fg); }
 .ucard__tagline { font-size: var(--text-sm); font-weight: 500; color: var(--fg-muted); line-height: 1.3; }
 .ucard__intro {
   color: var(--fg-muted); font-size: var(--text-sm); line-height: 1.5;
@@ -465,25 +425,22 @@
 .ucard__wide { grid-column: 1 / -1; }
 .ucard__facts dt { font-size: var(--text-xs); color: var(--fg-muted); }
 .ucard__facts dd { margin: 0; font-weight: 500; color: var(--fg); overflow-wrap: break-word; }
-.ucard__date { font-family: var(--font-mono); font-size: 0.8125rem; }
+.ucard__date { font-variant-numeric: tabular-nums; }
 .ucard__muted { color: var(--fg-muted); font-weight: 400; }
 .ucard__sub { font-size: var(--text-xs); font-weight: 600; color: var(--fg-muted); }
 .ucard__count {
   display: inline-grid; place-items: center; min-width: 1.5rem; margin-left: 0.3rem; padding: 0 0.4rem;
-  font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; line-height: 1.5; color: var(--fg-muted);
-  background: var(--bg-sunken); border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums; font-size: var(--text-xs); font-weight: 500; line-height: 1.5; color: var(--fg-subtle);
+  border: 1px solid var(--border);
 }
-/* Every relation the chart draws, with its line style; the list scrolls inside the card and fades at the cut. */
+/* Every relation the chart draws, with its line style; the list scrolls inside the card above a hairline. */
 .ucard__relations { display: flex; flex-direction: column; gap: 0.35rem; min-height: 0; }
 .ucard__rel-list {
   flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.3rem;
   padding-bottom: 0.25rem; border-radius: var(--radius-sm);
 }
-.ucard__rel-list[data-more] {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.25rem), transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.25rem), transparent);
-}
+.ucard__rel-list[data-more] { border-bottom: 1px solid var(--border); }
 .ucard__rel-list:focus-visible { outline-offset: -2px; }
 .ucard__rel-list li { display: flex; align-items: center; gap: 0.55rem; color: var(--fg); font-size: var(--text-sm); line-height: 1.3; }
 .ucard__rel-list li > svg { flex: none; }
@@ -491,9 +448,8 @@
 /* The way into the page, pinned to the foot of the card. */
 .ucard__open {
   justify-self: stretch; align-self: stretch; padding-top: var(--space-3); border-top: 1px solid var(--border);
-  font-size: var(--text-sm); color: var(--family-ink, var(--link));
+  font-size: var(--text-sm); color: var(--fg);
 }
-.ucard__open:hover { color: var(--family-ink, var(--link-hover)); }
 /* An external link shows the external mark instead of the arrow. */
 .ucard__open--ext::after { content: none; }
 .ucard__hint-touch { display: none; }
@@ -505,14 +461,13 @@
 .ucard--empty .ucard__intro { -webkit-line-clamp: none; line-clamp: none; display: block; font-size: 0.9375rem; }
 .ucard__orbit {
   width: 4.5rem; aspect-ratio: 1; border-radius: 50%; border: 1px dashed var(--border-strong);
-  background: radial-gradient(circle, var(--accent) 0 4px, transparent 5px), radial-gradient(circle at 85% 30%, var(--fg-muted) 0 3px, transparent 4px);
 }
 .ucard__keys { display: grid; gap: 0.45rem; font-size: var(--text-sm); color: var(--fg-muted); }
 .ucard__keys kbd { margin-right: 0.1rem; }
 /* Close, on the card at the foot of a phone screen. */
 .ucard__close {
   flex: none; align-self: start; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-left: auto;
-  color: var(--fg-muted); background: var(--surface); border: 1px solid var(--control-border); border-radius: 50%;
+  color: var(--fg-muted); background: var(--bg); border: 1px solid var(--control-border); border-radius: 0;
   cursor: pointer; transition: var(--tr-ui);
 }
 .ucard__close:hover { color: var(--fg); background: var(--surface-hover); }
@@ -526,7 +481,7 @@
 .ulegend__title { font-size: var(--text-sm); font-weight: 600; color: var(--fg); margin-bottom: 0.45rem; }
 .ulegend ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
 .ulegend li { display: flex; align-items: center; gap: 0.55rem; }
-.ulegend__swatch { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--family-soft); border: 2px solid var(--family-fill); }
+.ulegend__swatch { flex: none; width: 13px; height: 13px; border-radius: 50%; background: color-mix(in srgb, var(--family-fill) 14%, var(--bg)); border: 2px solid var(--family-fill); }
 .ulegend__ring { flex: none; width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--fg-muted); }
 .ulegend__ring[data-ring='dashed'] { border-style: dashed; }
 .ulegend__ring[data-ring='dotted'] { border-style: dotted; }
@@ -547,8 +502,7 @@
 /*
   Under 710 px the chart on the page is drawn in portrait: the island writes each bubble's and satellite's portrait
   place as CSS variables (--pl, --pt, --pw; --sl, --st) next to its wide place, and these rules apply them, so the
-  server markup is already the portrait chart and nothing moves when the island wakes. The positions still glide
-  between views. The dialog's chart (.universe__stage--dialog) always stays wide.
+  server markup is already the portrait chart and nothing moves when the island wakes. The dialog's chart (.universe__stage--dialog) always stays wide.
 */
 @media (max-width: 709.98px) {
   .universe__wide { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-5); }
@@ -563,7 +517,7 @@
   .universe__stage--inline .u-seg .segmented__btn { min-height: 2.375rem; padding: 0 0.4rem; }
   .universe__hint { display: block; margin: 0 0 var(--space-3); font-size: var(--text-sm); line-height: 1.45; color: var(--fg-muted); }
 
-  /* The plate is the card's stacking context (it isolates its graticule): it rides above the page content after it,
+  /* The plate is the card's stacking context: it rides above the page content after it,
      under the back-to-top button (30), the header and the menus. */
   .universe__stage--inline .universe__body { z-index: 29; padding: var(--space-3); }
   .universe__stage--inline .universe__canvas { aspect-ratio: var(--pratio) !important; max-width: min(100%, 26.25rem); }
@@ -577,7 +531,7 @@
   /* The card names the satellite in focus, so the floating tag stays hidden. */
   .universe__stage--inline .usat__tip { display: none; }
   /* Constellation: captions sit on their family band, so their knockout patch takes the band's tint. */
-  .universe__stage--inline[data-mode='constellation'] .ub { --u-plate: color-mix(in oklab, var(--family-fill) 7%, var(--bg-elevated)); }
+  .universe__stage--inline[data-mode='constellation'] .ub { --u-plate: color-mix(in oklab, var(--family-fill) 7%, var(--bg)); }
   /* Timeline: one disc per row on the spine, its status and date beside it. */
   .universe__stage--inline[data-mode='timeline'] .ub__below {
     top: 50%; left: calc(100% + 0.6rem); translate: 0 -50%; justify-items: start; text-align: start;
@@ -588,14 +542,10 @@
     position: fixed; z-index: 32; inset: auto 0 0 0; max-width: 40rem; margin-inline: auto;
     max-height: min(50svh, 28rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
     padding: 0 var(--gutter) env(safe-area-inset-bottom);
-    background: var(--bg-elevated); border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--bg);
     box-shadow: var(--elev-3), 0 -1px 0 var(--border);
-    transition: translate var(--dur-base) var(--ease-enter), visibility 0s linear 0s;
   }
-  .universe__stage--inline .universe__aside:not([data-open]) {
-    translate: 0 calc(100% + 1.5rem); visibility: hidden;
-    transition: translate var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
-  }
+  .universe__stage--inline .universe__aside:not([data-open]) { visibility: hidden; }
   /* The sheet scrolls as one: the head and the way into the page stay pinned, the summary and lists move. */
   .universe__stage--inline .ucard { gap: 0.6rem; padding-bottom: 0; }
   .universe__stage--inline .ucard__main { display: contents; }

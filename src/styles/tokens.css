@@ -2,9 +2,9 @@
   Design tokens for the Agentic Rails Atlas.
   A quiet record: a white page with near-black text in light, a near-black page in dark, 1 px hairlines,
   square corners and no decoration. Black is the one accent: the primary action, the focus ring and the current page.
-  The four layer families are the only saturated hues; everything else is neutral.
+  The four layer families are the only saturated hues, and they appear only inside data graphics; everything else is neutral.
   Rails are encoded by ring style (solid = card network, dashed = crypto-native, double = rail-agnostic or multi-rail), never by color.
-  Status is a small dot, never a block.
+  Status, confidence and support are words; where a mark goes with them it is a shape in a neutral tone.
 
   Scales (shared by every page):
   - type: --text-xs (13 px) up to --text-display; nothing renders under 13 px, running text never under 14 px
@@ -12,7 +12,7 @@
   - radius: sm, md, lg, xl, pill, all 0: corners are square everywhere
   - elevation: --elev-1 and --elev-2 draw a 1 px line; --elev-3 is the one shadow, for floating layers (menus, tooltips,
     dialogs) only, and in dark a stronger line instead, since a shadow does not read on a dark page
-  - motion: --dur-fast and --dur-base for state changes, --dur-slow for layout glides, --ease-out and --ease-enter
+  - motion: colors change over --dur-fast (150 ms); nothing moves, fades or grows
 */
 
 @theme {
@@ -60,22 +60,12 @@
   /* No star field: the page is plain. */
   --star-field: none;
 
-  /* Family hues (the only saturated colors). Each has a fill (bubble), an ink (text on neutral bg) and a soft (tinted background). */
-  --family-identity-fill: #2a8a85;
-  --family-identity-ink: #126b66;
-  --family-identity-soft: rgb(42 138 133 / 0.12);
-  --family-authorization-fill: #b4792b;
-  --family-authorization-ink: #7d5312;
-  --family-authorization-soft: rgb(180 121 43 / 0.12);
-  --family-checkout-fill: #6a5fcd;
-  --family-checkout-ink: #4a3fa8;
-  --family-checkout-soft: rgb(106 95 205 / 0.12);
-  --family-payment-fill: #c25569;
-  --family-payment-ink: #9a3447;
-  --family-payment-soft: rgb(194 85 105 / 0.12);
-  /* How much of the family fill a color block (card plate, lane header, masthead) takes. */
-  --block-mix: 11%;
-  --block-mix-strong: 17%;
+  /* Family hues: the only saturated colors, and only inside data graphics (bubbles, bars, radar, timeline marks).
+     Each holds 3:1 or more against the page and the surface. */
+  --family-identity-fill: #6585d4;
+  --family-authorization-fill: #7a863b;
+  --family-checkout-fill: #70499f;
+  --family-payment-fill: #b26887;
 
   /* Status dots */
   --status-draft: #5c626d;
@@ -93,10 +83,10 @@
   --fresh-red: #8a4b08;
 
   /* Semantic for tables and controls map */
-  --support-native: #2f7d3a;
-  --support-partial: #8c6012;
-  --support-external: #2d4bcf;
-  --support-none: #626a7e;
+  --support-native: #0e0f12;
+  --support-partial: #4a505a;
+  --support-external: #4a505a;
+  --support-none: #5c626d;
 
   /* Diagram palette (Mermaid theme variables derive from these) */
   --diagram-bg: transparent;
@@ -209,20 +199,10 @@
   --star: transparent;
   --star-field: none;
 
-  --family-identity-fill: #3fa7a1;
-  --family-identity-ink: #7fd8d2;
-  --family-identity-soft: rgb(63 167 161 / 0.16);
-  --family-authorization-fill: #c08a3e;
-  --family-authorization-ink: #e8b86a;
-  --family-authorization-soft: rgb(192 138 62 / 0.16);
-  --family-checkout-fill: #7f74d8;
-  --family-checkout-ink: #b3abf2;
-  --family-checkout-soft: rgb(127 116 216 / 0.16);
-  --family-payment-fill: #d06a7b;
-  --family-payment-ink: #f0a2ae;
-  --family-payment-soft: rgb(208 106 123 / 0.16);
-  --block-mix: 20%;
-  --block-mix-strong: 30%;
+  --family-identity-fill: #6f96f3;
+  --family-authorization-fill: #788d45;
+  --family-checkout-fill: #725bba;
+  --family-payment-fill: #c25a8e;
 
   --status-draft: #9aa0aa;
   --status-beta: #b4b9c2;
@@ -237,10 +217,10 @@
   --fresh-amber: #b4b9c2;
   --fresh-red: #e3a857;
 
-  --support-native: #7fd38d;
-  --support-partial: #e8b86a;
-  --support-external: #9fb4ff;
-  --support-none: #808aa0;
+  --support-native: #eceef1;
+  --support-partial: #b4b9c2;
+  --support-external: #b4b9c2;
+  --support-none: #9aa0aa;
 
   --diagram-line: #b4b9c2;
   --diagram-node-bg: #0e0f12;
@@ -252,7 +232,7 @@
   --elev-3: 0 0 0 1px var(--border-strong);
 }
 
-/* Family token lookup by data attribute, so components can write `color: var(--family-ink)`. */
+/* Family hue lookup by data attribute, so a data graphic can write `fill: var(--family-fill)`. */
 [data-family='identity-trust'] {
   --family-fill: var(--family-identity-fill);
 }

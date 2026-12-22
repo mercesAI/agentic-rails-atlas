@@ -426,31 +426,23 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .glance__stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; column-gap: var(--space-4); }
   .glance__stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-2); padding-left: var(--space-4); border-left: 1px solid var(--border); }
   .glance__stat:first-child { padding-left: 0; border-left: 0; }
-  /* Dial: rings draw once on load and the stars follow; static under reduced motion. */
-  .dial__face { fill: color-mix(in srgb, var(--accent) 4%, transparent); }
-  .dial__ticks { fill: none; stroke: var(--tick); stroke-width: 1; }
-  .dial__ring {
-    fill: none; stroke: color-mix(in srgb, var(--family-fill) 60%, transparent); stroke-width: 1.2; stroke-dasharray: 1;
-    animation: dial-draw calc(var(--dur-reveal) * 2) var(--ease-enter) backwards; animation-delay: calc(150ms + var(--i) * 110ms);
-  }
+  /* Dial: one ring per family, a dot per protocol in the family hue. */
+  .dial__face { fill: none; }
+  .dial__ticks, .dial__glow { display: none; }
+  .dial__ring { fill: none; stroke: var(--family-fill); stroke-width: 1.2; stroke-dasharray: 1; }
   .dial__core { fill: var(--accent); }
-  .dial__glow { fill: var(--family-soft); }
-  .dial__dot { fill: var(--family-fill); stroke: var(--bg-elevated); stroke-width: 1.5; }
-  .dial__star { transform-box: fill-box; transform-origin: center; animation: dial-star var(--dur-reveal) var(--ease-enter) backwards; animation-delay: calc(600ms + var(--i) * 70ms); }
-  @keyframes dial-draw { from { stroke-dashoffset: 1; } }
-  @keyframes dial-star { from { opacity: 0; scale: 0.3; } }
+  .dial__dot { fill: var(--family-fill); stroke: var(--bg); stroke-width: 1.5; }
   .glance__stat dt { font-size: var(--text-sm); color: var(--fg-muted); line-height: 1.3; }
   .glance__stat dd { font-size: clamp(1.75rem, 1rem + 1.6vw, 2.75rem); }
   .glance__conf { display: grid; gap: var(--space-2); }
   .glance__bar { display: flex; height: 8px; gap: 2px; border-radius: var(--radius-pill); overflow: hidden; }
-  .glance__bar span { width: var(--w); min-width: 3px; background: var(--c); transform-origin: left; animation: bar-grow 900ms var(--ease-enter) 200ms both; }
-  @keyframes bar-grow { from { scale: 0 1; } }
+  .glance__bar span { width: var(--w); min-width: 3px; background: var(--c); }
   .glance [data-confidence='verified'] { --c: var(--confidence-verified); }
   .glance [data-confidence='reported'] { --c: var(--confidence-reported); }
   .glance [data-confidence='unverified'] { --c: var(--confidence-unverified); }
   .glance__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
   .glance__legend > span { display: inline-flex; align-items: center; gap: 0.45rem; }
-  .glance__key { width: 0.6rem; height: 0.6rem; border-radius: 2px; background: var(--c); }
+  .glance__key { width: 0.6rem; height: 0.6rem; background: var(--c); }
   .glance__verified { font-size: var(--text-sm); color: var(--fg-muted); }
   .glance__verified-label { color: var(--fg-muted); }
   .glance__verified time { font-variant-numeric: tabular-nums; font-size: 0.8125rem; font-weight: 500; color: var(--fg); }
@@ -461,10 +453,12 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .glance__list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; gap: var(--space-3); font-size: var(--text-sm); line-height: 1.45; }
   .glance__list time { font-variant-numeric: tabular-nums; font-size: var(--text-xs); color: var(--fg-muted); }
   .glance__who { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--fg); white-space: nowrap; }
+  /* The protocol's name says which it is: no family dot in a list. */
+  :is(.glance__who, .changes__lane) .dot { display: none; }
   /* A long title wraps to a second line; only a third line would be cut. */
   .glance__list a, .glance__list li > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .glance__list a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 0.2em; transition: text-decoration-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
-  .glance__list a:hover { color: var(--family-ink, var(--link)); text-decoration-color: currentColor; }
+  .glance__list a { color: var(--fg); text-decoration: underline 1px var(--fg-subtle); text-underline-offset: 0.22em; transition: text-decoration-color var(--dur-fast) var(--ease-out); }
+  .glance__list a:hover { text-decoration-color: var(--fg); text-decoration-thickness: 2px; }
   .glance__more { font-size: var(--text-sm); }
   @media (max-width: 1099.98px) {
     .glance { max-width: 44rem; }
@@ -495,8 +489,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   #protocols-h:focus { outline: none; }
 
   /* ---------------------------------------------------------- lanes */
-  /* Four lanes in stack order. Each opens with a header line on its top edge (the number, the family, what it holds)
-     over a hairline with a short lead in the family hue, and its cards fill their row: the grid follows the lane's card
+  /* Four lanes in stack order. Each opens with a header line on its top edge (the family, what it holds) over a
+     hairline, and its cards fill their row: the grid follows the lane's card
      count (data-count on the list), so no lane leaves an empty slot. A lane of one shows one wide card (the plate on the
      left, the whole summary and the facts beside it, the activity strip along its foot); two or three cards share the
      row, and three that do not fit side by side put the third under the other two as a wide card. The lanes respond
@@ -505,10 +499,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .lane { display: grid; gap: var(--space-4); }
   .lane__head {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4);
-    padding-top: var(--space-3);
-    background:
-      linear-gradient(var(--family-fill), var(--family-fill)) left top / 2.5rem 2px no-repeat,
-      linear-gradient(var(--family-line), var(--family-line)) left top / 100% 1px no-repeat;
+    padding-top: var(--space-3); border-top: 1px solid var(--border);
   }
   .lane__name { flex: 1 1 12rem; min-width: 0; font-size: var(--text-xl); line-height: 1.2; letter-spacing: var(--tracking-tight); color: var(--fg); }
   .lane__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin-left: auto; font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
@@ -532,34 +523,27 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .lane__cards[data-count='3'] :is(.pcard__plate, .pcard__body, .pcard__foot) { padding-inline: var(--space-4); }
   }
 
-  /* A protocol card: a family plate on top (the bubble and the status), then name, role, summary and a footer. */
+  /* A protocol card: a plate on top (the monogram and the status) over a hairline, then name, role, summary and a footer. */
   /* No size container on the card: containment would stop it from being a subgrid of its lane (below). */
   .card.pcard { padding: 0; gap: 0; overflow: hidden; }
   .pcard__plate {
-    --rings-at: 2.6rem 50%;
     position: relative; isolation: isolate;
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-4);
     padding: var(--space-4) var(--space-5);
-    background: var(--family-block);
-    transition: background-color var(--dur-base) var(--ease-out);
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    transition: background-color var(--dur-fast) var(--ease-out);
   }
-  .pcard__plate::before {
-    content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.7;
-    background: repeating-radial-gradient(circle at var(--rings-at), transparent 0 21px, var(--family-line) 21px 22px);
-    mask-image: linear-gradient(to right, #000 30%, transparent 85%);
-    -webkit-mask-image: linear-gradient(to right, #000 30%, transparent 85%);
-  }
-  .pcard__plate .monogram { background: var(--bg-elevated); transition: rotate var(--dur-slow) var(--ease-enter), scale var(--dur-base) var(--ease-enter); }
+  .pcard__plate .monogram { background: var(--bg); }
   .pcard__plate .status { grid-column: 2; }
   .pcard__go {
     grid-column: 3; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
-    font-size: 1.1rem; color: var(--family-ink); border-radius: 50%; background: var(--bg-elevated); box-shadow: var(--elev-1);
-    transition: translate var(--dur-base) var(--ease-enter), background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+    font-size: 1.1rem; color: var(--fg); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border-strong);
+    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   }
   .pcard__body { display: grid; gap: var(--space-2); padding: var(--space-5) var(--space-5) var(--space-4); }
   .pcard__name { font-size: var(--text-xl); line-height: 1.15; letter-spacing: var(--tracking-tight); }
   .pcard__name a { transition: color var(--dur-fast) var(--ease-out); }
-  .pcard__role { font-size: var(--text-base); font-weight: 500; color: var(--family-ink); }
+  .pcard__role { font-size: var(--text-base); font-weight: 500; color: var(--fg-muted); }
   .pcard__summary {
     margin-top: var(--space-1); font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted);
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
@@ -603,13 +587,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
       grid-template-areas: 'plate body' 'plate facts' 'strip strip';
     }
     .lane__cards[data-count='1'] > .pcard > .pcard__plate {
-      --rings-at: 50% 2.9rem;
-      grid-area: plate; grid-template-columns: auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: start; justify-items: start;
+      grid-area: plate; border-bottom: 0; border-right: 1px solid var(--border); grid-template-columns: auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: start; justify-items: start;
       row-gap: var(--space-3); padding: var(--space-5);
-    }
-    .lane__cards[data-count='1'] > .pcard > .pcard__plate::before {
-      mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
-      -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
     }
     .lane__cards[data-count='1'] > .pcard .pcard__plate .status, .lane__cards[data-count='1'] > .pcard .pcard__go { grid-column: auto; }
     .lane__cards[data-count='1'] > .pcard .pcard__go { align-self: end; }
@@ -640,13 +619,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
       grid-template-areas: 'plate body' 'plate facts' 'strip strip';
     }
     .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__plate {
-      --rings-at: 50% 2.9rem;
-      grid-area: plate; grid-template-columns: auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: start; justify-items: start;
+      grid-area: plate; border-bottom: 0; border-right: 1px solid var(--border); grid-template-columns: auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: start; justify-items: start;
       row-gap: var(--space-3); padding: var(--space-5);
-    }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__plate::before {
-      mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
-      -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 80%);
     }
     .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__plate .status, .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__go { grid-column: auto; }
     .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__go { align-self: end; }
@@ -657,11 +631,9 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .lane__cards[data-count='3'] > .pcard:nth-child(3) .activity { grid-area: strip; padding: var(--space-4) var(--space-6) var(--space-5); border-top: 1px dashed var(--border); }
     .lane__cards[data-count='3'] > .pcard:nth-child(3) .activity { grid-template-columns: minmax(0, 28rem) auto; align-items: end; justify-content: start; column-gap: var(--space-4); }
   }
-  /* Hover and press: the card lifts with a family glow, the plate deepens, the bubble turns and the arrow travels. */
-  .pcard:hover .pcard__plate { background: var(--family-block-strong); }
-  .pcard:hover .pcard__go { color: var(--bg-elevated); background: var(--family-ink); }
-  .pcard:hover .pcard__name a { color: var(--family-ink); }
-  .pcard:hover .activity__fill { fill: var(--family-fill); }
+  /* Under the pointer: a 1 px edge in the text color (ui.css), the plate on the surface and the arrow filled. */
+  .pcard:hover .pcard__plate { background: var(--surface-hover); }
+  .pcard:hover .pcard__go { color: var(--accent-fg); background: var(--accent); box-shadow: none; }
 
   /* ---------------------------------------------------------- changed */
   .changes { display: grid; gap: var(--space-7); }
@@ -674,14 +646,13 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .changes__item {
     display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--space-4); align-items: baseline;
     padding: var(--space-3) var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-    border-radius: var(--radius-sm); transition: background-color var(--dur-fast) var(--ease-out);
+    transition: background-color var(--dur-fast) var(--ease-out);
   }
   .changes__item:hover:not([data-plain]) { background: var(--surface-hover); }
   .changes__lane { display: inline-flex; align-items: baseline; gap: 0.5rem; min-width: 0; font-size: var(--text-sm); font-weight: 600; color: var(--fg); }
-  .changes__lane .dot { translate: 0 -1px; }
   .changes__title { font-size: 0.9375rem; line-height: 1.5; color: var(--fg-muted); }
-  a.changes__title { color: var(--link); text-decoration: none; }
-  a.changes__title:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 0.2em; }
+  a.changes__title { color: var(--fg); text-decoration: underline 1px var(--fg-subtle); text-underline-offset: 0.22em; }
+  a.changes__title:hover { text-decoration-color: var(--fg); text-decoration-thickness: 2px; }
   .changes__item[data-plain] .changes__lane { color: var(--fg-muted); font-weight: 500; }
   /* Phones: the lane name leads the title on the same line, and the title wraps under it. */
   @media (max-width: 559px) {
@@ -692,14 +663,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   /* ---------------------------------------------------------- start here */
   .start {
     position: relative; isolation: isolate;
-    padding: var(--space-9) var(--space-8); border-radius: var(--radius-xl);
-    background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--border);
-  }
-  .start::before {
-    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-    background: repeating-radial-gradient(circle at 0% 0%, transparent 0 63px, var(--grid-line-strong) 63px 64px);
-    mask-image: radial-gradient(circle at 0% 0%, #000, transparent 30rem);
-    -webkit-mask-image: radial-gradient(circle at 0% 0%, #000, transparent 30rem);
+    padding: var(--space-9) var(--space-8);
+    background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--border);
   }
   .start__grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
   @media (min-width: 1100px) {
@@ -709,9 +674,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .start__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   .card.start__card { align-content: start; gap: var(--space-2); }
-  .start__glyph { width: 2rem; height: 2rem; margin-bottom: var(--space-3); color: var(--accent); transition: rotate var(--dur-base) var(--ease-enter), scale var(--dur-base) var(--ease-enter); }
+  .start__glyph { width: 2rem; height: 2rem; margin-bottom: var(--space-3); color: var(--accent); }
   .start__card .card__title { font-size: var(--text-md); }
-  .start__card:hover .card__title { color: var(--link-hover); }
   .card.start__progress { gap: var(--space-3); align-content: start; }
   .start__progress .progress-ring__value { white-space: nowrap; }
   /* The progress card appears once a section has been read; until then the last link card takes its place. */
