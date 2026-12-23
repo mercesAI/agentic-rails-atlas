@@ -67,6 +67,13 @@ describe('public/_headers', () => {
   });
 });
 
+describe('Strict-Transport-Security in public/_headers', () => {
+  it('keeps browsers on https for a year, on this host only', () => {
+    // includeSubDomains and preload would bind every host of the domain, which this repository does not decide.
+    expect(headerValue('Strict-Transport-Security')).toBe('max-age=31536000');
+  });
+});
+
 describe('public/robots.txt', () => {
   const robots = readFileSync(join(ROOT, 'public', 'robots.txt'), 'utf8');
   /** The rule lines of the group that names `agent` (RFC 9309: a crawler follows only its own group). */
