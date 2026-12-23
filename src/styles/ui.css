@@ -143,14 +143,6 @@ kbd {
 /* A card that is one link: its edge turns the text color under the pointer. Nothing lifts. */
 .card--link { cursor: pointer; transition: box-shadow var(--dur-fast) var(--ease-out); }
 .card--link:hover { box-shadow: 0 0 0 1px var(--fg); }
-/* The card's one link stretches over the card; the card shows the focus ring. */
-.card__link { color: inherit; text-decoration: none; }
-.card__link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
-.card__link:focus-visible { outline: none; }
-.card--link:has(.card__link:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
-.card__title { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-lg); line-height: var(--leading-snug); letter-spacing: -0.01em; }
-.card--link:hover .card__title { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; }
-.card__text { font-size: var(--text-sm); line-height: 1.55; color: var(--fg-muted); }
 
 /* ---------------------------------------------------------------- rows */
 /* A list of things is a stack of rows, not a grid of cards. Each row sits under a hairline and one more line closes the
@@ -164,11 +156,13 @@ kbd {
 }
 .row > * { min-width: 0; }
 @media (min-width: 640px) {
-  .row { grid-template-columns: var(--row-cols-md, minmax(0, 3fr) minmax(0, 2fr)); grid-template-rows: auto 1fr; }
+  .row { grid-template-columns: var(--row-cols-md, minmax(0, 3fr) minmax(0, 2fr)); }
+  .row:has(> .row__facts) { grid-template-rows: auto 1fr; }
   .row__facts { grid-column: 2; grid-row: 1 / span 2; }
 }
 @media (min-width: 1100px) {
-  .row { grid-template-columns: var(--row-cols, minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr)); grid-template-rows: auto; }
+  .row { grid-template-columns: var(--row-cols, minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr)); }
+  .row:has(> .row__facts) { grid-template-rows: auto; }
   .row__facts { grid-column: 3; grid-row: 1; }
 }
 /* The name's first line is the row's baseline: the mark, the text and the facts sit on it. */
@@ -188,6 +182,9 @@ kbd {
 .row__link { color: var(--fg); text-decoration-line: underline; transition: text-decoration-color var(--dur-fast) var(--ease-out); }
 .row__link::after { content: ''; position: absolute; inset: 0; }
 .row :where(a:not(.row__link), button, summary, input, label) { position: relative; z-index: 1; }
+/* The row a link lands on is tinted, 12 px past its text on both sides. Lists with their own row layout (the glossary,
+   the library) take the same tint with .row-lit. */
+:is(.row, .row-lit):target { background: var(--selection); box-shadow: calc(-1 * var(--space-3)) 0 0 var(--selection), var(--space-3) 0 0 var(--selection); }
 @media print { .row { break-inside: avoid; } }
 
 /* ---------------------------------------------------------------- disclosure */

@@ -24,7 +24,7 @@ export function LibraryEntry({ i, protocols }: { i: LibraryItem; protocols: Libr
     .join('. ');
   const ref = i.doi ? `DOI ${i.doi}` : i.arxiv ? `arXiv:${i.arxiv}` : '';
   return (
-    <li className="cc-lib-item" id={i.id}>
+    <li className="cc-lib-item row-lit" id={i.id}>
       <div className="cc-lib-main">
         <h3 className="cc-lib-title">
           <a className="cc-ext" href={i.url} rel="noopener noreferrer external">

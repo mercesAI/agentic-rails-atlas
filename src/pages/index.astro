@@ -3,8 +3,8 @@
  * Home: a hero with an at-a-glance panel computed from the content (a dial of the four families and the
  * eight protocols, the figures, the confidence bar, the newest changes), the bubble universe island, the
  * eight protocols as rows in four family lanes (stack order; also the screen-reader path), the "Changed
- * in the last 60 days" list and the "Start here" band with the progress ring. Works with any subset of
- * protocol pages.
+ * in the last 60 days" list (on a wide screen each day stands beside its changes) and the "Start here"
+ * rows, the last of them the reader's progress. Works with any subset of protocol pages.
  */
 import Base from '../layouts/Base.astro';
 import { webSiteLd, organizationLd } from '../lib/seo';
@@ -341,38 +341,35 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
         <h2 id="start-h">Start here</h2>
         <p class="home__lede">New to agent payments? The learning path walks through the layers in order, from identity to settlement.</p>
       </div>
-      <ul class="start__grid">
-        <li class="card card--link start__card" data-reveal>
-          <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 25c5-1 6-7 11-9s7-8 11-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 3.5" /><circle cx="5" cy="25" r="2.6" fill="currentColor" /><circle cx="16" cy="16" r="2.6" fill="currentColor" /><circle cx="27" cy="6" r="2.6" fill="currentColor" /></svg>
-          <a class="card__link card__title" href="/learn/">Learning path</a>
-          <span class="card__text">The layers in order, from identity to settlement</span>
+      <ul class="rows start__rows">
+        <li class="row">
+          <p class="row__name"><a class="row__link" href="/learn/">Learning path</a></p>
+          <p class="row__text">The layers in order, from identity to settlement</p>
         </li>
-        <li class="card card--link start__card" data-reveal>
-          <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="6" y="5" width="20" height="22" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M11 11h10M11 16h10M11 21h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
-          <a class="card__link card__title" href="/glossary/">Glossary</a>
-          <span class="card__text">{glossaryTerms > 0 ? `${fmt(glossaryTerms)} terms, each with sources` : 'Terms, each with sources'}</span>
+        <li class="row">
+          <p class="row__name"><a class="row__link" href="/glossary/">Glossary</a></p>
+          <p class="row__text">{glossaryTerms > 0 ? `${fmt(glossaryTerms)} terms, each with sources` : 'Terms, each with sources'}</p>
         </li>
-        <li class="card card--link start__card" data-reveal>
-          <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M6 26V12M12 26V6M18 26V15M24 26V9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg>
-          <a class="card__link card__title" href="/compare/">Compare</a>
-          <span class="card__text">All {protocols.length} side by side</span>
+        <li class="row">
+          <p class="row__name"><a class="row__link" href="/compare/">Compare</a></p>
+          <p class="row__text">All {protocols.length} side by side</p>
         </li>
-        <li class="card card--link start__card" data-reveal>
-          <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 5 28 11 16 17 4 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="m4 16 12 6 12-6M4 21l12 6 12-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
-          <a class="card__link card__title" href="/stack/">How the layers stack</a>
-          <span class="card__text">Where each protocol sits</span>
+        <li class="row">
+          <p class="row__name"><a class="row__link" href="/stack/">How the layers stack</a></p>
+          <p class="row__text">Where each protocol sits</p>
         </li>
-        <li class="card card--link start__card" data-reveal>
-          <svg class="start__glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="14" cy="14" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="m10.5 14 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><path d="m20.5 20.5 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-          <a class="card__link card__title" href="/methodology/">How claims are sourced</a>
-          <span class="card__text">Sources, confidence levels and checks</span>
+        <li class="row">
+          <p class="row__name"><a class="row__link" href="/methodology/">How claims are sourced</a></p>
+          <p class="row__text">Sources, confidence levels and checks</p>
         </li>
         {/* Shown once the reader has read a section (the ring marks itself data-empty until then); idle, not visible,
-            because a hidden card never scrolls into view. */}
-        <li class="card start__progress">
-          <h3 id="progress-h" class="card__title">Your progress</h3>
-          <ProgressRing client:idle slugs={protocols.map((p) => p.slug)} sectionsPer={SECTION_IDS.length} label="Sections read" />
-          <span class="card__text">Stored only in this browser.</span>
+            because a hidden row never scrolls into view. */}
+        <li class="row start__progress">
+          <h3 id="progress-h" class="row__name">Your progress</h3>
+          <div class="start__ring">
+            <ProgressRing client:idle slugs={protocols.map((p) => p.slug)} sectionsPer={SECTION_IDS.length} label="Sections read" />
+            <p class="row__text">Stored only in this browser.</p>
+          </div>
         </li>
       </ul>
     </section>
@@ -501,6 +498,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .prow__role { font-size: var(--text-sm); line-height: 1.5; color: var(--fg-muted); }
   .prow__id .status { font-weight: 600; }
   .prow__summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+  @media print { .prow__summary { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; } }
   .prow__facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   /* The month bars, with their caption at the end of the same line. */
   .prow .activity { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--space-4); }
@@ -528,38 +526,29 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .changes__lane { display: inline-flex; margin-right: var(--space-2); }
   }
 
+  /* A wide screen: the day on the left, in the column of the protocol names, and its changes beside it, one to a line. */
+  @media (min-width: 1100px) {
+    .changes { gap: 0; border-bottom: 1px solid var(--border); }
+    .changes__day { grid-template-columns: minmax(0, 3.4fr) minmax(0, 4.9fr) minmax(0, 3.7fr); column-gap: var(--space-8); align-items: baseline; border-top: 1px solid var(--border); }
+    .changes__date { padding: 0; border: 0; }
+    .changes__list { grid-column: 2 / -1; grid-template-columns: minmax(0, 1fr); }
+    .changes__item:last-child { border-bottom: 0; }
+  }
+
   /* ---------------------------------------------------------- start here */
-  .start {
-    position: relative; isolation: isolate;
-    padding: var(--space-9) var(--space-8);
-    background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--border);
-  }
-  .start__grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  /* The heading and its text on the left, the ways in beside them, each a row with its name and what it holds. On a wide
+     screen the columns are those of the protocol rows. */
+  .start__rows { --row-pad: var(--space-5); --row-cols-md: minmax(0, 1fr) minmax(0, 2fr); --row-cols: minmax(0, 1fr) minmax(0, 2fr); }
   @media (min-width: 1100px) {
-    .start { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2.2fr); gap: var(--space-8); align-items: start; }
+    .start { display: grid; grid-template-columns: minmax(0, 3.4fr) minmax(0, 4.9fr) minmax(0, 3.7fr); gap: var(--space-8); align-items: baseline; }
     .start__intro { margin-bottom: 0; }
-    .start__intro .home__lede { max-width: 22rem; }
-    .start__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .start__rows { grid-column: 2 / -1; }
   }
-  .card.start__card { align-content: start; gap: var(--space-2); }
-  .start__glyph { width: 2rem; height: 2rem; margin-bottom: var(--space-3); color: var(--accent); }
-  .start__card .card__title { font-size: var(--text-md); }
-  .card.start__progress { gap: var(--space-3); align-content: start; }
-  .start__progress .progress-ring__value { white-space: nowrap; }
-  /* The progress card appears once a section has been read; until then the last link card takes its place. */
+  /* The progress row appears once a section has been read. */
+  .start__progress { align-items: center; }
   .start__progress:has(.progress-ring[data-empty]) { display: none; }
-  @media (min-width: 1100px) {
-    .start__grid:has(.progress-ring[data-empty]) > .start__card:nth-last-child(2) { grid-column: span 2; }
-  }
-  @media (max-width: 719px) {
-    .start { padding: var(--space-7) var(--space-4); border-radius: var(--radius-lg); }
-    .start__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-    .card.start__card { min-height: 0; padding: var(--space-4); }
-    .start__glyph { width: 1.6rem; height: 1.6rem; margin-bottom: var(--space-1); }
-    .start__card .card__title { font-size: var(--text-base); }
-    .card.start__progress, .start__grid > .start__card:nth-child(5) { grid-column: 1 / -1; padding: var(--space-4); }
-    .start__progress .progress-ring { flex-direction: row; align-items: center; }
-  }
+  .start__ring { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-8); }
+  .start__ring .row__text { font-size: var(--text-sm); }
 
   /* ---------------------------------------------------------- phones */
   /* A shorter page: full-width hero actions, three-line summaries, and the rows' activity strips folded away
@@ -573,9 +562,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .prow__summary { -webkit-line-clamp: 3; line-clamp: 3; }
     .prow .activity { display: none; }
     .changes__item { padding-block: var(--space-2); }
-    /* Start here: one column of rows, the glyph beside the title and its line. */
-    .start__grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-    .card.start__card { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-4); row-gap: 0.15rem; align-items: center; padding: var(--space-3) var(--space-4); }
-    .start__card .start__glyph { grid-row: span 2; margin: 0; }
+    .start__rows { --row-pad: var(--space-4); }
+    .start__rows .row { row-gap: var(--space-1); }
   }
 </style>

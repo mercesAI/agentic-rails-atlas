@@ -442,11 +442,12 @@
 /* The letter bar sticks under the site header where it fits (lib/glossary-filter.ts sets data-static where it would
    take more than an eighth of the screen's height); a letter with no visible term is disabled while a filter is set. */
 .cc-letters-bar {
-  position: sticky; top: calc(var(--header-h) + 1px); z-index: 10; margin: 0 calc(-1 * var(--space-3)) var(--space-4);
-  padding: var(--space-2) var(--space-3); background: var(--bg);
-  border-radius: 0; box-shadow: 0 1px 0 var(--border);
+  position: sticky; top: calc(var(--header-h) + 1px); z-index: 10; margin: 0 0 var(--space-4);
+  padding: var(--space-2) 0; box-shadow: 0 1px 0 var(--border);
 }
-.cc-letters-bar[data-static] { position: static; }
+/* Its ground reaches past the column on both sides, as far as the tint of the term a link lands on (ui.css .row-lit). */
+.cc-letters-bar::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--space-3)); background: var(--bg); }
+.cc-letters-bar[data-static] { position: relative; top: 0; }
 .cc-letters { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
 .cc-letters a {
   display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 0.35rem;
@@ -472,12 +473,9 @@
 .cc-gl-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .cc-gl-results[hidden] { display: none; }
 .cc-gl-term {
-  display: grid; gap: var(--space-2) var(--space-8); padding: var(--space-5) var(--space-3); margin-inline: calc(-1 * var(--space-3));
-  border-bottom: 1px solid var(--border); border-radius: var(--radius-md); scroll-margin-top: var(--gl-bar, var(--gl-bar-rest));
-  transition: background-color var(--dur-fast) var(--ease-out);
+  display: grid; align-items: baseline; gap: var(--space-2) var(--space-8); padding-block: var(--space-5);
+  border-bottom: 1px solid var(--border); scroll-margin-top: var(--gl-bar, var(--gl-bar-rest));
 }
-.cc-gl-term:hover { background: color-mix(in srgb, var(--surface-hover) 55%, transparent); }
-.cc-gl-term:target { background: var(--selection); }
 @media (min-width: 1000px) {
   .cc-gl-term { grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); }
 }
@@ -534,18 +532,15 @@ a.cc-pchip:hover { color: var(--fg); border-color: var(--fg); }
 .cc-lib-first[data-muted] { opacity: 0.6; }
 .cc-lib-list { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
 .cc-lib-item {
-  display: grid; gap: var(--space-2) var(--space-8); padding: var(--space-5) var(--space-3); margin-inline: calc(-1 * var(--space-3));
-  border-bottom: 1px solid var(--border); border-radius: var(--radius-md); transition: background-color var(--dur-fast) var(--ease-out);
+  display: grid; align-items: baseline; gap: var(--space-2) var(--space-8); padding-block: var(--space-5);
+  border-bottom: 1px solid var(--border);
 }
-.cc-lib-item:hover { background: color-mix(in srgb, var(--surface-hover) 55%, transparent); }
-.cc-lib-item:target { background: var(--selection); }
 @media (min-width: 1100px) {
   .cc-lib-item { grid-template-columns: minmax(0, 1fr) 20rem; }
 }
 .cc-lib-main { display: grid; align-content: start; gap: var(--space-2); max-width: 50rem; }
 .cc-lib-title { font-family: var(--font-heading); font-size: var(--text-lg); font-weight: 600; line-height: var(--leading-snug); }
-.cc-lib-title a { color: var(--fg); text-decoration: none; transition: color var(--dur-fast) var(--ease-out); }
-.cc-lib-title a:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.cc-lib-title a { color: var(--fg); text-decoration-line: underline; }
 .cc-lib-byline { font-size: var(--text-sm); color: var(--fg-muted); }
 .cc-lib-ref { font-family: var(--font-mono); font-size: max(0.8125rem, 0.875em); white-space: nowrap; }
 .cc-lib-note { font-size: 0.9375rem; line-height: var(--leading-normal); color: var(--fg-muted); }
@@ -555,11 +550,18 @@ a.cc-pchip:hover { color: var(--fg); border-color: var(--fg); }
 .cc-lib-protos { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 .cc-lib-proto { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--fg); }
 .cc-lib-themes { line-height: 1.45; }
+/* Below the two columns the facts, protocols and themes of an entry run on as one line under it, a protocol by its name
+   alone. */
+@media (max-width: 1099.98px) {
+  .cc-lib-side { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+  .cc-lib-side .cc-mono { display: none; }
+}
 .cc-tag { display: inline-flex; align-items: center; min-height: 1.6rem; padding: 0 0.6rem; font-size: var(--text-xs); font-weight: 600; color: var(--fg-muted); border-radius: var(--radius-pill); }
 .cc-tag--grey { color: var(--fg); border: 1px dashed var(--fg-subtle); }
 .cc-lib-more { margin-top: var(--space-5); }
-/* Names that are links (protocol labels, control heads, glossary terms, library titles): underlined under the pointer. */
-:is(.cc-plabel a, .cc-ctrl__head a, .cc-points__who a, .cc-gl-term__link, .cc-lib-title a):hover { text-decoration-line: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; }
+/* Names that are links in a table or lead to their own entry (protocol labels, control heads, glossary terms):
+   underlined under the pointer. A library title is a link to its source and is underlined at rest. */
+:is(.cc-plabel a, .cc-ctrl__head a, .cc-points__who a, .cc-gl-term__link):hover { text-decoration-line: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; }
 /* External links in React lists: the same drawn arrow as ui/ExternalLink.astro, joined to the last word. */
 .cc-ext::after {
   content: '\200B'; content: '\200B' / ' (external link)';
@@ -599,7 +601,7 @@ a.cc-pchip:hover { color: var(--fg); border-color: var(--fg); }
 .cc-figure__bar { margin-top: var(--space-3); }
 .cc-claims table { font-size: var(--text-sm); }
 .cc-claims .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cc-claims tbody th[scope='row'] { white-space: nowrap; }
+.cc-claims :is(tbody th[scope='row'], .fresh) { white-space: nowrap; }
 .cc-bar { display: flex; height: 0.75rem; width: 100%; min-width: 12rem; border-radius: 0; overflow: hidden; background: var(--bg-sunken); gap: 2px; }
 .cc-bar span { display: block; height: 100%; }
 .cc-bar__v { background: var(--confidence-verified); }
@@ -780,7 +782,6 @@ a.cc-stack-block:active { transition-duration: 60ms; }
   .cc-letters a { display: grid; width: 100%; min-width: 0; height: 1.75rem; padding: 0; }
   .cc-letters__stubs { grid-column: span 3 / -1; margin-left: 0; }
   .cc-letters__stubs a { padding: 0 0.4rem; }
-  .cc-letters-bar { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); border-radius: 0; }
   .cc-letters-bar ~ * { --gl-bar-rest: calc(2 * 1.75rem + 2px + 2 * var(--space-2)); }
   .cc-gl-proto { flex: 1 1 10rem; min-width: 0; }
   /* Control points: one stage at a time beside the protocol column. The five stage chips wrap into rows, so every
@@ -805,8 +806,9 @@ a.cc-stack-block:active { transition-duration: 60ms; }
   .cc-diff-group__more > summary > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cc-diff-group__more > .cc-diff-table { margin-bottom: var(--space-3); }
   .cc-diff-row { scroll-margin-top: 0; }
-  /* Library: the facts, protocols and themes of an entry run on as one line under it. */
-  .cc-lib-side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+  /* Library: closer rows. */
+  .cc-lib-item { padding-block: var(--space-4); }
+  .cc-lib-main { gap: 0.375rem; }
   .cc-pick { flex: 1 1 100%; }
 }
 /* The narrowest phones: a slimmer protocol column and cell padding leave the stage column room for a last word and
@@ -856,7 +858,7 @@ a.cc-stack-block:active { transition-duration: 60ms; }
   .cc-ctrl .cc-support { flex-wrap: wrap; gap: 0.2rem; white-space: normal; }
   .cc-ctrl-btn { min-height: 0; padding: 0.1rem 0; }
   .cc-radar__panel { visibility: visible; grid-area: auto; }
-  .cc-ctrl-panel, .cc-ctrl-levels, .cc-points__stages, .cc-lib-tools, .cc-lib-status, .cc-busy, .cc-expand { display: none !important; }
+  .cc-ctrl-panel, .cc-ctrl-levels, .cc-points__stages, .cc-lib-tools, .cc-lib-status, .cc-gl-tools, .cc-busy, .cc-expand { display: none !important; }
   /* The stack map: two halves of four protocol columns, each the page width, in place of the eight-column map. */
   .cc-stackmap { display: none !important; }
   .cc-stackmap-print { display: grid; gap: 6mm; }
@@ -865,15 +867,14 @@ a.cc-stack-block:active { transition-duration: 60ms; }
   .cc-stackmap-print .stackmap :is(thead th:first-child, tbody th, tfoot th) { position: static; }
   .cc-stackmap-print .stackmap tbody td { height: 3.4rem; }
   .cc-stackmap-print .cc-stack-block { min-height: 2.6rem; max-width: 10rem; padding: 0.3rem 0.4rem; }
-  /* The methodology claims table: number columns hug their figures, the share bar shrinks and the freshness badge
-     may wrap under its date, so all eight columns fit the page. */
+  /* The methodology claims table: number columns hug their figures and the share bar shrinks, so all eight columns fit
+     the page. */
   .cc-claims { overflow: visible; }
   .cc-claims table { width: 100%; font-size: 9pt; }
   .cc-claims :is(th, td) { padding: 0.3rem 0.4rem; }
   .cc-claims tbody th[scope='row'] { white-space: normal; }
   .cc-claims .cc-bar { min-width: 2.5rem; }
-  .cc-claims .fresh { align-items: baseline; gap: 0.35em; min-height: 0; padding: 0; white-space: normal; background: none; border: 0; }
-  .cc-claims .fresh > span:not(.sr-only) { min-width: 0; }
+  .cc-claims .fresh { font-size: inherit; white-space: normal; }
   .cc-diff-groups .cc-cell__detail { display: block !important; }
   .cc-diff-group__more > summary, .cc-radar-more > summary { display: none; }
   .cc-diff-group__h { padding-right: 0; }

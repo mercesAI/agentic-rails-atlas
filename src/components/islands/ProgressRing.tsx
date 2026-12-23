@@ -21,7 +21,7 @@ function countRead(slugs: string[]): number {
 /**
  * Sections read over sections total, from atlas:read:<slug> arrays, drawn as a ring inside a graduated rim:
  * a long tick per protocol (one protocol's sections) and a short tick every quarter of one. The figure carries
- * data-empty while nothing is read, so a page can keep an empty progress card out of sight.
+ * data-empty while nothing is read, so a page can keep an empty progress row out of sight.
  */
 export default function ProgressRing({ slugs = [], sectionsPer = 20, size = 64, label = 'Sections read' }: Props) {
   const [read, setRead] = useState(0);
