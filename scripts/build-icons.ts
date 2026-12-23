@@ -1,7 +1,7 @@
 /**
  * Renders the install icons (icon-192.png, icon-512.png and icon-maskable-512.png) into public/ from
  * public/favicon.svg, full bleed, with Playwright Chromium or the installed Chrome (scripts/lib/browser.ts).
- * The mark stays inside the maskable safe zone (a circle of 40% of the side around the centre), so one render
+ * The mark stays inside the maskable safe zone (a circle of 40% of the side around the center), so one render
  * serves both purposes. Run by hand after the icon changes: `pnpm icons`. The PNGs are committed.
  */
 import { readFileSync } from 'node:fs';

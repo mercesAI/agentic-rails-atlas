@@ -48,12 +48,9 @@ const hasStats = header === 'tool' && Astro.slots.has('stats');
 <Base title={title} seoTitle={seoTitle} titleShort={titleShort} description={description ?? lede} wide={wide} image={image} ogType={ogType} noindex={noindex} canonical={canonical} jsonLd={jsonLd}>
   {header === 'page' ? (
     <header class="page-header">
-      {back ? (
-        <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>
-      ) : (
-        eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>
-      )}
+      {back && <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>}
       <h1>{title}</h1>
+      {!back && eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>}
       {lede && <p class="page-header__lede"><DatedText text={lede} /></p>}
       {hasMeta && (
         <div class="page-header__meta">
@@ -65,12 +62,9 @@ const hasStats = header === 'tool' && Astro.slots.has('stats');
   ) : header === 'hub' ? (
     <header class:list={['page-header', 'page-header--hub', { 'page-header--with-aside': hasAside }]}>
       <div class="page-header__main">
-        {back ? (
-          <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>
-        ) : (
-          eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>
-        )}
+        {back && <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>}
         <h1>{title}</h1>
+        {!back && eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>}
         {lede && <p class="page-header__lede"><DatedText text={lede} /></p>}
         {hasMeta && (
           <div class="page-header__meta">
@@ -87,15 +81,12 @@ const hasStats = header === 'tool' && Astro.slots.has('stats');
     </header>
   ) : (
     <header class="page-header page-header--tool">
-      {back ? (
-        <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>
-      ) : (
-        eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>
-      )}
+      {back && <a class="page-header__eyebrow page-header__back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>}
       <div class="page-header__row">
         <h1>{title}</h1>
         {lede && <p class="page-header__lede"><DatedText text={lede} /></p>}
       </div>
+      {!back && eyebrow && <p class="page-header__eyebrow">{eyebrow}</p>}
       {hasStats && (
         <div class="page-header__stats">
           <slot name="stats" />

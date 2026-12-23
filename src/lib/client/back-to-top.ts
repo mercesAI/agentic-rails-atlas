@@ -73,8 +73,7 @@ export function initBackToTop(): void {
   btn.dataset.bound = 'true';
   btn.addEventListener('click', (e) => {
     e.preventDefault();
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
     document.getElementById('main')?.focus({ preventScroll: true });
   });
 }

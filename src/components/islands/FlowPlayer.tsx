@@ -218,20 +218,6 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
     }
   }, [state.index]);
 
-  // The step text fades in on a change, in place (no remount, so a focused link keeps its focus).
-  const firstRender = useRef(true);
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    if (reduced) return;
-    copyRef.current?.querySelector('.fp__current')?.animate?.([{ opacity: 0.2, translate: '0 4px' }, { opacity: 1, translate: '0 0' }], {
-      duration: 220,
-      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-    });
-  }, [state.index, reduced]);
-
   const step = steps[state.index];
   const payload = step?.payload ?? (step ? payloads?.[String(step.n)] : undefined);
   const payloadPending = !payload && step !== undefined && deferred.includes(step.n);
@@ -421,9 +407,6 @@ export default function FlowPlayer({ flow, sourceIndex = {}, deferred = [], payl
           <span className="fp__boundary-mark" aria-hidden="true" />
           Crosses a trust boundary
         </p>
-      </div>
-      <div className="fp__progress" aria-hidden="true">
-        {state.playing && <span key={`${state.index}-${state.speed}`} className="fp__progress-fill" style={{ animationDuration: `${stepDelay(state.speed)}ms` }} />}
       </div>
       <p className="sr-only" id={`${baseId}-keys`}>
         Use the left and right arrow keys to step, space to play or pause, Home and End to jump.

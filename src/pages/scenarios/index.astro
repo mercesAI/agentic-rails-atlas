@@ -28,7 +28,6 @@ const cards = await Promise.all(
 const totalSteps = cards.reduce((n, c) => n + c.strip.steps.length, 0);
 const covered = new Set(cards.flatMap((c) => [...c.meta.protocols, ...c.strip.owners.map((o) => o.slug)]));
 const verified = dateSpan(entries.map((e) => e.data.lastVerified));
-const pad2 = (n: number) => String(n).padStart(2, '0');
 ---
 <Page
   title="Scenarios"
@@ -62,7 +61,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
           <li data-reveal>
             <article class="card card--link hub-card scn-card" aria-labelledby={`scn-${meta.slug}-h`}>
               <div class="scn-card__head">
-                <span class="scn-badge" aria-hidden="true">{pad2(meta.order)}</span>
+                <span class="scn-badge" aria-hidden="true">{meta.order}</span>
                 <h2 class="card__title scn-card__title" id={`scn-${meta.slug}-h`}>
                   <a class="card__link" href={`/scenarios/${meta.slug}/`}><span class="sr-only">Scenario {meta.order}: </span>{meta.title}</a>
                 </h2>

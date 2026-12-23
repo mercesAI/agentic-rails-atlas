@@ -115,7 +115,8 @@ const activityMax = Math.max(1, ...[...activity.values()].map((a) => a.peak));
 const events24 = (n: number) => `${fmt(n)} ${n === 1 ? 'event' : 'events'} in ${ACTIVITY_MONTHS} months`;
 
 // The at-a-glance dial: one ring per family (identity innermost, as the stack reads top down) and one star
-// per protocol on its family's ring. Decorative; the figures beside it carry the numbers.
+// per protocol on its family's ring, in the family hues. A small chart that is not read aloud; the figures beside it
+// carry the numbers.
 const DIAL = 120;
 const DC = DIAL / 2;
 const RING_R = [21, 31, 41, 51];
@@ -142,8 +143,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   <div class="home" data-no-copy-link>
     <section class="hero reveal" aria-labelledby="home-title">
       <div class="hero__text">
-        <p class="eyebrow hero__eyebrow">Research atlas by {ORG_NAME}</p>
         <h1 class="hero__title" id="home-title">Agentic Rails Atlas</h1>
+        <p class="eyebrow hero__eyebrow">Research atlas by {ORG_NAME}</p>
         <p class="hero__lede">{SITE_TAGLINE} A research tool by <a href={ORG_URL} rel="noopener">merces.ai</a> that explains eight agent identity, intent, checkout and payment protocols, each with sourced claims, diagrams, a plain-language version and simulations you can run in the browser.</p>
         <p class="hero__actions">
           <a class="btn btn--primary btn--lg" href="/learn/">Start here <span class="btn__arrow" aria-hidden="true">&rarr;</span></a>
@@ -400,7 +401,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
     .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: var(--space-9); }
   }
   .hero__text { display: grid; gap: var(--space-5); justify-items: start; }
-  .eyebrow.hero__eyebrow { font-size: var(--text-sm); color: var(--fg-subtle); }
+  .eyebrow.hero__eyebrow { margin-top: calc(-1 * var(--space-3)); font-size: var(--text-sm); color: var(--fg-subtle); }
   .hero__title {
     font-size: clamp(2.75rem, 1.2rem + 3.6vw, 4.75rem); line-height: 0.98; letter-spacing: var(--tracking-display); font-weight: 600;
   }
@@ -439,7 +440,7 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   .glance__bar span { width: var(--w); min-width: 3px; background: var(--c); }
   .glance [data-confidence='verified'] { --c: var(--confidence-verified); }
   .glance [data-confidence='reported'] { --c: var(--confidence-reported); }
-  .glance [data-confidence='unverified'] { --c: var(--confidence-unverified); }
+  .glance [data-confidence='unverified'] { --c: var(--border-strong); }
   .glance__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
   .glance__legend > span { display: inline-flex; align-items: center; gap: 0.45rem; }
   .glance__key { width: 0.6rem; height: 0.6rem; background: var(--c); }

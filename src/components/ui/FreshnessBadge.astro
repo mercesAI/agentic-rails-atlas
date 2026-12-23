@@ -1,7 +1,7 @@
 ---
 /**
- * Freshness: green under 30 days since verification, amber 30 to 90, red over 90.
- * The dot shape also changes (filled, half, hollow) so color is not the only channel.
+ * Freshness: the date reads "Verified {date}"; the mark beside it is filled under 30 days since verification,
+ * half filled from 30 to 90 and hollow in the caution color over 90, and the level is also given in words.
  */
 import { BUILD_DATE } from '../../lib/constants';
 import { freshness, freshnessTitle, FRESHNESS_LABELS } from '../../lib/freshness';
@@ -28,7 +28,7 @@ const { level, days } = freshness(date, buildDate);
   .fresh time { font-variant-numeric: tabular-nums; font-size: max(0.8125rem, 0.9em); color: var(--fg); }
   .fresh__dot { width: 0.6em; height: 0.6em; border-radius: 50%; border: 1.5px solid var(--c); }
   [data-level='green'] { --c: var(--fresh-green); }
-  [data-level='green'] .fresh__dot { background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+  [data-level='green'] .fresh__dot { background: var(--c); }
   [data-level='amber'] { --c: var(--fresh-amber); }
   [data-level='amber'] .fresh__dot { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
   [data-level='red'] { --c: var(--fresh-red); }

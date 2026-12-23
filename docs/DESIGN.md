@@ -1,6 +1,6 @@
 # Design
 
-The Atlas shares its identity with the merces.ai app: the same type, colors, shapes, labels and chrome. Its pages, words and behaviour are its own. This file is the reference for anyone who changes a style. The values live in `src/styles/tokens.css`; components use the tokens and never a hex value of their own.
+The Atlas shares its identity with the merces.ai app: the same type, colors, shapes, labels and chrome. Its pages, words and behavior are its own. This file is the reference for anyone who changes a style. The values live in `src/styles/tokens.css`; components use the tokens and never a hex value of their own.
 
 ## Principles
 
@@ -19,7 +19,7 @@ The Atlas shares its identity with the merces.ai app: the same type, colors, sha
 | Reading text | Instrument Sans | 17 px | 400 |
 | Interface text | Instrument Sans | 14 to 16 px | 400 or 500 |
 | Labels, table heads, captions | Instrument Sans | 13 px (`--text-xs`) | 500 |
-| Code and identifiers | Fragment Mono | 14 px in blocks, 0.9em inline | 400 |
+| Code and identifiers | Fragment Mono | 14 px in blocks, 0.9em inline (13 px at least) | 400 |
 
 - Weights are 400, 500 and 600. Never 700.
 - 13 px is the floor for any text, and running text stays at 17 px.
@@ -56,7 +56,9 @@ Caution and warning are the only colored text outside data graphics. Every text 
 | Checkout and orders | `#70499f` | `#725bba` |
 | Payment execution and credentials | `#b26887` | `#c25a8e` |
 
-Each hue holds 3:1 or more against the page and the surface in its theme. A graphic reads the hue through `--family-fill`, which `[data-family]` sets. Outside a graphic, every family token (`--family-ink`, `--family-block`, `--family-line`) resolves to a neutral, so a component that names its family still draws in black and grey.
+Each hue holds 3:1 or more against the page and the surface in its theme. A graphic reads the hue through `--family-fill`, which `[data-family]` sets. Outside a graphic, every family token (`--family-ink`, `--family-block`, `--family-line`) resolves to a neutral, so a component that names its family still draws in black and gray.
+
+The hues appear only in data graphics and their keys: the home page's dial and activity bars, the bubble universe, the timelines, the radar and stack charts, the persona seat marks and scenario strips, and the legends beside them.
 
 ## Shape and depth
 
@@ -90,6 +92,6 @@ Each hue holds 3:1 or more against the page and the surface in its theme. A grap
 
 ## Checks
 
-- `tests/unit/lib/tokens.test.ts` pins the theme rules: light by default, a dark value for every light color, no system-setting query, and the one floating shadow.
+- `tests/unit/lib/tokens.test.ts` pins the theme rules: light by default, every dark color also defined in light, no system-setting query, and the one floating shadow.
 - `pnpm e2e` runs axe on the main pages in both themes; a serious or critical finding, low contrast among them, fails the run.
 - `pnpm diagrams` renders the Mermaid diagrams from the same tokens, so a color change in `tokens.css` means a re-render (`pnpm diagrams:check` fails while they are stale).

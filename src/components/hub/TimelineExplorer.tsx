@@ -69,7 +69,6 @@ function loadEvents(url: string): Promise<HubEvent[]> {
 }
 
 const vars = (v: Record<string, string | number>): CSSProperties => v as CSSProperties;
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Event text for narrow screens (textPieces): long identifiers may wrap between their parts, dates are <time>
@@ -283,7 +282,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
     if (!row) return;
     const chart = row.closest<HTMLElement>('.tl-chart');
     chart?.scrollTo({ left: -chart.scrollWidth });
-    (row.closest<HTMLElement>('.tl-body') ?? row).scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    (row.closest<HTMLElement>('.tl-body') ?? row).scrollIntoView({ behavior: 'instant', block: 'start' });
     setJumpLane(null);
   }, [jumpLane, ready, visibleLanes.length]);
 
@@ -297,7 +296,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
       setAnnouncement(`${lane?.label ?? current.lane}, ${current.period}: ${plural(current.n, 'event')} shown beside the chart.`);
       return;
     }
-    panelRef.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+    panelRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     panelHeadRef.current?.focus({ preventScroll: true });
   }, [current, laneById]);
 
@@ -733,7 +732,7 @@ export default function TimelineExplorer({ lanes, kinds, total, bounds, buildDat
               )}
               <li>
                 <span className="tl-glyph tl-glyph--global" aria-hidden="true" />
-                <span>Gray lanes in italics are not protocols</span>
+                <span>Gray lanes are not protocols</span>
               </li>
             </ul>
             <p className="tl-keys">Tab moves from lane to lane, the arrow keys from marker to marker, and Enter shows a marker&rsquo;s events.</p>

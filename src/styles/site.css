@@ -49,12 +49,12 @@ body { padding-top: calc(var(--header-h) + 1px); }
 .site-nav__trigger[aria-expanded='true'] { color: var(--fg); background: var(--surface-hover); }
 .caret { flex: none; width: 16px; height: 16px; }
 
-/* Menus of the one-row header: a floating layer 8 px under its trigger, square, on the page ground with a 1 px edge
+/* Menus of the one-row header: a floating layer that opens at the header's lower edge, square, on the page ground with a 1 px edge
    and the one shadow (a stronger edge in dark). lib/client/nav.ts sets data-open on its group; nothing fades or
    moves. Without JavaScript (no `js` class on <html>) a menu opens while its group is hovered or holds keyboard
    focus, so its links stay reachable. */
 .site-nav__dropdown {
-  position: absolute; top: calc(100% + 0.5rem); z-index: 50;
+  position: absolute; top: calc(100% + (var(--header-h) - 2.25rem) / 2 + 1px); z-index: 50;
   padding: 0.75rem;
   color: var(--fg); background: var(--bg); border-radius: 0; box-shadow: var(--elev-3);
 }
@@ -399,6 +399,8 @@ dialog.palette {
 }
 .palette__item[aria-selected='true'] { background: var(--surface-hover); box-shadow: inset 2px 0 0 var(--accent); }
 .palette__kind { grid-row: span 2; font-size: var(--text-xs); line-height: 1.5; color: var(--fg-subtle); padding-top: 0.1rem; }
+/* The kind is a lowercase word in the index ("page", "term"): sentence case on screen. */
+.palette__kind::first-letter { text-transform: uppercase; }
 .palette__title { font-weight: 600; }
 .palette__text { font-size: var(--text-sm); color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette__status:empty { display: none; }

@@ -111,9 +111,9 @@
 
 /* Status dot with its word: the shape changes with the tone too, so color is never the only channel. */
 .hub-dot { display: inline-block; flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--dot, var(--fg-subtle)); }
-.hub-dot[data-tone='live'] { --dot: var(--status-live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent); }
-.hub-dot[data-tone='pilot'] { --dot: var(--status-pilot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent); }
-.hub-dot[data-tone='beta'] { --dot: var(--status-beta); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 22%, transparent); }
+.hub-dot[data-tone='live'] { --dot: var(--status-live); }
+.hub-dot[data-tone='pilot'] { --dot: var(--status-pilot); }
+.hub-dot[data-tone='beta'] { --dot: var(--status-beta); }
 .hub-dot[data-tone='draft'] { --dot: var(--status-draft); background: transparent; border: 1.5px solid var(--dot); }
 .hub-dot[data-tone='mixed'] { --dot: var(--status-mixed); background: linear-gradient(90deg, var(--dot) 50%, transparent 50%); border: 1.5px solid var(--dot); }
 .hub-dot[data-tone='ended'] { --dot: var(--fg-subtle); background: transparent; border: 1.5px dashed var(--dot); }
@@ -284,14 +284,15 @@
 .seat-strip__link[data-main] { color: var(--fg); background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--fg); }
 .seat-strip__link:hover { color: var(--fg); background: var(--surface-hover); }
 .seat-strip__link[data-main]:hover { color: var(--fg); background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--fg); }
-/* Phones: one row of eight from 360 px (the strip stays short), two rows of four on the narrowest screens. */
+/* Phones: one row of eight from 430 px (the strip stays short), two rows of four on narrower screens, where eight
+   columns would be too narrow for a four-letter name. */
 @media (max-width: 639.98px) {
   .seat-strip { gap: var(--space-1); }
   .seat-strip__link { min-height: 2.25rem; }
   .persona-glance__head { gap: var(--space-3); margin-bottom: var(--space-3); }
   .persona-mono--lg { width: 2.5rem; height: 2.5rem; font-size: var(--text-sm); border-radius: var(--radius-md); }
 }
-@media (max-width: 359.98px) { .seat-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 429.98px) { .seat-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .persona-role { gap: var(--space-6); }
 .persona-role__cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6) var(--space-8); }
@@ -471,7 +472,7 @@
 .scn__none { color: var(--fg-muted); }
 .scn__mark {
   display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; margin-right: 0.2em;
-  font-size: 0.8125rem; font-weight: 600; border-radius: 4px; border: 1px solid var(--border-strong); color: var(--fg);
+  font-size: 0.8125rem; font-weight: 600; border-radius: 0; border: 1px solid var(--border-strong); color: var(--fg);
 }
 .scn__mark--obs { border-radius: 50%; }
 /* Masthead panel: the step strip under the figures, with the steps each protocol owns. */
@@ -568,10 +569,10 @@ a.learn-item__link:hover { color: var(--link-hover); text-decoration: underline;
   background: var(--bg-sunken); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--border);
 }
 .learn-item[data-done] .learn-item__time { color: var(--confidence-verified); }
-/* The native checkbox, drawn: a rounded box that fills with the accent and shows a check. */
+/* The native checkbox, drawn: a square box that fills with the accent and shows a check. */
 .learn-check {
   appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin: 0;
-  background: var(--surface); border: 1.5px solid var(--control-border); border-radius: 7px; cursor: pointer;
+  background: var(--surface); border: 1.5px solid var(--control-border); border-radius: 0; cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 .learn-check::before {
@@ -592,7 +593,7 @@ a.learn-item__link:hover { color: var(--link-hover); text-decoration: underline;
 .learn-gate[data-open] { box-shadow: var(--elev-2); }
 .learn-gate__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); }
 .learn-gate__mark { flex: none; width: 0.65rem; height: 0.65rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--control-border); }
-.learn-gate[data-passed] .learn-gate__mark { background: var(--confidence-verified); box-shadow: 0 0 0 3px color-mix(in srgb, var(--confidence-verified) 22%, transparent); }
+.learn-gate[data-passed] .learn-gate__mark { background: var(--confidence-verified); box-shadow: none; }
 .learn-gate__name { font-weight: 600; }
 .learn-gate__state { font-size: var(--text-sm); color: var(--fg-muted); }
 .learn-gate__actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-left: auto; }
@@ -601,9 +602,7 @@ a.learn-item__link:hover { color: var(--link-hover); text-decoration: underline;
 .learn-quiz__h { font-size: var(--text-md); scroll-margin-top: calc(var(--header-h) + var(--space-6)); }
 .learn-quiz__h:focus { outline: none; }
 .learn-quiz__h:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
-@media (prefers-reduced-motion: no-preference) {
-}
-.learn-pending { font-size: var(--text-sm); color: var(--fg-muted); font-style: italic; }
+.learn-pending { font-size: var(--text-sm); color: var(--fg-muted); }
 @media (max-width: 639.98px) {
   .learn { --node: 2.25rem; gap: var(--space-6); }
   .learn-level { column-gap: var(--space-3); }

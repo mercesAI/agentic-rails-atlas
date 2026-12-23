@@ -86,8 +86,7 @@ export default function StateMachineExplorer({ machine, specUrl }: Props) {
       const c = canvas.getBoundingClientRect();
       const d = dot.getBoundingClientRect();
       if (d.left < c.left + 24 || d.right > c.right - 24) {
-        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        canvas.scrollTo({ left: canvas.scrollLeft + (d.left + d.width / 2 - (c.left + c.width / 2)), behavior: calm ? 'auto' : 'smooth' });
+        canvas.scrollTo({ left: canvas.scrollLeft + (d.left + d.width / 2 - (c.left + c.width / 2)), behavior: 'instant' });
       }
     }
   }, [selected]);
@@ -174,9 +173,9 @@ export default function StateMachineExplorer({ machine, specUrl }: Props) {
                 }}
                 onKeyDown={(e) => onNodeKey(e, i, n.id)}
               >
-                <rect x={n.x} y={n.y} width={layout.nodeW} height={layout.nodeH} rx="8" className="sm__box" />
+                <rect x={n.x} y={n.y} width={layout.nodeW} height={layout.nodeH} className="sm__box" />
                 {s?.terminal && (
-                  <rect x={n.x + 3} y={n.y + 3} width={layout.nodeW - 6} height={layout.nodeH - 6} rx="6" className="sm__inner" />
+                  <rect x={n.x + 3} y={n.y + 3} width={layout.nodeW - 6} height={layout.nodeH - 6} className="sm__inner" />
                 )}
                 {s?.initial &&
                   (layout.direction === 'TB' ? (

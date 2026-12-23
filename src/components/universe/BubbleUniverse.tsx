@@ -89,7 +89,7 @@ const RING_ORDER: RingStyle[] = ['solid', 'dashed', 'double', 'dotted'];
 /** Under this width the inline chart is drawn in portrait (universe.css uses the same query). */
 const PORTRAIT_QUERY = '(max-width: 709.98px)';
 const DIRECTED: ReadonlySet<RelationType> = new Set<RelationType>(['embeds', 'uses-as-rail', 'lineage']);
-/** The leaving guide layer is removed after its fade even if no animationend arrives. */
+/** The leaving guide layer is hidden at once (universe.css) and removed after this delay. */
 const LEAVE_FALLBACK_MS = 700;
 /**
  * While a card is shown, the pointer must rest this long on another bubble or satellite before the card switches
@@ -103,10 +103,6 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
 
 function pct(v: number, total: number): string {
   return `${((v / total) * 100).toFixed(3)}%`;
-}
-
-function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
@@ -544,7 +540,7 @@ function Guides({
       {shapes ? (
         <>
       {(layout.guides.bands ?? []).map((b) => (
-        <rect key={`band-${b.family}`} className="u-band" data-family={b.family} x={b.x} y={b.y} width={b.w} height={b.h} rx={14} />
+        <rect key={`band-${b.family}`} className="u-band" data-family={b.family} x={b.x} y={b.y} width={b.w} height={b.h} />
       ))}
       {layout.guides.rings.map((r, i) => (
         <ellipse key={`ring-${i}`} className="u-ring" cx={r.cx} cy={r.cy} rx={r.rx} ry={r.ry} />
@@ -565,7 +561,7 @@ function Guides({
           <g key={`span-${s.slug}`} className="u-span" data-family={p?.family} data-active={!leaving && active === s.slug ? 'true' : undefined}>
             <line x1={s.x} x2={s.x} y1={s.y1} y2={s.y2} />
             {s.marks.map((y) => (
-              <rect key={y} x={s.x - w / 2} y={y - 3} width={w} height={6} rx={3} />
+              <rect key={y} x={s.x - w / 2} y={y - 3} width={w} height={6} />
             ))}
           </g>
         );
@@ -999,7 +995,7 @@ function Stage(props: StageProps) {
       // The caption hangs under the disc, outside the link's own box: keep both above the card.
       const caption = el.querySelector('.ub__below');
       const bottom = Math.max(el.getBoundingClientRect().bottom, caption?.getBoundingClientRect().bottom ?? 0);
-      if (bottom > limit) window.scrollBy({ top: bottom - limit, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      if (bottom > limit) window.scrollBy({ top: bottom - limit, behavior: 'instant' });
     });
     return () => cancelAnimationFrame(raf);
   }, [sheetOpen, targetKey]);

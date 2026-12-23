@@ -3,8 +3,8 @@
  * One lettered section of the protocol page (ARCHITECTURE.md Section 5).
  * Always renders <section id data-section aria-labelledby> and the lettered h2,
  * even when its data file is missing, so the coverage checker reports gaps.
- * The heading opens with a coordinate badge (the letter) and a tick-ruled divider;
- * the group and the position (for example "Understand 01/20") sit beside it as coordinates.
+ * The heading opens with the letter in a square and a hairline divider;
+ * the group and the position (for example "Understand 1/20") sit beside it.
  * The heading's text is a link to the section (#a-tldr), as MDX headings link to themselves: a click copies it.
  * A section that opens with a wide block, or with a short lede right over one, passes wideHead: its head and tick rule
  * then span the wide column too (they are wide blocks themselves, so the right rail steps aside for them as it does for
@@ -25,7 +25,7 @@ export interface Props {
 const { id, missing, wideHead, class: className } = Astro.props;
 const wide = wideHead && !missing ? '' : undefined;
 const letter = id.charAt(0).toUpperCase();
-const position = String(SECTION_IDS.indexOf(id) + 1).padStart(2, '0');
+const position = String(SECTION_IDS.indexOf(id) + 1);
 const group = groupOf(id)?.label ?? '';
 ---
 <section

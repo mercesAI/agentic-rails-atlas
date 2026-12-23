@@ -52,8 +52,6 @@ interface RowIndex {
   text: Map<string, string>;
 }
 
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 export default function CompareMatrix({ protocols, groups, total, frameId, inProgress }: CompareMatrixProps) {
   const uid = useId();
   const [groupSel, setGroupSel] = useState<Set<string>>(new Set());
@@ -182,7 +180,7 @@ export default function CompareMatrix({ protocols, groups, total, frameId, inPro
     const el = frame();
     const col = el?.querySelector<HTMLElement>('thead th[data-slug]:not([hidden])');
     if (!el || !col) return;
-    el.scrollBy({ left: dir * col.getBoundingClientRect().width, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    el.scrollBy({ left: dir * col.getBoundingClientRect().width, behavior: 'instant' });
   };
 
   const filtered = groupSel.size > 0 || protoSel.size < protocols.length || query.trim() !== '';

@@ -12,8 +12,7 @@
  *   reader is (wide screens; the section bar carries the same line under 1024 px).
  * - Read progress: a section counts as read once its end has stayed on screen for a moment while
  *   the reader is not jumping; stored as an array of section ids in atlas:read:<slug>; fires `atlas:read`.
- * - Jumps: a far in-page jump is instant (a smooth scroll across a long page is a blur and lets
- *   islands above the target grow during it); after a jump or a deep link the target is kept in
+ * - Jumps: an in-page jump is instant, like all scrolling on the site; after a jump or a deep link the target is kept in
  *   place while content above it settles, until the reader scrolls.
  * - "Flag an issue": appends a prefilled note to atlas:notes and fires `atlas:notes`.
  * - Copy buttons ([data-copy-target]), with a copied state. The contract, for any button on the page:
@@ -401,8 +400,7 @@ export function initProtocolReader(): () => void {
     if (toc && toc.scrollHeight > toc.clientHeight) {
       const t = toc.getBoundingClientRect();
       if (r.top < t.top + 40 || r.bottom > t.bottom - 40) {
-        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        toc.scrollTo({ top: toc.scrollTop + (r.top - t.top) - toc.clientHeight / 2, behavior: calm ? 'instant' : 'smooth' });
+        toc.scrollTo({ top: toc.scrollTop + (r.top - t.top) - toc.clientHeight / 2, behavior: 'instant' });
       }
     }
   };
@@ -609,17 +607,11 @@ export function initProtocolReader(): () => void {
     const target = id ? document.getElementById(id) : null;
     if (!target || !root.contains(target)) return;
     if (sheet?.open && sheet.contains(a)) sheet.close();
-    // Runs before the router scrolls to the fragment. Scrolling is instant by default (global.css), so a far target
-    // is reached at once; a near one (within two screens) glides there, unless the reader asks for reduced motion.
-    const far = Math.abs(target.getBoundingClientRect().top) > window.innerHeight * 2;
-    if (!far && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      html.style.scrollBehavior = 'smooth';
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => html.style.removeProperty('scroll-behavior')));
-    }
+    // Runs before the router scrolls to the fragment; scrolling is instant (global.css), so the target is reached at once.
     jumping = true;
     seen.clear();
     window.clearTimeout(jumpTimer);
-    jumpTimer = window.setTimeout(endJump, far ? 400 : 1400);
+    jumpTimer = window.setTimeout(endJump, 400);
     window.setTimeout(() => {
       settle(target);
       // Contents links move the keyboard focus to the section heading as well.
@@ -630,7 +622,7 @@ export function initProtocolReader(): () => void {
           h.focus({ preventScroll: true });
         }
       }
-    }, far ? 30 : 0);
+    }, 30);
   };
   document.addEventListener('click', onLinkClick, true);
   cleanups.push(() => document.removeEventListener('click', onLinkClick, true));

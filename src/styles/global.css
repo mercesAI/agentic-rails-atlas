@@ -9,8 +9,19 @@
 /*
   Base typography and global behavior. Colors come only from tokens.css.
   Fonts: Instrument Sans for all text (weights 400, 500 and 600) and Fragment Mono 400 for code and ids only,
-  both self-hosted through fontsource imports in Base.astro.
+  both self-hosted: the text face's latin file through the @font-face rule below, the code face through a fontsource
+  import in Base.astro.
 */
+
+/* The text face, latin only: the one file Base.astro preloads (the package's own stylesheet adds a latin-ext file). */
+@font-face {
+  font-family: 'Instrument Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* Metric-matched fallbacks (named second in the font stacks below). While a self-hosted face loads, text is
    set in a local Arial or Courier New (or a metric twin) scaled to the web font's width, with the web font's own
@@ -78,6 +89,9 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); color: var(--fg); tex
 p, li { text-wrap: pretty; }
 /* Three weights only: 400 for text, 500 for interface text, 600 for headings, names and buttons. */
 b, strong { font-weight: 600; }
+/* No italic anywhere: stress is weight 600, and the elements browsers set in italic by default stay upright. */
+:where(em, i) { font-style: normal; font-weight: 600; }
+:where(cite, dfn, var, address) { font-style: normal; }
 /* A date (every <time> holds a YYYY-MM-DD date) never breaks at its hyphens. */
 time { white-space: nowrap; }
 

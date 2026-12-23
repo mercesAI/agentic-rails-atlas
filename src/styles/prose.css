@@ -63,7 +63,8 @@
 /* Tables: a 1 px frame, a quiet header, row hover; a 2 px edge in the strong line shows where columns are hidden. */
 .table-wrap {
   position: relative; overflow-x: auto; max-width: 100%;
-  border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--border);
+  /* A border, not an inset shadow: the head cells and a hovered row paint their own ground over an inset shadow. */
+  border: 1px solid var(--border); border-radius: 0;
   background:
     linear-gradient(var(--bg), var(--bg)) left center / 2px 100% no-repeat local,
     linear-gradient(var(--bg), var(--bg)) right center / 2px 100% no-repeat local,
@@ -85,7 +86,7 @@
   caption-side: top; text-align: left; padding: 0.75rem 0.95rem;
   font-family: var(--font-heading); font-weight: 600; color: var(--fg);
 }
-.field-table__version { margin-left: 0.6em; font-family: var(--font-mono); font-size: max(0.8125rem, 0.9em); font-weight: 400; color: var(--fg-muted); }
+.field-table__version { margin-left: 0.6em; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: max(0.8125rem, 0.9em); font-weight: 400; color: var(--fg-muted); }
 .prose th, .prose td, .table-wrap th, .table-wrap td {
   padding: 0.6rem 0.95rem; text-align: left; vertical-align: top; border-top: 1px solid var(--border);
 }
@@ -176,6 +177,8 @@ button.term:hover { text-decoration-color: currentColor; text-decoration-style: 
   padding-block: var(--space-3) var(--space-2);
 }
 .page-header__eyebrow { font-size: var(--text-sm); font-weight: 500; color: var(--fg-subtle); }
+/* The page's label sits under its heading, never above it (a back link is navigation and stays above). */
+.page-header__eyebrow:not(.page-header__back) { margin-top: var(--space-2); }
 .page-header h1 { font-size: var(--text-3xl); line-height: 1.02; letter-spacing: var(--tracking-display); font-weight: 600; margin-top: 0.5rem; }
 .page-header__lede { margin-top: var(--space-4); font-size: var(--text-md); line-height: 1.6; color: var(--fg-muted); max-width: 44rem; }
 .page-header__meta { margin-top: var(--space-4); display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.875rem; color: var(--fg-muted); }

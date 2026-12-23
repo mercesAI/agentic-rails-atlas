@@ -112,22 +112,24 @@
 .diagram-figure__icon--full { --icon: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5%27/%3E%3C/svg%3E"); }
 @media (forced-colors: active) { .diagram-figure__icon { forced-color-adjust: none; background-color: ButtonText; } }
 .diagram-figure__btn:hover, .diagram-dialog__btn:hover { color: var(--fg); background: var(--surface-hover); }
-.diagram-figure__btn[aria-pressed='true'], .diagram-dialog__btn[aria-pressed='true'] { color: var(--link); background: var(--accent-soft); }
+.diagram-figure__btn[aria-pressed='true'], .diagram-dialog__btn[aria-pressed='true'] { color: var(--accent-fg); background: var(--accent); }
+.diagram-figure__btn[aria-pressed='true']:hover, .diagram-dialog__btn[aria-pressed='true']:hover { color: var(--accent-fg); background: var(--accent-hover); }
 .diagram-figure__btn[hidden] { display: none; }
 .diagram-figure__btn[aria-busy='true'] { cursor: progress; opacity: 0.6; }
-/* A short visible name over an icon button (its accessible name is its own text): on hover after a moment, and at once
-   on keyboard focus. Generated content with an empty text alternative, so it is never read twice. */
+/* A short visible name over an icon button (its accessible name is its own text): on hover after a moment (a delay,
+   not a fade), and at once on keyboard focus. Generated content with an empty text alternative, so it is never read
+   twice. */
 :is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]::after {
   content: attr(data-tip); content: attr(data-tip) / '';
   position: absolute; z-index: 5; bottom: calc(100% + 6px); right: 0; padding: 0.3rem 0.55rem;
   font-family: var(--font-body); font-size: var(--text-xs); font-weight: 500; line-height: 1.2; white-space: nowrap;
   color: var(--bg-elevated); background: var(--fg); border-radius: var(--radius-sm); box-shadow: var(--elev-2);
-  opacity: 0; translate: 0 3px; pointer-events: none;
-  transition: none;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0s;
 }
 :is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]:hover::after { opacity: 1; transition-delay: 320ms; }
-:is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]:focus-visible::after { opacity: 1; translate: none; transition-delay: 0ms; }
-.diagram-dialog__bar :is(.diagram-dialog__btn)[data-tip]::after { bottom: auto; top: calc(100% + 6px); translate: 0 -3px; }
+:is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]:focus-visible::after { opacity: 1; transition-delay: 0ms; }
+.diagram-dialog__bar :is(.diagram-dialog__btn)[data-tip]::after { bottom: auto; top: calc(100% + 6px); }
 @media (hover: none) { :is(.diagram-figure__btn, .diagram-dialog__btn)[data-tip]::after { display: none; } }
 
 /* The canvas spans the plate edge to edge, so a fitted preview gets every pixel of the column. It scrolls sideways
@@ -379,11 +381,6 @@
 .fp__stage[data-boundary] .fp__boundary { visibility: visible; opacity: 1; transition: none; }
 .fp__boundary-mark { width: 0.9rem; height: 0.9rem; border: 2px dashed var(--diagram-boundary); border-radius: 2px; }
 
-/* Progress of the current step while the player plays (its own row, always reserved). */
-.fp__progress { height: 2px; margin-top: calc(-1 * var(--space-3)); overflow: hidden; }
-.fp__progress-fill {
-  display: block; height: 100%; background: var(--fg-subtle);
-}
 
 /* The step: every step's text shares one grid cell (only the current one shows), so the cell is as tall as the
    tallest step; beside it, or under it in a narrow player, the payload frame has a fixed height. */
@@ -407,8 +404,8 @@
 .fp .fp__spec { margin: 0; font-size: var(--text-sm); }
 .fp .fp__note { margin: 0; max-width: 46rem; font-size: var(--text-sm); color: var(--fg-muted); }
 .fp__failures {
-  max-width: 46rem; padding: var(--space-3) var(--space-4); font-size: 0.9375rem; border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--confidence-unverified) 7%, var(--bg-elevated)); box-shadow: inset 3px 0 0 var(--confidence-unverified);
+  max-width: 46rem; padding: var(--space-1) 0 var(--space-1) var(--space-4); font-size: 0.9375rem;
+  background: none; box-shadow: inset 2px 0 0 var(--caution);
 }
 .fp__failures-title { margin: 0 0 0.3rem; font-weight: 600; }
 .fp__failures ul { margin: 0; padding-left: 1.1rem; list-style: disc; }
@@ -610,7 +607,7 @@
 @media print {
   /* On paper the player gives the list of all its steps instead of the stage of one step, whose lanes can be wider
      than the page; the list prints at its full height. */
-  .fp__toolbar, .fp__stage, .fp__progress, .sm__panel { display: none !important; }
+  .fp__toolbar, .fp__stage, .sm__panel { display: none !important; }
   .fp__steps { max-height: none; overflow: visible; }
   .fp__step-btn[aria-current] { background: none; box-shadow: none; }
   .diagram-figure__alt { display: block; }

@@ -35,6 +35,7 @@ import { launchBrowser } from './lib/browser.ts';
 import { ROOT, isMain, listDir, parseArgs, readJson, rel, sha256, writeJsonIfChanged, writeTextIfChanged } from './lib/io.ts';
 import { colorsCss, neutralizeSvg, type ColorPair } from './lib/neutral-svg.ts';
 import { sizeSequenceNumbers } from './lib/sequence-numbers.ts';
+import { squareSvg } from './lib/square-svg.ts';
 import { PAINT_PROPS, collectPaint, matchSelectors, paintDiff, planStyle, pruneStyle } from './lib/svg-style.ts';
 import { naturalSvg } from '../src/lib/diagrams/natural.ts';
 import { suffixIds } from '../src/lib/diagrams/suffix-ids.ts';
@@ -353,6 +354,7 @@ const OUTPUT_FORMAT = 'neutral-svg-4';
 const RENDERER_MODULES = [
   './lib/neutral-svg.ts',
   './lib/sequence-numbers.ts',
+  './lib/square-svg.ts',
   './lib/svg-style.ts',
   '../src/lib/diagrams/natural.ts',
   '../src/lib/diagrams/suffix-ids.ts',
@@ -614,7 +616,7 @@ export async function renderDiagrams(options: RenderOptions = {}): Promise<Rende
           }
           let svg: string;
           try {
-            svg = sizeSequenceNumbers(r.svg);
+            svg = squareSvg(sizeSequenceNumbers(r.svg));
           } catch (err) {
             failures.push({ id, source: rel(root, input.path), message: err instanceof Error ? err.message : String(err) });
             failed.add(id);

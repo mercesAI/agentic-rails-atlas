@@ -126,10 +126,8 @@ export function jumpSection(dir: 1 | -1, doc: Document = document): void {
     link.click();
     return;
   }
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Smooth scrolling across a long page is a blur and lets content above the target grow meanwhile: far is instant.
-  const far = Math.abs(target.getBoundingClientRect().top) > (window.innerHeight || 0) * 2;
-  target.scrollIntoView({ behavior: reduce || far ? 'auto' : 'smooth', block: 'start' });
+  // Instant, like all scrolling on the site: nothing glides.
+  target.scrollIntoView({ behavior: 'instant', block: 'start' });
   settleOn(target, doc);
 }
 
@@ -153,7 +151,7 @@ function settleOn(target: HTMLElement, doc: Document): void {
     inputs.abort();
   };
   for (const type of ['wheel', 'touchstart', 'keydown']) doc.addEventListener(type, cancel, { passive: true, signal: inputs.signal });
-  // Checks at fixed delays: a smooth scroll may still be running at the first one, and a lazy
+  // Checks at fixed delays: content above may still be growing at the first one, and a lazy
   // diagram revealed near the target (800 px root margin) can shift it after the second.
   const DELAYS_MS = [450, 900, 1400];
   const check = () => {
