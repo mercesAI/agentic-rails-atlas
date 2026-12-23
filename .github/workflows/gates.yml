@@ -1,10 +1,11 @@
 name: gates
 
+# Runs on every push and pull request. Cloudflare builds and deploys each push to main by itself, so main is protected:
+# it accepts a commit only after "All checks" has passed on it (README.md, "Deploy").
 on:
   push:
     branches: ['**']
     tags: ['v*']
-# Deployment is handled by the Cloudflare Workers Git integration (builds on every push to main).
   pull_request:
 
 permissions:
@@ -15,18 +16,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - run: pnpm verify:weight
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
   gates:
     name: Quality gates
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
       - run: pnpm check
       - run: pnpm test
       - run: pnpm lint:style
@@ -34,11 +46,46 @@ jobs:
       - run: pnpm verify:sources
       - run: pnpm verify:due
       - run: pnpm verify:coverage
-      - run: pnpm build
-      - run: pnpm verify:weight
-      - uses: actions/upload-artifact@v4
+
+  browser:
+    name: Browser tests (${{ matrix.pages.name }}, ${{ matrix.size }}, ${{ matrix.part }} of 2)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The protocol pages take more than half of the test time. "Other pages" is everything else, new test files too.
+        pages:
+          - { name: protocol pages, filter: --grep }
+          - { name: other pages, filter: --grep-invert }
+        size: [desktop, mobile]
+        part: [1, 2]
+    env:
+      # The Chrome that comes with the runner: nothing to download, and the release most readers have.
+      PLAYWRIGHT_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
+      - run: pnpm e2e ${{ matrix.pages.filter }} protocol.spec.ts --project=${{ matrix.size }} --shard=${{ matrix.part }}/2 --workers=3
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-${{ strategy.job-index }}
+          path: test-results
           retention-days: 7
 
+  # The one check that protects main: green only when every job above has run and passed.
+  all:
+    name: All checks
+    if: always()
+    needs: [build, gates, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

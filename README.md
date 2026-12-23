@@ -57,7 +57,15 @@ pnpm gates              # the fast set in one command
 
 ## Deploy
 
-The site is a static build in `dist/`, so any static host works. It runs on Cloudflare Workers with static assets: `wrangler.toml` points at `dist/`, and `public/_headers` sets the Content Security Policy (with hashes for inline scripts written at build time), `Referrer-Policy` and `Permissions-Policy`. Cloudflare's Git integration builds every push to `main` with `pnpm build` and deploys with `npx wrangler deploy`; no token is stored in the repository. Set `PUBLIC_SITE_URL` (default `https://atlas.merces.ai`) as a build variable if the address changes. The GitHub Actions workflow in `.github/workflows/gates.yml` runs the quality gates on every push without secrets.
+The site is a static build in `dist/`, so any static host works. It runs on Cloudflare Workers with static assets: `wrangler.toml` points at `dist/`, and `public/_headers` sets the Content Security Policy (with hashes for inline scripts written at build time), `Referrer-Policy` and `Permissions-Policy`. Cloudflare's Git integration builds every push to `main` with `pnpm build` and deploys with `npx wrangler deploy`; no token is stored in the repository. Set `PUBLIC_SITE_URL` (default `https://atlas.merces.ai`) as a build variable if the address changes.
+
+A commit that fails a check does not go live, because `main` is protected: GitHub accepts a commit there only after "All checks" has passed on that same commit. The workflow in `.github/workflows/gates.yml` runs on every push and pull request, without secrets. It builds the site, runs the quality gates, and runs the browser tests on that build in eight parts, about 6 minutes in all. To deploy, push to the branch `next` first, and to `main` when the check is green:
+
+```
+git push origin main:next
+gh run watch               # choose the run of "next"; the Actions tab shows the same
+git push origin main
+```
 
 ## Visitor statistics
 
@@ -81,7 +89,7 @@ What makes a pull request easy to merge:
 - **Every factual change carries a source.** Add or update a `Source` record in the owning protocol's `sources.json` and cite it from the claim. Primary sources first: spec repositories, official documentation, official announcements, standards records. Mark the confidence honestly (`verified` only when you read the primary source yourself).
 - **Numbers and dates carry an `asOf` date.**
 - **Field names come from the spec files, never from memory or blog posts.**
-- **Run the gates before you push:** `pnpm check`, `pnpm lint:style`, `pnpm lint:ste`, `pnpm verify:sources`, `pnpm verify:coverage`, `pnpm build`, `pnpm verify:weight`. The GitHub workflow runs the same set on every pull request.
+- **Run the gates before you push:** `pnpm check`, `pnpm lint:style`, `pnpm lint:ste`, `pnpm verify:sources`, `pnpm verify:coverage`, `pnpm build`, `pnpm verify:weight`. The GitHub workflow runs the same set and the browser tests on every pull request.
 - **Style:** plain, direct sentences; no em dashes; US spelling; sentence-case headings; no logos or copied spec text. An explanation opens with the question a protocol answers, walks through who sends what, and ends with what the protocol does not cover; an STE version uses numbered imperative steps and cautions in capitals (see `docs/STE_GUIDE.md`).
 - **Scope:** small, focused pull requests are reviewed faster than large rewrites. For a new protocol or orbit page, open an issue first so we can agree on sources and scope.
 

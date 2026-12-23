@@ -42,6 +42,16 @@ async function pageSaved(page: Page, path: string): Promise<void> {
     .toEqual([]);
 }
 const footer = (page: Page) => page.locator('[data-offline]');
+/** The version of the worker that is active. */
+const workerVersion = (page: Page): Promise<string> =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = (e) => resolve((e.data as { version: string }).version);
+        void navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: 'state' }, [port2]));
+      }),
+  );
 
 test('the first visit saves the core pages and the page that was opened, and nothing else', async ({ page }) => {
   await page.goto(`${edge.url}/compare/`);
@@ -216,17 +226,20 @@ test('after a deploy, a returning reader downloads only what has changed', async
   await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting))).toBe(true);
   expect(edge.requests.slice(before).map((r) => r.path).sort()).toEqual(['/', renamed, '/offline/', '/sw.js'].sort());
 
-  // The new worker takes over once the old pages are closed. The next page to be opened brings its own copy up to date.
-  before = edge.requests.length;
+  // The new worker takes over once the old pages are closed and the old worker has finished its work. A page opened
+  // before that still belongs to the old one, so a reader who is that quick closes it and comes back.
   await page.close();
-  const next = await context.newPage();
-  await next.goto(`${edge.url}/compare/`);
+  let next!: Page;
+  await expect(async () => {
+    before = edge.requests.length;
+    next = await context.newPage();
+    await next.goto(`${edge.url}/compare/`);
+    const version = await workerVersion(next);
+    if (version !== 'next') await next.close();
+    expect(version).toBe('next');
+  }).toPass({ timeout: 30_000 });
+  // The page that is opened brings its own copy up to date.
   await expect(next.getByRole('heading', { level: 1, name: 'Compare again' })).toBeVisible();
-  await expect.poll(() => next.evaluate(async () => new Promise((resolve) => {
-    const { port1, port2 } = new MessageChannel();
-    port1.onmessage = (e) => resolve((e.data as { version: string }).version);
-    void navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: 'state' }, [port2]));
-  }))).toBe('next');
   // The old script goes only if no saved page needs it any more: Compare still names it.
   await expect.poll(() => saved(next, 'atlas-files-1')).toContain(renamed);
   await next.waitForLoadState('networkidle');
