@@ -43,11 +43,16 @@ pnpm e2e                # Playwright and axe (set PLAYWRIGHT_CHANNEL=chrome to u
 pnpm lint:style         # em dashes and banned phrases fail; long sentences warn
 pnpm lint:ste           # STE sentence limits
 pnpm verify:sources     # every claim and sidecar source id resolves
+pnpm verify:due         # dated plans in the text whose day has passed (warns; --strict fails)
 pnpm verify:coverage    # per-protocol thresholds (sections, words, diagrams, resources, papers, quiz)
 pnpm verify:citations   # re-verifies every publication online
 pnpm verify:links       # checks every external URL
 pnpm gates              # the fast set in one command
 ```
+
+## Keeping it current
+
+`pnpm watch` lists what changed since the last run (or `--since YYYY-MM-DD`) in the sources named in `research/watch.json`: commits, releases and security advisories of the spec and SDK repositories, new versions on npm, PyPI, crates.io, the Go module proxy and RubyGems, IETF draft revisions, ERC status changes and official feeds. It uses public APIs only (GitHub through the GitHub CLI when it is signed in, else `GITHUB_TOKEN`), edits nothing and writes its report to `.watch/`. A refresh starts from that list; `pnpm verify:due` then shows which "scheduled for" and "deadline" statements in the text have reached their day.
 
 ## Deploy
 
