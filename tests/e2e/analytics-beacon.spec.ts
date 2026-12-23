@@ -64,20 +64,29 @@ test('a returning reader loads the beacon on pages opened directly, also after t
   expect(await beaconTags(again)).toBe(1);
   await expect.poll(() => beaconRuns(again)).toBe(1);
 
-  // A page the reader never opened, which the worker precached.
+  // A page the reader never opened.
   const other = await context.newPage();
   await other.goto(`${edge.url}/compare/`);
   expect(await beaconTags(other)).toBe(1);
   await expect.poll(() => beaconRuns(other)).toBe(1);
 
-  // The precached copies carry the tag, for a slow or missing network.
-  const cachedHasTag = await other.evaluate(async () => (await (await caches.match('/stack/'))?.text())?.includes('data-cf-beacon') ?? false);
-  expect(cachedHasTag).toBe(true);
+  // The saved copies carry the tag, for a slow or missing network: the home page, saved on the
+  // first visit, and every page that was opened directly.
+  const savedWithTag = (path: string) =>
+    expect.poll(() => other.evaluate(async (p) => (await (await caches.match(p))?.text())?.includes('data-cf-beacon') ?? false, path)).toBe(true);
+  await savedWithTag('/');
+  await savedWithTag('/compare/');
+  for (const path of ['/timeline/', '/library/']) {
+    const direct = await context.newPage();
+    await direct.goto(`${edge.url}${path}`);
+    await savedWithTag(path);
+    await direct.close();
+  }
 
-  // A click does not replace the cached copy with the router's tagless answer: when the network
-  // is slower than the worker's timeout, the page opened directly comes from the cache, tag
+  // A click does not replace such a copy with the router's tagless answer: when the network
+  // is slower than the worker's timeout, the page opened directly comes from the device, tag
   // included. The edge logs a delayed request only when it answers, so an unchanged count
-  // shows that the cache answered.
+  // shows that the saved copy answered.
   await navLink(page, '/timeline/').click();
   await page.waitForURL(`${edge.url}/timeline/`);
   edge.delay('/timeline/', workerTimeout + 6_000);

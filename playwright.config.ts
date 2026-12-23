@@ -11,7 +11,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: 'http://localhost:4321', trace: 'retain-on-failure', channel },
   webServer: {
-    command: 'pnpm preview --port 4321',
+    // --ignore-lock keeps the server in the foreground, where Playwright can stop it: started by a coding agent, Astro would move it to the background and return.
+    command: 'pnpm preview --port 4321 --ignore-lock',
     url: 'http://localhost:4321',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

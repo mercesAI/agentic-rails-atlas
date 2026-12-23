@@ -3,7 +3,7 @@
  * Base layout: every page uses it (ARCHITECTURE.md Section 4).
  * Head, pre-paint theme and reading-mode bootstrap, skip link, nav, main,
  * footer, view transitions, citation drawer, command palette, glossary
- * tooltips, heading copy links and service worker registration.
+ * tooltips, heading copy links, service worker registration and the footer's "Save for offline".
  */
 import '@fontsource/fragment-mono/latin-400.css';
 import '../styles/global.css';
@@ -143,7 +143,8 @@ const data = await siteDataFiles();
     <div class="top-sentinel" data-top-sentinel aria-hidden="true"></div>
     <a class="skip-link" href="#main">Skip to content</a>
     <Nav />
-    <main id="main" tabindex="-1" class:list={['site-main', wide ? 'site-main--wide' : '', mainClass]}>
+    {/* Full-text search reads the main part alone, not the menus and dialogs of every page, and leaves out the pages that carry noindex. */}
+    <main id="main" tabindex="-1" class:list={['site-main', wide ? 'site-main--wide' : '', mainClass]} data-pagefind-body={noindex ? undefined : ''}>
       <slot />
     </main>
     <Footer />
@@ -165,6 +166,7 @@ const data = await siteDataFiles();
       import { initBackToTop } from '../lib/client/back-to-top';
       import { focusAfterNavigation } from '../lib/client/route-focus';
       import { registerServiceWorker } from '../lib/client/sw';
+      import { initOffline } from '../lib/client/offline';
       // Set when the router swaps in a new page, so focus moves only after a client-side navigation.
       let navigated = false;
       document.addEventListener('astro:after-swap', () => {
@@ -176,6 +178,7 @@ const data = await siteDataFiles();
         initCopyLinks();
         initTableRegions();
         initBackToTop();
+        if (import.meta.env.PROD) initOffline();
         if (navigated) {
           navigated = false;
           focusAfterNavigation();

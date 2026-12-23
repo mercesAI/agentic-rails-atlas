@@ -2,8 +2,8 @@
  * Build-time data for /timeline/ (the underscore keeps this module out of the routes). The page renders its first
  * screen from a small summary; every event, with its sources, is in one content-hashed JSON file that the island
  * fetches after it starts (lib/data-file.ts explains the hash). It is served under /data/ with the other hashed data
- * files (src/pages/data/[file].json.ts); the service worker precaches it and serves it cache-first, so the timeline
- * works offline and a repeat visit does not ask for it again.
+ * files (src/pages/data/[file].json.ts); the service worker keeps it with the page, so a timeline that was opened once
+ * works offline, and a repeat visit does not ask for it again.
  */
 import { getProtocols } from '../../lib/content';
 import { BUILD_DATE } from '../../lib/constants';

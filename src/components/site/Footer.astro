@@ -1,7 +1,8 @@
 ---
 /**
  * Site footer: the statement, three link columns under real headings (the eight protocols, tools, reference),
- * then the legal line beside the merces.ai wordmark, the app link, the build date and the shortcuts button. The footer navigation is also the menu of
+ * then the legal line beside the merces.ai wordmark, the app link, the build date, the shortcuts button and "Save for offline"
+ * (lib/client/offline.ts shows it once a service worker can save the site; scripts/build-sw.ts fills in the size). The footer navigation is also the menu of
  * the page without JavaScript (the header's Menu link points here). On phones, with scripting, each column folds
  * under a button that names it and counts its links (site.css folds it from the first paint); without scripting every
  * list shows, so the page's menu stays whole.
@@ -73,6 +74,12 @@ const columns: { id: string; title: string; count: number; links: FooterLink[] }
         <a class="site-footer__app" href="https://app.merces.ai" rel="noopener" translate="no">app.merces.ai</a>
         <span class="site-footer__date">Built <time datetime={BUILD_DATE}>{BUILD_DATE}</time></span>
         <button type="button" class="link-btn site-footer__keys" data-open-palette="help">Keyboard shortcuts</button>
+        <span class="site-footer__offline" data-offline hidden>
+          <span data-offline-note></span>
+          <button type="button" class="link-btn" data-offline-button>Save for offline</button>
+          <span data-offline-size>10 MB</span>
+        </span>
+        <span class="sr-only" role="status" data-offline-live></span>
       </p>
     </div>
   </div>

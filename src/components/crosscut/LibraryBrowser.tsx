@@ -4,7 +4,7 @@
  *
  * The first page of entries is static HTML (LibraryList, rendered on the server and passed in as children), so the
  * island's props hold only the filter options. The whole list (`dataUrl`, a content-hashed JSON file that the service
- * worker precaches) loads on the first filter, search, "Show more" or export; from then on the island renders the
+ * worker keeps with the page) loads on the first filter, search, "Show more" or export; from then on the island renders the
  * matching entries itself. If the list cannot load, the first page stays and the count line says so.
  */
 import { useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';

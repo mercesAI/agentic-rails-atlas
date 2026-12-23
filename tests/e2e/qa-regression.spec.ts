@@ -246,39 +246,22 @@ test.describe('QA-006 j and k move through sections', () => {
 });
 
 test.describe('QA-005 offline support', () => {
-  test('visited and unvisited pages load with the network off; manifest exists', async ({ page, context, request }) => {
+  // What else is saved, and when, is in offline.spec.ts.
+  test('a page that was opened loads with the network off; manifest exists', async ({ page, context, request }) => {
     const manifest = await request.get('/manifest.webmanifest');
     expect(manifest.status()).toBe(200);
     const m = await manifest.json();
     expect(m).toMatchObject({ display: 'standalone', start_url: '/' });
     expect(m.name && m.short_name && m.theme_color && m.background_color && m.icons?.length).toBeTruthy();
 
-    await page.goto('/');
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     await page.goto('/p/x402/');
-    await expect
-      .poll(
-        () =>
-          page.evaluate(async () => {
-            const keys = (await caches.keys()).filter((k) => k.startsWith('atlas-'));
-            if (keys.length !== 1) return 0;
-            return (await (await caches.open(keys[0]!)).keys()).length;
-          }),
-        { timeout: 60_000 },
-      )
-      .toBeGreaterThan(150);
-    // Reload once so the page is controlled by the worker.
-    await page.reload();
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    const isSaved = () => page.evaluate(async () => Boolean(await (await caches.open('atlas-pages-1')).match('/p/x402/')));
+    await expect.poll(isSaved, { timeout: 60_000 }).toBe(true);
 
     await context.setOffline(true);
     try {
       await page.reload();
       await expect(page.locator('h1').first()).toContainText(/x402/i);
-      await page.goto('/p/ap2/');
-      await expect(page.locator('h1').first()).toContainText(/AP2|Agent Payments/i);
-      await page.goto('/glossary/');
-      await expect(page.locator('h1').first()).toBeVisible();
       await page.goto('/');
       await expect(page.locator('h1').first()).toBeVisible();
     } finally {

@@ -33,6 +33,11 @@ export default tseslint.config(
     },
   },
   {
+    // The service worker is a classic script with its own globals (scripts/build-sw.ts writes it to dist/sw.js).
+    files: ['scripts/sw/worker.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
+  },
+  {
     files: ['**/*.tsx'],
     ...jsxA11y.flatConfigs.recommended,
     languageOptions: {

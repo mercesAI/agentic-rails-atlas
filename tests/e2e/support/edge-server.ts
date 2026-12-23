@@ -12,7 +12,7 @@
  *   whatever the Accept header says.
  * The beacon is a stub at a fixed URL that counts its runs in window.__beaconRuns. Every request
  * but the beacon's is logged when it is answered, and `delay(path, ms)` makes later answers
- * for a path slow.
+ * for a path slow. `replace(path, body)` serves other content for a path, and `remove(path)` none: together a deploy.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -78,12 +78,16 @@ export interface EdgeServer {
   url: string;
   requests: EdgeRequest[];
   delay(path: string, ms: number): void;
+  replace(path: string, body: string): void;
+  remove(path: string): void;
   close(): Promise<void>;
 }
 
 export async function startEdgeServer(dist: string): Promise<EdgeServer> {
   const rules = parseHeadersFile(readFileSync(join(dist, '_headers'), 'utf8'));
   const delays = new Map<string, number>();
+  /** Paths whose content differs from dist: the new body, or null for a file that is gone. */
+  const changed = new Map<string, string | null>();
   const requests: EdgeRequest[] = [];
 
   const resolveFile = (path: string): { file?: string; redirect?: string } => {
@@ -114,15 +118,15 @@ export async function startEdgeServer(dist: string): Promise<EdgeServer> {
     const wait = delays.get(path);
     if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
 
-    const found = resolveFile(path);
+    const found = changed.get(path) === null ? {} : resolveFile(path);
     if (found.redirect) {
       record(307);
       res.writeHead(307, { location: `${found.redirect}${url.search}` }).end();
       return;
     }
-    const status = found.file ? 200 : 404;
-    const file = found.file ?? join(dist, '404.html');
-    const body = readFileSync(file);
+    const status = found.file || changed.get(path) ? 200 : 404;
+    const file = found.file ?? (changed.get(path) ? path : join(dist, '404.html'));
+    const body = Buffer.from(changed.get(path) ?? readFileSync(file));
     const headers: Record<string, string> = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' };
     for (const rule of rules) if (rule.pattern.test(path)) for (const [name, value] of rule.headers) headers[name] = value;
     headers['cache-control'] ??= 'public, max-age=0, must-revalidate';
@@ -155,6 +159,8 @@ export async function startEdgeServer(dist: string): Promise<EdgeServer> {
     // 127.0.0.1 is a secure context, so the service worker registers over plain HTTP.
     url: `http://127.0.0.1:${port}`,
     requests,
+    replace: (path, body) => changed.set(path, body),
+    remove: (path) => changed.set(path, null),
     delay: (path, ms) => {
       if (ms > 0) delays.set(path, ms);
       else delays.delete(path);

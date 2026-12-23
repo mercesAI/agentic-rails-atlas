@@ -31,12 +31,21 @@ interface PagefindApi {
 }
 
 let pagefindPromise: Promise<PagefindApi | null> | null = null;
+let pagefindFailures = 0;
+/**
+ * Pagefind's runtime, loaded on the first search. A failed load (no connection) is not kept, so a later search tries
+ * again, under another address: a browser may remember that a module could not be loaded.
+ */
 function loadPagefind(): Promise<PagefindApi | null> {
   if (!pagefindPromise) {
-    const url = '/pagefind/pagefind.js';
+    const url = `/pagefind/pagefind.js${pagefindFailures ? `?retry=${pagefindFailures}` : ''}`;
     pagefindPromise = import(/* @vite-ignore */ url).then(
       (m: PagefindApi) => m,
-      () => null,
+      () => {
+        pagefindPromise = null;
+        pagefindFailures += 1;
+        return null;
+      },
     );
   }
   return pagefindPromise;

@@ -3,7 +3,7 @@
  * One carrier per page: the build moves the payload out of the HTML into a content-hashed file
  * (src/lib/build/prune-citations.ts) and leaves `<script type="application/json" id="atlas-citations"
  * data-src="/data/citations.<hash>.json">` behind; the file is fetched on first use (the service worker
- * precaches it, so it is there offline). The development server keeps the payload inline in that element.
+ * collects it with the page, so it is there offline). The development server keeps the payload inline in that element.
  * The numbered source list a page renders (#sources, SourceList.astro) carries the number, title and
  * address of each source as well; the rail reads titles from it, and the drawer falls back to it when the
  * file cannot be fetched.

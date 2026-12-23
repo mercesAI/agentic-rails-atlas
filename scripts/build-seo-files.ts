@@ -1,7 +1,7 @@
 /**
  * After `astro build`: write dist/sitemap.xml, dist/llms.txt and rewrite the
  * Sitemap line of dist/robots.txt for the configured site origin.
- * Runs before build-sw.ts so the service worker can precache the new files.
+ * Runs before build-sw.ts, which reads the finished pages.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -59,7 +59,7 @@ function priorityFor(route: string): string {
 
 const routes = walkHtml(DIST)
   .map((f) => '/' + relative(DIST, f).replace(/index\.html$/, '').split('\\').join('/'))
-  .filter((r) => r !== '/404/' && r !== '/notes/')
+  .filter((r) => r !== '/404/' && r !== '/notes/' && r !== '/offline/')
   .sort();
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes

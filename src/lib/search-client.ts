@@ -15,13 +15,6 @@ export interface SearchItem {
   keywords?: string[];
 }
 
-/** Where the build serves the index (same origin, precached by the service worker). */
-/**
- * Where the index lives: Base.astro passes the content-hashed /data/search-index.<hash>.json of the
- * build (lib/site-data-files.ts) to the palette; this fixed name is only the default of fetchSearchIndex.
- */
-export const SEARCH_INDEX_URL = '/data/search-index.json';
-
 type Raw = Record<string, unknown>;
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : undefined);
@@ -54,11 +47,11 @@ export function normalizeSearchIndex(input: unknown): SearchItem[] {
 }
 
 /**
- * Fetches the index from the same origin and normalizes it. Rejects on a
- * network error or a non-ok status, so the caller decides what an unavailable
- * index means (the palette shows an empty list).
+ * Fetches the index from the same origin (Base.astro passes the palette the file of its own build,
+ * lib/site-data-files.ts) and normalizes it. Rejects on a network error or a non-ok status, so the
+ * caller decides what an unavailable index means (the palette shows an empty list).
  */
-export async function fetchSearchIndex(fetchFn: typeof fetch = globalThis.fetch, url: string = SEARCH_INDEX_URL): Promise<SearchItem[]> {
+export async function fetchSearchIndex(fetchFn: typeof fetch, url: string): Promise<SearchItem[]> {
   const res = await fetchFn(url);
   if (!res.ok) throw new Error(`${url}: ${res.status} ${res.statusText}`);
   return normalizeSearchIndex(await res.json());

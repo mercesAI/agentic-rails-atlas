@@ -1,0 +1,63 @@
+---
+/**
+ * The page the service worker shows in place of a page that is not on the reader's device when the network does not
+ * answer (scripts/sw/worker.js saves it on the first visit). The address bar keeps the page the reader asked for, so
+ * "Try again" and the return of the connection load that page. The saved pages come from the worker. No page links here,
+ * and the page has no address of its own.
+ */
+import Page from '../layouts/Page.astro';
+---
+<Page
+  title="You are offline"
+  noindex
+  canonical={false}
+  lede="This page is not saved on this device. It opens here as soon as the connection is back."
+>
+  <p><button type="button" class="btn btn--primary" data-offline-retry>Try again</button></p>
+  <div data-offline-saved hidden>
+    <h2>Pages saved on this device</h2>
+    <ul data-offline-list></ul>
+  </div>
+  <p>To keep the whole atlas on this device, use "Save for offline" at the foot of any page while you are connected.</p>
+</Page>
+
+<script>
+  import { askWorker } from '../lib/client/sw';
+  import { SITE_NAME } from '../lib/constants';
+
+  const saved = () => document.querySelector('[data-offline-saved]');
+  /** A title as the page wrote it into its head, entities included, without the site's name. */
+  const plain = (title: string): string => {
+    const text = new DOMParser().parseFromString(title, 'text/html').body.textContent ?? '';
+    return text.endsWith(` | ${SITE_NAME}`) ? text.slice(0, -` | ${SITE_NAME}`.length) : text;
+  };
+
+  document.addEventListener('astro:page-load', () => {
+    const list = saved()?.querySelector('[data-offline-list]');
+    if (!list || !('serviceWorker' in navigator)) return;
+    askWorker<{ pages: { path: string; title: string }[] }>({ type: 'pages' }, 10_000).then(
+      ({ pages }) => {
+        const links = pages
+          .map(({ path, title }) => ({ path, title: path === '/' ? 'Home' : plain(title) }))
+          .sort((a, b) => Number(b.path === '/') - Number(a.path === '/') || a.title.localeCompare(b.title))
+          .map(({ path, title }) => {
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = path;
+            link.textContent = title;
+            item.append(link);
+            return item;
+          });
+        list.replaceChildren(...links);
+        saved()?.toggleAttribute('hidden', links.length === 0);
+      },
+      () => undefined,
+    );
+  });
+  document.addEventListener('click', (event) => {
+    if ((event.target as Element | null)?.closest('[data-offline-retry]')) location.reload();
+  });
+  window.addEventListener('online', () => {
+    if (saved()) location.reload();
+  });
+</script>

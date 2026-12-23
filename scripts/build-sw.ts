@@ -1,85 +1,44 @@
 /**
- * After `astro build`: walks dist/, writes dist/sw.js (precache + runtime caching) and
- * dist/manifest.webmanifest (docs/ARCHITECTURE.md section 9).
+ * After `astro build`: stamps the pages of dist/ and writes
+ * - dist/sw.js, the service worker. Its source is scripts/sw/worker.js, which says what it saves on a reader's device
+ *   and why; this script fills in the version and the function of scripts/sw/references.js;
+ * - dist/offline-files.json, what the whole site consists of, for the readers who save it for offline use;
+ * - dist/manifest.webmanifest.
  *
- * Precache: HTML, CSS, JS, SVG, fonts, the web manifest and Pagefind, in that
- * priority order, until PRECACHE_CAP_BYTES is reached (files over the cap are left out
- * and fall back to the runtime strategies below). The install fetches INSTALL_CONCURRENCY
- * files at a time and fails when a page, asset or font cannot be fetched, so the browser
- * keeps the previous worker and retries on the next update check; Pagefind files and the
- * manifest are best effort. A response that followed a redirect is never stored: the host
- * answers 307 for /404.html under auto-trailing-slash, and a redirected response cannot be
- * served to a navigation.
- * Pagefind (kinds 'pagefind' and 'pagefind-data'): the runtime directly under pagefind/
- * (pagefind.js, its worker, wasm.*.pagefind, pagefind-entry.json, pagefind.*.pf_meta) and the
- * per-query chunks in the index/, fragment/ and filter/ folders are all precached, last in
- * priority, so search works offline for any term and every chunk comes from the same build
- * as the index that names it. The chunks are content-hashed and immutable, so the fetch
- * handler serves them cache-first. Leaving them to runtime caching saved 2 MB but broke
- * search: Pagefind remembers a failed chunk load for the life of the page, so one offline
- * miss kept results empty after the connection came back, and after a deploy an old worker
- * served its old index while the chunk names it lists were gone from the host. The stock
- * Pagefind UI bundles and the highlight script (PAGEFIND_UNUSED) are never requested: the
- * palette imports pagefind.js directly. They stay deployed but out of the worker; a file a
- * later Pagefind version adds is precached until it is listed there.
- * Runtime: network-first for HTML with a cache fallback, cache-first for hashed /_astro/
- * assets and the Pagefind chunks, stale-while-revalidate for everything else on the same origin.
- * Cloudflare's Web Analytics beacon: the edge adds its tag only to HTML asked for with text/html
- * in Accept, and drops the ETag of that response. So pages are precached with a browser's
- * Accept header; a navigation is fetched with cache 'reload', because a revalidated HTTP cache
- * copy from a fetch without that header (the router's page fetches, and prefetches in browsers
- * whose prefetch asks without it) would come back by 304 without the tag; and only navigations
- * refresh a cached page, so a router answer never replaces a copy that has the tag. A reader is
- * otherwise not counted.
- * Runtime copies are stored under the pathname, as lookups ignore the query string; Pagefind
- * requests pagefind-entry.json with a fresh ?ts= on every start, which would otherwise add one
- * cache entry per search.
- * The cache name carries a hash of the precached content, so a new build installs a new
- * cache and the activate step deletes the old ones. The new worker does not skip waiting:
- * it takes over once every page of the old build is closed (src/lib/client/sw.ts asks for
- * update checks), so an open page never loads island chunks from two builds.
+ * The stamp is `<meta name="atlas-rev">`, a hash of the page. The worker compares revisions to tell whether a page has
+ * changed, which it could not tell from the text alone: Cloudflare adds its analytics tag to some answers and not to
+ * others. The build date in the footer does not count, or a deploy without a change to a page would send it again.
+ *
+ * The version changes when the worker's code or the core pages change (the home page, the offline page, and every file
+ * they lead to). Only then does a reader's browser install a new worker. Other changes reach a reader page by page.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { ROOT, isMain } from './lib/io.ts';
+import { references } from './sw/references.js';
 
 const DIST = join(ROOT, 'dist');
 const TOKENS_CSS = join(ROOT, 'src', 'styles', 'tokens.css');
-/** Total size of precached files (uncompressed bytes). */
-export const PRECACHE_CAP_BYTES = 80 * 1024 * 1024;
-export const CACHE_PREFIX = 'atlas-';
-/** Precache fetches in flight at once during install. */
-export const INSTALL_CONCURRENCY = 8;
-/** Kinds whose failed precache fails the install; the others are fetched at runtime instead. */
-export const REQUIRED_KINDS: readonly Entry['kind'][] = ['html', 'asset', 'font'];
+const SW = join(ROOT, 'scripts', 'sw');
+export const LIST_FILE = 'offline-files.json';
 /**
- * Pagefind folders of per-query data (index chunks, fragments, filter chunks), relative to
- * dist; precached after the runtime and served cache-first.
- */
-export const PAGEFIND_DATA_DIRS: readonly string[] = ['pagefind/index/', 'pagefind/fragment/', 'pagefind/filter/'];
-/**
- * URL prefixes the worker serves cache-first: content-hashed, immutable files (the Vite bundles and
- * diagram drawings, Pagefind's chunks, and the /data/ files, whose names carry a hash of their content).
- */
-export const CACHE_FIRST_PREFIXES: readonly string[] = ['/_astro/', ...PAGEFIND_DATA_DIRS.map((dir) => `/${dir}`), '/data/'];
-/**
- * The fixed-name data files earlier builds used, written once more for their pages (see
- * src/pages/data/[file].json.ts). Not precached: this build's pages never ask for them.
- */
-export const LEGACY_DATA = new Set(['data/glossary.json', 'data/search-index.json']);
-/**
- * Files Pagefind writes that the site never loads: the stock search UIs and the result
- * highlighter. Listed by name rather than allowing a fixed runtime set, so that a runtime
- * file a Pagefind upgrade adds is precached by default instead of silently missing offline.
+ * Files Pagefind writes that the site never loads: the stock search UIs and the result highlighter (the palette imports
+ * pagefind.js directly). Listed by name rather than allowing a fixed runtime set, so that a runtime file a Pagefind
+ * upgrade adds is part of the saved site by default instead of silently missing offline.
  */
 export const PAGEFIND_UNUSED = /^pagefind\/pagefind-(?:ui|modular-ui|component-ui|highlight)\.(?:js|css)$/;
 
-export interface Entry {
-  url: string;
+/** A page, a file whose name carries a hash of its content, or one of the few others with a fixed name. */
+export type Kind = 'page' | 'file' | 'other';
+
+/** What the whole site consists of: the path of each file and its size as it travels; a revision where the name has no hash. */
+export interface OfflineList {
   bytes: number;
-  kind: 'html' | 'asset' | 'font' | 'pagefind' | 'pagefind-data' | 'manifest';
-  hash: string;
+  files: [path: string, bytes: number][];
+  pages: [path: string, bytes: number, revision: string][];
+  other: [path: string, bytes: number, revision: string][];
 }
 
 /** Files under a folder (absolute paths). Dotfiles such as .DS_Store are skipped. */
@@ -94,16 +53,88 @@ export function walk(dir: string, out: string[] = []): string[] {
 }
 
 /** Path of a file relative to dist, with forward slashes. */
-function relPath(dist: string, file: string): string {
-  return relative(dist, file).split(sep).join('/');
+const relPath = (dist: string, file: string): string => relative(dist, file).split(sep).join('/');
+
+/** The address of a file relative to dist: a page has the address of its folder. */
+export const toPath = (rel: string): string => `/${rel.replace(/(^|\/)index\.html$/, '$1')}`;
+
+/**
+ * The part a file plays in the saved site; null for what a page never asks for: files for the host and for crawlers,
+ * social images, the 404 page (offline, the offline page stands in) and the .woff copies for browsers without woff2.
+ */
+export function classify(rel: string): Kind | null {
+  if (/^(?:.+\/)?index\.html$/.test(rel)) return 'page';
+  if (/^_astro\//.test(rel)) return rel.endsWith('.woff') ? null : 'file';
+  if (/^data\//.test(rel) || /^pagefind\/(?:index|fragment|filter)\//.test(rel) || /^pagefind\/pagefind\.[\w-]+\.pf_meta$/.test(rel)) return 'file';
+  if (rel.startsWith('pagefind/')) return PAGEFIND_UNUSED.test(rel) ? null : 'other';
+  return rel === 'favicon.svg' || rel === 'manifest.webmanifest' ? 'other' : null;
 }
 
-export function toUrl(dist: string, file: string): string {
-  const rel = relPath(dist, file);
-  if (rel === 'index.html') return '/';
-  if (rel.endsWith('/index.html')) return `/${rel.slice(0, -'index.html'.length)}`;
-  return `/${rel}`;
+const sha = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex').slice(0, 12);
+
+/** Bytes on the way to a reader: text is compressed, while fonts, wasm and the Pagefind index already are. */
+const travelSize = (rel: string, data: Buffer): number => (/\.(?:html|css|js|svg|json|webmanifest)$/.test(rel) ? gzipSync(data).length : data.length);
+
+const megabytes = (bytes: number): string => (bytes / 1e6).toFixed(1);
+
+const STAMP = /<meta name="atlas-rev" content="[\w-]*">/;
+
+/** A page with its revision in the head and the size of the saved site in the footer. Stamping twice changes nothing. */
+export function stamp(html: string, siteBytes: number): { html: string; revision: string } {
+  const bare = html.replace(STAMP, '').replace(/(<span data-offline-size>)[^<]*(<\/span>)/g, `$1${Math.round(siteBytes / 1e6)} MB$2`);
+  const revision = sha(bare.replace(/Built <time datetime="[\d-]+">[\d-]+<\/time>/g, 'Built'));
+  const charset = '<meta charset="utf-8">';
+  if (!bare.includes(charset)) throw new Error('build-sw: a page has no <meta charset="utf-8"> to put its revision after');
+  return { html: bare.replace(charset, `${charset}<meta name="atlas-rev" content="${revision}">`), revision };
 }
+
+/** Every hashed file a page leads to, as the worker finds them. Throws for one the build does not have: no reader could save that page. */
+export function filesOf(dist: string, html: string, page: string): Set<string> {
+  const seen = new Set<string>();
+  const queue = references(html).map((name) => ({ name, from: page }));
+  for (let item = queue.shift(); item; item = queue.shift()) {
+    const { name, from } = item;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const file = join(dist, name);
+    if (!existsSync(file)) throw new Error(`build-sw: ${from} names ${name}, which is not in the build`);
+    if (/\.(?:js|css)$/.test(name)) queue.push(...references(readFileSync(file, 'utf8'), name.endsWith('.js')).map((n) => ({ name: n, from: name })));
+  }
+  return seen;
+}
+
+/** What the whole site consists of, in path order. */
+export function buildList(dist: string): OfflineList {
+  const list: OfflineList = { bytes: 0, files: [], pages: [], other: [] };
+  for (const file of walk(dist).sort()) {
+    const rel = relPath(dist, file);
+    const kind = classify(rel);
+    if (!kind) continue;
+    const data = readFileSync(file);
+    const bytes = travelSize(rel, data);
+    list.bytes += bytes;
+    if (kind === 'file') list.files.push([toPath(rel), bytes]);
+    else if (kind === 'other') list.other.push([toPath(rel), bytes, sha(data)]);
+    else list.pages.push([toPath(rel), bytes, /<meta name="atlas-rev" content="([\w-]+)">/.exec(data.toString('utf8'))?.[1] ?? '']);
+  }
+  return list;
+}
+
+/** The worker's text: its source with the shared function and the version in place. The same `core` gives the same text. */
+export function buildWorker(core: string[]): { text: string; version: string } {
+  const source = readFileSync(join(SW, 'worker.js'), 'utf8');
+  const shared = readFileSync(join(SW, 'references.js'), 'utf8').replace('export function', 'function');
+  const fill = (text: string, marker: string, value: string): string => {
+    if (text.split(marker).length !== 2) throw new Error(`build-sw: worker.js must have "${marker}" once`);
+    return text.replace(marker, () => value);
+  };
+  const joined = fill(source, '/* references.js */', shared.trimEnd());
+  const version = sha([joined, ...core].join('\n'));
+  return { text: `// Generated by scripts/build-sw.ts from scripts/sw/worker.js. Do not edit.\n${fill(joined, '__VERSION__', version)}`, version };
+}
+
+/** The pages the worker saves on the first visit (CORE in worker.js). */
+export const CORE_PAGES: readonly string[] = ['/', '/offline/'];
 
 /**
  * Reads a hex color token from the theme every reader starts in: the light :root block of tokens.css. A reader
@@ -120,251 +151,6 @@ function tokenColor(cssPath: string, name: string, fallback: string): string {
   } catch {
     return fallback;
   }
-}
-
-export function classify(rel: string): Entry['kind'] | null {
-  if (rel === 'sw.js' || rel === '_headers' || rel === '_redirects' || rel === 'robots.txt') return null;
-  if (rel === 'manifest.webmanifest') return 'manifest';
-  if (PAGEFIND_UNUSED.test(rel) || LEGACY_DATA.has(rel)) return null;
-  if (PAGEFIND_DATA_DIRS.some((dir) => rel.startsWith(dir))) return 'pagefind-data';
-  if (rel.startsWith('pagefind/')) return 'pagefind';
-  if (/\.(woff2?|ttf|otf)$/.test(rel)) return 'font';
-  if (/\.html$/.test(rel)) return 'html';
-  if (/\.(css|js|mjs|svg|json|wasm)$/.test(rel)) return 'asset';
-  return null;
-}
-
-/** Every cacheable file under dist with its size and content hash, in path order. */
-export function collectEntries(dist: string): Entry[] {
-  const entries: Entry[] = [];
-  for (const file of walk(dist).sort()) {
-    const kind = classify(relPath(dist, file));
-    if (!kind) continue;
-    const buf = readFileSync(file);
-    entries.push({
-      url: toUrl(dist, file),
-      bytes: buf.length,
-      kind,
-      hash: createHash('sha256').update(buf).digest('hex').slice(0, 16),
-    });
-  }
-  return entries;
-}
-
-/** Splits the entries into the precache list and the files left to runtime caching by the size cap. */
-export function planPrecache(entries: Entry[], cap: number = PRECACHE_CAP_BYTES): { precache: Entry[]; skipped: Entry[]; total: number } {
-  // Priority: shell assets first, then pages (smallest first so the cap drops the largest), then search.
-  const order: Entry['kind'][] = ['manifest', 'asset', 'font', 'html', 'pagefind', 'pagefind-data'];
-  const sorted = order.flatMap((k) => entries.filter((e) => e.kind === k).sort((a, b) => a.bytes - b.bytes || a.url.localeCompare(b.url)));
-  const precache: Entry[] = [];
-  const skipped: Entry[] = [];
-  let total = 0;
-  for (const e of sorted) {
-    if (total + e.bytes > cap) skipped.push(e);
-    else {
-      precache.push(e);
-      total += e.bytes;
-    }
-  }
-  return { precache, skipped, total };
-}
-
-/** The service worker source for a precache list. Pure: the same entries give the same text. */
-export function buildWorkerText(precache: Entry[], options: { cachePrefix?: string } = {}): { text: string; version: string } {
-  const prefix = options.cachePrefix ?? CACHE_PREFIX;
-  const version = createHash('sha256')
-    .update(precache.map((e) => `${e.url}:${e.hash}`).sort().join('\n'))
-    .digest('hex')
-    .slice(0, 12);
-  const urls = precache.map((e) => e.url).sort();
-  const optional = precache.filter((e) => !REQUIRED_KINDS.includes(e.kind)).map((e) => e.url).sort();
-
-  const text = `// Generated by scripts/build-sw.ts. Do not edit.
-const CACHE = ${JSON.stringify(`${prefix}${version}`)};
-const PREFIX = ${JSON.stringify(prefix)};
-const PRECACHE = ${JSON.stringify(urls)};
-// Precache entries that may fail without failing the install (fetched at runtime instead).
-const OPTIONAL = new Set(${JSON.stringify(optional)});
-const NETWORK_TIMEOUT_MS = 4000;
-const INSTALL_CONCURRENCY = ${INSTALL_CONCURRENCY};
-// Content-hashed, immutable files served cache-first: the /_astro/ bundles, the Pagefind index
-// chunks, fragments and filter chunks, and the /data/ files. All are precached except the two
-// legacy fixed-name data files; a file left out (by that list or the size cap) is cached the
-// first time it is fetched.
-const CACHE_FIRST_PREFIXES = ${JSON.stringify(CACHE_FIRST_PREFIXES)};
-
-// A response that followed a redirect cannot be served to a navigation request from the
-// cache (the host answers 307 for /404.html under auto-trailing-slash), so the body is
-// copied into a fresh response before it is stored.
-async function clean(res) {
-  if (!res.redirected) return res;
-  const body = await res.blob();
-  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
-}
-
-// Every cache write goes through here: successful responses only, never a redirected one.
-async function store(cache, key, res) {
-  if (!res.ok) return;
-  await cache.put(key, await clean(res));
-}
-
-// Cloudflare adds its Web Analytics beacon only to HTML that is asked for with text/html in
-// the Accept header, and such a response has no ETag; HTML asked for otherwise comes without
-// the tag and with an ETag. Pages are precached with a browser's Accept header, so the cached
-// copies carry the tag and no copy without it lands in the HTTP cache for a navigation to
-// revalidate.
-const PAGE_ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
-function isPageUrl(url) {
-  return url.endsWith('/') || url.endsWith('.html');
-}
-
-// Fetches the precache list INSTALL_CONCURRENCY files at a time. A failed page, asset or
-// font fails the install (the browser keeps the old worker and retries on the next update
-// check); a failed optional file is fetched at runtime instead.
-async function precache(cache) {
-  const queue = PRECACHE.slice();
-  const failed = [];
-  const run = async () => {
-    for (let url = queue.shift(); url !== undefined; url = queue.shift()) {
-      try {
-        const res = await fetch(new Request(url, isPageUrl(url) ? { cache: 'reload', headers: { Accept: PAGE_ACCEPT } } : { cache: 'reload' }));
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        await store(cache, url, res);
-      } catch {
-        failed.push(url);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(INSTALL_CONCURRENCY, queue.length) }, run));
-  const required = failed.filter((url) => !OPTIONAL.has(url));
-  if (required.length) {
-    throw new Error('precache failed for ' + required.length + ' required file(s): ' + required.slice(0, 5).join(', '));
-  }
-}
-
-self.addEventListener('install', (event) => {
-  // The worker does not skip waiting: it takes over once every page of the old build is
-  // closed, so an open page never mixes lazily loaded island chunks from two builds.
-  event.waitUntil(caches.open(CACHE).then(precache));
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)));
-      await self.clients.claim();
-    })(),
-  );
-});
-
-function isHtmlRequest(request, url) {
-  if (request.mode === 'navigate') return true;
-  const accept = request.headers.get('accept') || '';
-  return accept.includes('text/html') || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
-}
-
-async function fromCache(request, url) {
-  const cache = await caches.open(CACHE);
-  const hit = (await cache.match(request, { ignoreSearch: true })) || (await cache.match(url.pathname, { ignoreSearch: true }));
-  if (hit) return hit;
-  if (!url.pathname.endsWith('/') && !url.pathname.includes('.')) {
-    const withSlash = await cache.match(url.pathname + '/', { ignoreSearch: true });
-    if (withSlash) return withSlash;
-  }
-  return undefined;
-}
-
-function timeout(ms) {
-  return new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
-}
-
-// A navigation goes to the network with cache 'reload', so the browser never revalidates its
-// HTTP cache copy of the page. That copy may come from a fetch without text/html in Accept (the
-// router's page fetches, some browsers' prefetches, an older worker's precache): it lacks the
-// beacon tag but has an ETag, so the host would answer 304 and the page would show without the tag. Copies
-// with the tag have no ETag and are downloaded in full anyway. Any RequestInit turns a
-// navigation request into a same-origin one and resets its referrer (Fetch, Request
-// constructor), so the request is rebuilt from its URL with what matters: its headers (Accept
-// included), credentials, the navigation's manual redirect mode (a redirect still goes back to
-// the browser to follow), and its referrer and referrer policy. A referrer from another site
-// cannot be kept either way: the constructor replaces it with the worker's own URL, so the host
-// sees this site as Referer for such a reader. document.referrer, which the beacon reports,
-// keeps the original.
-function networkRequest(request) {
-  if (request.mode !== 'navigate') return request;
-  return new Request(request.url, {
-    method: 'GET',
-    headers: request.headers,
-    mode: 'same-origin',
-    credentials: request.credentials,
-    redirect: 'manual',
-    cache: 'reload',
-    referrer: request.referrer,
-    referrerPolicy: request.referrerPolicy,
-  });
-}
-
-async function networkFirst(event, request, url) {
-  const cache = await caches.open(CACHE);
-  const cached = await fromCache(request, url);
-  const network = fetch(networkRequest(request));
-  // A navigation refreshes the cached copy whenever the network answers, even after the race
-  // below gave up on it. The router's page fetches (and some browsers' prefetches) ask without
-  // text/html, so the edge answers without the beacon tag: such an answer is stored only when no
-  // copy is cached, and never replaces one (every page within the size cap is precached with the tag).
-  const refresh = network
-    .then((res) => (request.mode === 'navigate' || !cached ? store(cache, url.pathname, res.clone()) : undefined))
-    .catch(() => undefined);
-  event.waitUntil(refresh);
-  try {
-    return cached ? await Promise.race([network, timeout(NETWORK_TIMEOUT_MS)]) : await network;
-  } catch (err) {
-    if (cached) return cached;
-    const offline = (await cache.match('/404.html')) || (await cache.match('/'));
-    if (offline) return offline;
-    throw err;
-  }
-}
-
-async function cacheFirst(event, request, url) {
-  const cached = await fromCache(request, url);
-  if (cached) return cached;
-  const res = await fetch(request);
-  // Cloned before the response is returned: the page starts reading the body as soon as
-  // respondWith settles, and a clone taken after that throws, so nothing would be stored.
-  const copy = res.clone();
-  event.waitUntil(caches.open(CACHE).then((cache) => store(cache, url.pathname, copy)).catch(() => undefined));
-  return res;
-}
-
-// Runtime copies are keyed by pathname: lookups ignore the query string, and Pagefind asks for
-// pagefind-entry.json?ts=<now> on every start, so a full-URL key would add an entry per search.
-async function staleWhileRevalidate(event, request, url) {
-  const cached = await fromCache(request, url);
-  const refresh = fetch(request)
-    .then(async (res) => {
-      await store(await caches.open(CACHE), url.pathname, res.clone());
-      return res;
-    })
-    .catch(() => undefined);
-  event.waitUntil(refresh);
-  return cached || (await refresh) || Response.error();
-}
-
-self.addEventListener('fetch', (event) => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-  // DevTools "only-if-cached" requests from another origin cannot be answered by a worker.
-  if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname === '/sw.js') return;
-  if (isHtmlRequest(request, url)) event.respondWith(networkFirst(event, request, url));
-  else if (CACHE_FIRST_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) event.respondWith(cacheFirst(event, request, url));
-  else event.respondWith(staleWhileRevalidate(event, request, url));
-});
-`;
-  return { text, version };
 }
 
 export function buildManifest(cssPath: string = TOKENS_CSS): Record<string, unknown> {
@@ -388,21 +174,41 @@ export function buildManifest(cssPath: string = TOKENS_CSS): Record<string, unkn
   };
 }
 
+/** Stamps the pages of a build and writes the list, the worker and the manifest into it. */
+export function writeAll(dist: string): { version: string; core: number; pages: number; bytes: number } {
+  writeFileSync(join(dist, 'manifest.webmanifest'), `${JSON.stringify(buildManifest(), null, 2)}\n`);
+
+  const siteBytes = buildList(dist).bytes;
+  const core = new Map<string, string>();
+  const coreFiles = new Set<string>();
+  for (const file of walk(dist)) {
+    if (!file.endsWith('.html')) continue;
+    const path = toPath(relPath(dist, file));
+    const page = stamp(readFileSync(file, 'utf8'), siteBytes);
+    writeFileSync(file, page.html);
+    const files = filesOf(dist, page.html, path);
+    if (!CORE_PAGES.includes(path)) continue;
+    core.set(path, page.revision);
+    files.forEach((name) => coreFiles.add(name));
+  }
+  for (const path of CORE_PAGES) if (!core.has(path)) throw new Error(`build-sw: the build has no ${path}, which the service worker saves on the first visit`);
+
+  const list = buildList(dist);
+  writeFileSync(join(dist, LIST_FILE), JSON.stringify(list));
+  const { text, version } = buildWorker([...[...core].map(([path, revision]) => `${path} ${revision}`), ...coreFiles].sort());
+  writeFileSync(join(dist, 'sw.js'), text);
+
+  const size = new Map([...list.files, ...list.pages].map(([path, bytes]) => [path, bytes]));
+  const coreBytes = [...CORE_PAGES, ...coreFiles].reduce((sum, path) => sum + (size.get(path) ?? 0), 0);
+  return { version, core: coreBytes, pages: list.pages.length, bytes: list.bytes };
+}
+
 function main(): void {
   if (!existsSync(DIST)) mkdirSync(DIST);
-  // The manifest is written first so that it is part of the precache list.
-  writeFileSync(join(DIST, 'manifest.webmanifest'), `${JSON.stringify(buildManifest(), null, 2)}\n`);
-
-  const { precache, skipped, total } = planPrecache(collectEntries(DIST));
-  const { text, version } = buildWorkerText(precache);
-  writeFileSync(join(DIST, 'sw.js'), text);
-
-  const mb = (n: number) => (n / 1024 / 1024).toFixed(2);
-  const byKind = (k: Entry['kind']) => precache.filter((e) => e.kind === k).length;
+  const { version, core, pages, bytes } = writeAll(DIST);
   console.log(
-    `build-sw: wrote dist/sw.js (cache ${CACHE_PREFIX}${version}) and dist/manifest.webmanifest; precaching ${precache.length} files, ${mb(total)} MB of the ${mb(PRECACHE_CAP_BYTES)} MB cap ` +
-      `(${byKind('html')} html, ${byKind('asset')} css/js/svg/json, ${byKind('font')} fonts, ${byKind('pagefind')} pagefind runtime, ${byKind('pagefind-data')} pagefind chunks)` +
-      (skipped.length ? `; ${skipped.length} files over the cap left to runtime caching` : ''),
+    `build-sw: wrote dist/sw.js (version ${version}), dist/${LIST_FILE} and dist/manifest.webmanifest; ` +
+      `the first visit saves ${megabytes(core)} MB, the whole site is ${pages} pages and ${megabytes(bytes)} MB (compressed)`,
   );
 }
 

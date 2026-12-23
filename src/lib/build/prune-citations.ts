@@ -10,7 +10,7 @@
  *    of the page can never be asked for. Sources are left alone: their order gives the footer numbers.
  * 2. Move. The pruned payload leaves the HTML for a content-hashed file, dist/data/citations.<hash>.json (pages
  *    with the same payload share one), and the element keeps only `data-src` naming it. The drawer fetches it on
- *    first use; the service worker precaches every file under /data/ and serves them cache-first. A page whose
+ *    first use; the service worker collects it with the page, so it is there offline. A page whose
  *    payload is empty loses the element. Before this step the payload was up to half of a page's HTML.
  * 3. Join markers. The whitespace right before a citation marker (`<sup class="cite"`) becomes one no-break space,
  *    so a marker never starts a line apart from the word it cites (a word joiner does not stop that in Chrome).
