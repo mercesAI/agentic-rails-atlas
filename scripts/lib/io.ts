@@ -168,7 +168,7 @@ export function parseArgs(argv: string[]): { flags: Set<string>; values: Map<str
   }
   return { flags, values, rest };
 }
-const VALUE_FLAGS = new Set(['protocol', 'only', 'root', 'host', 'limit', 'concurrency', 'dir', 'out', 'source']);
+const VALUE_FLAGS = new Set(['protocol', 'only', 'root', 'host', 'limit', 'concurrency', 'dir', 'out', 'source', 'page', 'top']);
 
 /** True when the module is the process entry point. */
 export function isMain(moduleUrl: string): boolean {

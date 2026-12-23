@@ -1,0 +1,30 @@
+---
+/**
+ * The reading-mode switch: a radio group of four segmented buttons, rendered on the server and run by
+ * lib/client/reading-mode-switch.ts (no island, so a protocol page starts without the UI framework, which then loads
+ * with the first player or playground a reader reaches). The chosen mode is drawn by <html data-reading-mode>, set
+ * before paint (protocol-reading.css), so nothing changes when the script marks it for assistive technology.
+ */
+import { DEFAULT_READING_MODE, READING_MODES, READING_MODE_LABELS } from '../../lib/reading-mode';
+import type { ReadingMode } from '../../lib/schemas';
+
+const HINTS: Record<ReadingMode, string> = {
+  eli5: 'Plain explanation for newcomers',
+  practitioner: 'Full practitioner text',
+  spec: 'Practitioner text plus field tables and wire formats',
+  ste: 'Simplified Technical English version',
+};
+const chosen = (mode: ReadingMode): boolean => mode === DEFAULT_READING_MODE;
+---
+<div class="segmented mode-switch" role="radiogroup" aria-label="Reading mode">
+  {READING_MODES.map((mode) => (
+    <button type="button" class="segmented__btn" role="radio" aria-checked={chosen(mode) ? 'true' : 'false'} tabindex={chosen(mode) ? 0 : -1} data-value={mode} title={HINTS[mode]}>{READING_MODE_LABELS[mode]}</button>
+  ))}
+</div>
+
+<script>
+  import { initReadingModeSwitch } from '../../lib/client/reading-mode-switch';
+  // Now, and after each navigation: on the first page astro:page-load waits for every file of the page.
+  initReadingModeSwitch();
+  document.addEventListener('astro:page-load', initReadingModeSwitch);
+</script>

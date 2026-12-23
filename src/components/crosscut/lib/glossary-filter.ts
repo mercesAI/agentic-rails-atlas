@@ -5,7 +5,7 @@
  * have no visible term while a filter is set, and marks the letter in view.
  */
 import { fragmentId } from '../../../lib/url-fragment';
-import { rankFrom } from './glossary';
+import { rankFrom, searchText } from './glossary';
 
 interface Entry {
   li: HTMLElement;
@@ -15,6 +15,12 @@ interface Entry {
   aliases: string[];
   hay: string;
   protocols: string[];
+}
+
+/** The plain definition as it reads on the page, without the source numbers after it. */
+function definitionOf(li: HTMLElement): string {
+  const parts = [...(li.querySelector('.cc-gl-plain')?.childNodes ?? [])].filter((n) => !(n instanceof Element && n.classList.contains('cite')));
+  return parts.map((n) => n.textContent).join('').trim();
 }
 
 function bind(): void {
@@ -27,15 +33,19 @@ function bind(): void {
   const reset = document.getElementById('gl-reset');
   if (!q || !p || !count || !results || q.dataset.bound) return;
   q.dataset.bound = '1';
-  const entries: Entry[] = [...document.querySelectorAll<HTMLElement>('.cc-gl-term')].map((li) => ({
-    li,
-    home: li.parentElement as HTMLElement,
-    letter: li.closest<HTMLElement>('.gl-group')?.dataset.letter ?? '',
-    term: (li.querySelector('h3')?.textContent ?? '').trim(),
-    aliases: (li.dataset.aliases ?? '').split('|').filter(Boolean),
-    hay: li.dataset.search ?? '',
-    protocols: (li.dataset.protocols ?? '').split(' ').filter(Boolean),
-  }));
+  const entries: Entry[] = [...document.querySelectorAll<HTMLElement>('.cc-gl-term')].map((li) => {
+    const term = (li.querySelector('h3')?.textContent ?? '').trim();
+    const aliases = (li.dataset.aliases ?? '').split('|').filter(Boolean);
+    return {
+      li,
+      home: li.parentElement as HTMLElement,
+      letter: li.closest<HTMLElement>('.gl-group')?.dataset.letter ?? '',
+      term,
+      aliases,
+      hay: searchText({ term, aliases, plain: definitionOf(li) }),
+      protocols: (li.dataset.protocols ?? '').split(' ').filter(Boolean),
+    };
+  });
   const groups = [...document.querySelectorAll<HTMLElement>('.gl-group')];
   const letters = [...document.querySelectorAll<HTMLAnchorElement>('.cc-letters a[data-letter]')];
   const total = entries.length;

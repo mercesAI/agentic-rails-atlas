@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import './playground.css';
 import { Bench, ControlSet } from '@/components/playground/Bench';
 import { Check } from '@/components/playground/Check';
 import { ChoiceCards } from '@/components/playground/ChoiceCards';

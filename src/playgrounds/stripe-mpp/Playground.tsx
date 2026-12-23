@@ -64,7 +64,6 @@ import {
   type VoucherSigner,
 } from './lib/session';
 import { sampleX402, translatePaymentRequired, translatePaymentResponse, translatePaymentSignature, type Translation } from './lib/translate';
-import './stripe-mpp.css';
 
 /** Lets a scrollable <pre> take keyboard focus (axe: scrollable-region-focusable). */
 const SCROLL_TAB = 0;

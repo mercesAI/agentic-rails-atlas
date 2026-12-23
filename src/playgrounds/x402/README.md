@@ -27,4 +27,4 @@ No wallet connection, no RPC call, no real chain id. The key is generated at mou
 
 ## Files
 
-`lib/fixtures.ts`, `lib/base64.ts`, `lib/messages.ts`, `lib/typed-data.ts`, `lib/spend.ts`, `lib/facilitator.ts`, `lib/flows.ts`, `lib/simulate.ts` (pure logic, tested in `tests/unit/playgrounds/x402.test.ts`), `Playground.tsx`, `x402.css`.
+`lib/fixtures.ts`, `lib/base64.ts`, `lib/messages.ts`, `lib/typed-data.ts`, `lib/spend.ts`, `lib/facilitator.ts`, `lib/flows.ts`, `lib/simulate.ts` (pure logic, tested in `tests/unit/playgrounds/x402.test.ts`), `Playground.tsx`, `playground.css`.

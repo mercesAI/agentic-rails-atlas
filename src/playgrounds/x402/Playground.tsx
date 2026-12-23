@@ -34,7 +34,6 @@ import {
 } from './lib/simulate';
 import { DEFAULT_MAX_AMOUNT_PER_PAYMENT, MAX_WHOLE_UNITS, checkSpendControls, formatAtomic, parseUsdAmount, type AmountParse, type SpendCap } from './lib/spend';
 import { recoverSigner, sameAddress, tamperAmount, type TypedDataSigner } from './lib/typed-data';
-import './x402.css';
 
 type CapChoice = '$1' | '$0.10' | '$5' | 'off';
 

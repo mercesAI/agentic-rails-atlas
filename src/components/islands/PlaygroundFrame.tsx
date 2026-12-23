@@ -14,13 +14,24 @@ interface Props {
   children?: ReactNode;
 }
 
-type Loader = () => Promise<{ default: ComponentType }>;
+interface Playground {
+  Bench: ComponentType;
+  css: string;
+}
 
-// Vite resolves this at build time; each playground becomes its own chunk, loaded only when the frame mounts.
+// Vite resolves these at build time; each playground becomes its own chunk, loaded only when the frame mounts. Its styles
+// come with it as text: a CSS import in Playground.tsx would put the styles of all eight on every protocol page, because
+// Astro links the CSS of everything a page may load.
 const PLAYGROUNDS = import.meta.glob<{ default: ComponentType }>('../../playgrounds/*/Playground.tsx');
+const STYLES = import.meta.glob<string>('../../playgrounds/*/playground.css', { query: '?inline', import: 'default' });
 
-function loaderFor(slug: string): Loader | undefined {
-  return PLAYGROUNDS[`../../playgrounds/${slug}/Playground.tsx`] as Loader | undefined;
+function loaderFor(slug: string): (() => Promise<Playground>) | undefined {
+  const bench = PLAYGROUNDS[`../../playgrounds/${slug}/Playground.tsx`];
+  const styles = STYLES[`../../playgrounds/${slug}/playground.css`];
+  return bench && (async () => {
+    const [module, css] = await Promise.all([bench(), styles?.() ?? '']);
+    return { Bench: module.default, css };
+  });
 }
 
 /** The id of the hidden copy of the current run that "Copy run as JSON" copies (the page's copy contract). */
@@ -68,7 +79,7 @@ class Boundary extends Component<{ children: ReactNode; onReset: () => void }, {
  * take (RESERVE), so nothing below moves when it arrives.
  */
 export default function PlaygroundFrame({ slug, specVersion, title, children }: Props) {
-  const [Comp, setComp] = useState<ComponentType | null>(null);
+  const [playground, setPlayground] = useState<Playground | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>(children ? 'ready' : 'idle');
   const [resetKey, setResetKey] = useState(0);
   const [run, setRun] = useState<unknown>(null);
@@ -86,9 +97,9 @@ export default function PlaygroundFrame({ slug, specVersion, title, children }: 
     let alive = true;
     setState('loading');
     load()
-      .then((m) => {
+      .then((loaded) => {
         if (!alive) return;
-        setComp(() => m.default);
+        setPlayground(loaded);
         setState('ready');
       })
       .catch(() => alive && setState('error'));
@@ -147,10 +158,11 @@ export default function PlaygroundFrame({ slug, specVersion, title, children }: 
       {/* Busy until the simulation has shown its first run, including the server render ('idle'), which shows the
           loading note; while it settles the note sits over the hidden bench (kit.css). */}
       <div className="pg__body" role={title ? 'region' : undefined} aria-busy={busy} aria-label={title} data-settling={settling ? '' : undefined}>
+        {playground?.css && <style>{playground.css}</style>}
         {state === 'ready' && (
           <FrameContext.Provider value={api}>
             <Boundary key={resetKey} onReset={reset}>
-              {children ?? (Comp ? <Comp /> : null)}
+              {children ?? (playground ? <playground.Bench /> : null)}
             </Boundary>
           </FrameContext.Provider>
         )}

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import './ucp.css';
 import { Bench, ControlSet } from '@/components/playground/Bench';
 import { Check } from '@/components/playground/Check';
 import { Code } from '@/components/playground/Code';
@@ -592,7 +591,7 @@ export default function UcpPlayground() {
                     </p>
                   </div>
                   <div className="ucp-card">
-                    <Wire className="ucp-wire--short" title="Response ucp envelope for a checkout operation" text={pretty({ ucp: { version: envelope.version, capabilities: envelope.capabilities } })} />
+                    <Wire title="Response ucp envelope for a checkout operation" text={pretty({ ucp: { version: envelope.version, capabilities: envelope.capabilities } })} />
                     <p className="ucp-label">Only checkout and the extensions that extend it are declared on a checkout response.</p>
                   </div>
                 </div>

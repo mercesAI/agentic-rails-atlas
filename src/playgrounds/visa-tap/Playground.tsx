@@ -68,7 +68,6 @@ import {
   type ObjectVerdict,
   type PaymentVariant,
 } from './lib/objects';
-import './visa-tap.css';
 
 type Tab = 'sign' | 'objects' | 'compare';
 type ClockSkip = 0 | 300 | 540 | -60;

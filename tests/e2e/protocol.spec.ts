@@ -205,6 +205,37 @@ test.describe('reading modes on /p/x402/', () => {
     });
   }
 
+  test('the switch works by keyboard, with one tab stop, before the UI framework is loaded', async ({ page }) => {
+    const scripts: string[] = [];
+    page.on('request', (r) => {
+      if (r.resourceType() === 'script') scripts.push(new URL(r.url()).pathname);
+    });
+    await page.goto('/p/x402/');
+    const group = page.getByRole('radiogroup', { name: 'Reading mode' });
+    const checked = group.locator('[aria-checked="true"]');
+    await group.getByRole('radio', { name: 'Practitioner' }).focus();
+    for (const [key, name] of [['ArrowRight', 'Spec-deep'], ['ArrowDown', 'STE'], ['ArrowRight', 'ELI5'], ['ArrowLeft', 'STE'], ['Home', 'ELI5'], ['End', 'STE']] as const) {
+      await page.keyboard.press(key);
+      await expect(group.getByRole('radio', { name, exact: true })).toBeFocused();
+      await expect(checked).toHaveText(name);
+      await expect(group.locator('[tabindex="0"]')).toHaveText(name);
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-reading-mode', 'ste');
+    // A choice made earlier is marked on the next page too, after a client-side navigation.
+    await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href="/p/ap2/"]')?.click());
+    await page.waitForURL('**/p/ap2/');
+    await expect(group.locator('[aria-checked="true"]')).toHaveText('STE');
+    await page.goto('/p/x402/');
+    await expect(checked).toHaveText('STE');
+    // The page starts without React: it comes with the first island on screen.
+    const start = await page.evaluate(() => [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map((s) => new URL(s.src).pathname));
+    const framework = await page.evaluate(() => document.querySelector('astro-island[renderer-url]')?.getAttribute('renderer-url') ?? '');
+    expect(framework).toMatch(/^\/_astro\/client\./);
+    expect(start).not.toContain(framework);
+    await expect(page.locator('astro-island[client="load"]')).toHaveCount(0);
+    expect(scripts.length).toBeGreaterThan(0);
+  });
+
   test('the switch sits above the explanation, so a change is announced without a toast', async ({ page }) => {
     await page.goto('/p/x402/');
     await page.locator('.reading-bar').scrollIntoViewIfNeeded();

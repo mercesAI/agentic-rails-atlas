@@ -5,6 +5,7 @@ One client-side simulation per protocol, shown in section O of the protocol page
 ## Contract
 
 - File: `src/playgrounds/<slug>/Playground.tsx`, default export, a React component with no required props.
+- Styles of its own, on top of the kit: `src/playgrounds/<slug>/playground.css`. The frame loads the file together with the module; do not import it in `Playground.tsx`, or every protocol page carries it.
 - `src/playgrounds/<slug>/summary.ts` exports `LEAD`, the counts shown in one line above the frame ("2 protocol versions, 3 payment flows"). Every count is computed from the simulation's own data at build time; section O reads it, so it ships no playground code.
 - `src/components/playground/reserve.ts` holds the height of the playground's first view (one column at 390 px, two panes at 1440 px). The frame reserves it until the module loads, so nothing below section O moves when it arrives. Measure it again when the first view changes.
 - Pure logic (encoders, signature helpers, constraint evaluators) goes in `src/playgrounds/<slug>/lib/*.ts`, with Vitest tests in `tests/unit/playgrounds/<slug>.test.ts`. Logic that more than one playground needs goes in `src/lib/playground/` (see below), never in another playground's folder.

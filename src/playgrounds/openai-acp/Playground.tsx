@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import './acp.css';
 import { Bench, ControlSet } from '@/components/playground/Bench';
 import { Check } from '@/components/playground/Check';
 import { ChoiceCards, type ChoiceOption } from '@/components/playground/ChoiceCards';

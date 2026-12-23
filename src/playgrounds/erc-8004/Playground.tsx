@@ -53,7 +53,6 @@ import {
   type ScenarioOptions,
 } from './lib/reputation';
 import { AGENT_WALLET_TYPE_STRING, agentWalletTypedData, checkSetAgentWallet, type SetWalletResult } from './lib/wallet';
-import './erc-8004.css';
 
 /** Lets a scrollable <pre> take keyboard focus (axe: scrollable-region-focusable). */
 const SCROLL_TAB = 0;

@@ -1,8 +1,9 @@
 ---
 /**
- * Text in which every YYYY-MM-DD date is a <time> that never breaks at its hyphens. With `breaks`, long identifiers
- * in the rest also get break opportunities between their parts (lib/break-points.ts breakText: slashes, dots,
- * colons, underscores, camelCase words, the bracket of a long call), so a narrow column never splits one mid-word.
+ * Text in which every YYYY-MM-DD date is a <time> that never breaks at its hyphens (.dated in site.css: a scoped style
+ * here would put a marker on every piece of text of a page). With `breaks`, long identifiers in the rest also get break
+ * opportunities between their parts (lib/break-points.ts breakText: slashes, dots, colons, underscores, camelCase words,
+ * the bracket of a long call), so a narrow column never splits one mid-word.
  */
 import { breakText } from '../../lib/break-points';
 
@@ -16,7 +17,3 @@ const parts = text.split(/(\d{4}-\d{2}-\d{2})/);
 const pieces = (s: string): string[] => (breaks ? breakText(s) : [s]);
 ---
 <span class={className}>{parts.map((p, i) => (i % 2 === 1 ? <time datetime={p} class="dated">{p}</time> : pieces(p).map((x, j) => <>{j > 0 && <wbr />}{x}</>)))}</span>
-
-<style>
-  .dated { white-space: nowrap; }
-</style>

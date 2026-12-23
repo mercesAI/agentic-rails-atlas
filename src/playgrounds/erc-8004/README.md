@@ -23,4 +23,4 @@ No RPC calls, no wallet connection, no network requests. The new wallet key is g
 
 ## Files
 
-`lib/fixtures.ts`, `lib/registration.ts`, `lib/reputation.ts`, `lib/wallet.ts` (pure logic, tested in `tests/unit/playgrounds/erc-8004.test.ts`), `Playground.tsx`, `erc-8004.css`.
+`lib/fixtures.ts`, `lib/registration.ts`, `lib/reputation.ts`, `lib/wallet.ts` (pure logic, tested in `tests/unit/playgrounds/erc-8004.test.ts`), `Playground.tsx`, `playground.css`.

@@ -38,7 +38,7 @@ export function termMatches(t: Pick<GlossaryTerm, 'term' | 'aliases' | 'plain' |
   return [t.term, ...t.aliases, t.plain].some((s) => s.toLowerCase().includes(q));
 }
 
-/** Text the client-side filter searches (lowercased, without code marks, stored in a data attribute). */
+/** Text the client-side filter searches (lowercased, without code marks). glossary-filter.ts reads it from the page. */
 export function searchText(t: Pick<GlossaryTerm, 'term' | 'aliases' | 'plain'>): string {
   return [t.term, ...t.aliases, plainOf(t.plain)].join(' ').toLowerCase();
 }
@@ -53,7 +53,7 @@ export function rankTerm(t: Pick<GlossaryTerm, 'term' | 'aliases' | 'plain'>, qu
   return rankFrom(t.term, t.aliases, searchText(t), query);
 }
 
-/** rankTerm on what the page stores per term: the term, its aliases and the search text (searchText). */
+/** rankTerm on what the page holds per term: the term, its aliases and the search text (searchText). */
 export function rankFrom(termText: string, aliasList: string[], hay: string, query: string): number {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return 1;

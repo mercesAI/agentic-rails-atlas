@@ -45,6 +45,7 @@ pnpm lint:ste           # STE sentence limits
 pnpm verify:sources     # every claim and sidecar source id resolves
 pnpm verify:due         # dated plans in the text whose day has passed (warns; --strict fails)
 pnpm verify:coverage    # per-protocol thresholds (sections, words, diagrams, resources, papers, quiz)
+pnpm verify:weight      # size limits of the built pages, their styles and scripts (run it after pnpm build)
 pnpm verify:citations   # re-verifies every publication online
 pnpm verify:links       # checks every external URL
 pnpm gates              # the fast set in one command
@@ -80,7 +81,7 @@ What makes a pull request easy to merge:
 - **Every factual change carries a source.** Add or update a `Source` record in the owning protocol's `sources.json` and cite it from the claim. Primary sources first: spec repositories, official documentation, official announcements, standards records. Mark the confidence honestly (`verified` only when you read the primary source yourself).
 - **Numbers and dates carry an `asOf` date.**
 - **Field names come from the spec files, never from memory or blog posts.**
-- **Run the gates before you push:** `pnpm check`, `pnpm lint:style`, `pnpm lint:ste`, `pnpm verify:sources`, `pnpm verify:coverage`, `pnpm build`. The GitHub workflow runs the same set on every pull request.
+- **Run the gates before you push:** `pnpm check`, `pnpm lint:style`, `pnpm lint:ste`, `pnpm verify:sources`, `pnpm verify:coverage`, `pnpm build`, `pnpm verify:weight`. The GitHub workflow runs the same set on every pull request.
 - **Style:** plain, direct sentences; no em dashes; US spelling; sentence-case headings; no logos or copied spec text. An explanation opens with the question a protocol answers, walks through who sends what, and ends with what the protocol does not cover; an STE version uses numbered imperative steps and cautions in capitals (see `docs/STE_GUIDE.md`).
 - **Scope:** small, focused pull requests are reviewed faster than large rewrites. For a new protocol or orbit page, open an issue first so we can agree on sources and scope.
 

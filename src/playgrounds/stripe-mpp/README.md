@@ -26,4 +26,4 @@ Everything runs in the browser. No network calls, no wallet, no real chain id (T
 
 ## Files
 
-`lib/fixtures.ts`, `lib/codec.ts`, `lib/challenge.ts`, `lib/intents.ts`, `lib/methods.ts`, `lib/session.ts`, `lib/translate.ts` (pure logic, tested in `tests/unit/playgrounds/stripe-mpp.test.ts`), `Playground.tsx`, `stripe-mpp.css`.
+`lib/fixtures.ts`, `lib/codec.ts`, `lib/challenge.ts`, `lib/intents.ts`, `lib/methods.ts`, `lib/session.ts`, `lib/translate.ts` (pure logic, tested in `tests/unit/playgrounds/stripe-mpp.test.ts`), `Playground.tsx`, `playground.css`.
