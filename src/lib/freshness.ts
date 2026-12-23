@@ -1,10 +1,11 @@
-/** Freshness buckets for FreshnessBadge (ATLAS_PROMPT.md 4.6). */
+/** How long before the build a date is: up to 30 days, over 30, over 90. */
 export type FreshnessLevel = 'green' | 'amber' | 'red';
 
-export const FRESHNESS_LABELS: Record<FreshnessLevel, string> = {
-  green: 'verified under 30 days ago',
-  amber: 'verified 30 to 90 days ago',
-  red: 'verified over 90 days ago',
+/** The words beside a date of each level (ui/FreshnessBadge.astro). A recent date needs none. */
+export const FRESHNESS_WORDS: Record<FreshnessLevel, string> = {
+  green: '',
+  amber: 'over 30 days ago',
+  red: 'over 90 days ago',
 };
 
 const DAY = 86_400_000;
@@ -18,7 +19,7 @@ export function daysBetween(from: string, to: string): number {
 
 export function freshness(date: string, buildDate: string): { level: FreshnessLevel; days: number } {
   const days = daysBetween(date, buildDate);
-  const level: FreshnessLevel = days < 30 ? 'green' : days <= 90 ? 'amber' : 'red';
+  const level: FreshnessLevel = days <= 30 ? 'green' : days <= 90 ? 'amber' : 'red';
   return { level, days };
 }
 

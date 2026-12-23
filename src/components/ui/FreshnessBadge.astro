@@ -1,35 +1,27 @@
 ---
 /**
- * Freshness: the date reads "Verified {date}"; the mark beside it is filled under 30 days since verification,
- * half filled from 30 to 90 and hollow in the caution color over 90, and the level is also given in words.
+ * The date something was last verified or read. Once that is over 30 or over 90 days before the build, the words beside
+ * the date say so (over 90 days in the caution color); a younger date stands alone. A page that is not rebuilt only
+ * gets older, so the words stay true. The exact age at the build is the tooltip.
  */
 import { BUILD_DATE } from '../../lib/constants';
-import { freshness, freshnessTitle, FRESHNESS_LABELS } from '../../lib/freshness';
+import { freshness, freshnessTitle, FRESHNESS_WORDS } from '../../lib/freshness';
 
 export interface Props {
   date: string;
+  /** The words before the date; empty where a table head already says them. */
+  label?: string;
   buildDate?: string;
 }
-const { date, buildDate = BUILD_DATE } = Astro.props;
+const { date, label = 'Verified', buildDate = BUILD_DATE } = Astro.props;
 const { level, days } = freshness(date, buildDate);
+const age = FRESHNESS_WORDS[level];
 ---
-<span class="fresh" data-level={level} title={freshnessTitle(days, buildDate)}>
-  <span class="fresh__dot" aria-hidden="true"></span>
-  <span>Verified <time datetime={date}>{date}</time></span>
-  <span class="sr-only">({FRESHNESS_LABELS[level]})</span>
-</span>
+<span class="fresh" data-level={level} title={freshnessTitle(days, buildDate)}>{label && `${label} `}<time datetime={date}>{date}</time>{age && <Fragment>, <span class="fresh__age">{age}</span></Fragment>}</span>
 
 <style>
-  .fresh {
-    display: inline-flex; align-items: center; gap: 0.5em; min-height: 1.75rem;
-    font-size: var(--text-sm); font-weight: 500; color: var(--fg-muted); white-space: nowrap;
-    padding: 0 0.7em; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-pill);
-  }
-  .fresh time { font-variant-numeric: tabular-nums; font-size: max(0.8125rem, 0.9em); color: var(--fg); }
-  .fresh__dot { width: 0.6em; height: 0.6em; border-radius: 50%; border: 1.5px solid var(--c); }
-  [data-level='green'] { --c: var(--fresh-green); }
-  [data-level='green'] .fresh__dot { background: var(--c); }
-  [data-level='amber'] { --c: var(--fresh-amber); }
-  [data-level='amber'] .fresh__dot { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); }
-  [data-level='red'] { --c: var(--fresh-red); }
+  .fresh { font-size: var(--text-sm); color: var(--fg-muted); }
+  .fresh time { font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
+  .fresh__age { white-space: nowrap; }
+  .fresh[data-level='red'] .fresh__age { color: var(--caution); }
 </style>

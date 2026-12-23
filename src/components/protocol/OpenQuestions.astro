@@ -1,14 +1,13 @@
 ---
 /**
  * Section R: open questions as numbered cards: the question as the heading, its context (a long one shows its first
- * sentence and discloses the rest), the sources, and when they were last read (the newest access date among them,
- * with the freshness dot of the key facts: filled under 30 days, half to 90, hollow beyond).
+ * sentence and discloses the rest), the sources, and when they were last read (the newest access date among them;
+ * over 30 and over 90 days before the build in words).
  */
 import Breakable from '../ui/Breakable.astro';
 import Cite from '../ui/Cite.astro';
 import DatedText from '../ui/DatedText.astro';
-import { BUILD_DATE } from '../../lib/constants';
-import { freshness } from '../../lib/freshness';
+import FreshnessBadge from '../ui/FreshnessBadge.astro';
 import { splitFirstSentence } from '../../lib/sentence';
 import type { Source } from '../../lib/schemas';
 
@@ -27,7 +26,7 @@ const cards = items.map((it) => {
   const split = splitFirstSentence(it.context);
   const fold = Boolean(split.rest) && it.context.trim().split(/\s+/).length > FOLD_WORDS;
   const read = it.sources.map((id) => sources.get(id)?.accessed).filter((d): d is string => Boolean(d)).sort().pop();
-  return { ...it, split, fold, read, level: read ? freshness(read, BUILD_DATE).level : undefined };
+  return { ...it, split, fold, read };
 });
 ---
 <ol class="oq" role="list">
@@ -47,7 +46,7 @@ const cards = items.map((it) => {
         {(it.sources.length > 0 || it.read) && (
           <p class="oq__foot">
             {it.sources.length > 0 && <span class="oq__src">{it.sources.length === 1 ? 'Source' : 'Sources'} <Cite ids={it.sources.join(' ')} /></span>}
-            {it.read && <span class="oq__read" data-level={it.level}><span class="oq__dot" aria-hidden="true"></span>Sources last read <time datetime={it.read}>{it.read}</time></span>}
+            {it.read && <FreshnessBadge date={it.read} label="Sources last read" />}
           </p>
         )}
       </div>

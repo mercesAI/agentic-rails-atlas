@@ -1,12 +1,10 @@
 ---
 /**
  * Key facts of the masthead, shown once on the page: stewards, latest version (its label and its
- * date as two fields), state as of (the verification date, with its distance from the build date in
- * words beside the freshness dot), first announced and 24 months of timeline activity. A row of tiles
- * on wide screens; on small screens a "Key facts" toggle keeps the masthead short. The sourced key
- * facts table lives in section A.
+ * date as two fields), state as of (the verification date and how long before the build it was), first
+ * announced and 24 months of timeline activity. A row of tiles on wide screens; on small screens a
+ * "Key facts" toggle keeps the masthead short. The sourced key facts table lives in section A.
  */
-import FreshnessBadge from '../ui/FreshnessBadge.astro';
 import ActivityStrip from '../ui/ActivityStrip.astro';
 import DatedText from '../ui/DatedText.astro';
 import { monthlyActivity } from '../ui/activity';
@@ -21,7 +19,7 @@ export interface Props {
 }
 const { meta, eventDates = [] } = Astro.props;
 const v = versionParts(meta.latestVersion.label, meta.latestVersion.date);
-// Freshness in words, from the same day count as the badge's dot, so it does not rest on the dot's color.
+// How long before the build the page was verified, in days (the other pages say over 30 or over 90: ui/FreshnessBadge.astro).
 const { days } = freshness(meta.lastVerified, BUILD_DATE);
 const age = Number.isFinite(days) && meta.lastVerified <= BUILD_DATE ? freshnessTitle(days, BUILD_DATE) : null;
 const MONTHS = 24;
@@ -63,8 +61,8 @@ const showDate = v.showDate && !(v.dateInRest && v.rest.length <= LONG_REST);
     <div class="facts__tile">
       <dt>State as of</dt>
       <dd>
-        <FreshnessBadge date={meta.lastVerified} />
-        {age && <DatedText class="facts__sub facts__age" text={age.charAt(0).toUpperCase() + age.slice(1)} />}
+        <time class="facts__value" datetime={meta.lastVerified}>{meta.lastVerified}</time>
+        <DatedText class="facts__sub facts__age" text={age ? `Verified ${age}` : 'Verified'} />
         <span class="facts__sub">First announced <time datetime={meta.firstAnnounced}>{meta.firstAnnounced}</time></span>
       </dd>
     </div>

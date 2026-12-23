@@ -227,7 +227,7 @@ const SECTIONS = [
                     </span>
                   ) : <span class="cc-progress">No claims yet</span>}
                 </td>
-                <td>{r.p.lastVerified ? <FreshnessBadge date={r.p.lastVerified} /> : <span class="cc-progress">In progress</span>}</td>
+                <td>{r.p.lastVerified ? <FreshnessBadge date={r.p.lastVerified} label="" /> : <span class="cc-progress">In progress</span>}</td>
                 <td>
                   {r.cov ? STATUS_TEXT[r.cov.status] ?? r.cov.status : 'Not checked'}
                   {r.failing.length > 0 && r.cov?.status !== 'missing' && <div class="cc-note">{r.failing.map((k) => k.label).join('; ')}</div>}
@@ -238,7 +238,7 @@ const SECTIONS = [
         </table>
       </div>
       <p class="cc-note">
-        Bar: solid for verified, striped for reported, the third segment for unverified. Freshness: a filled dot under 30 days since the last verification, a half dot from 30 to 90 days, a hollow dot over 90 days.
+        Bar: solid for verified, striped for reported, the third segment for unverified. Last verified: a date over 30 or over 90 days before the build says so in words.
         {coverage && <> Coverage report generated <time datetime={coverage.generatedAt.slice(0, 10)}>{coverage.generatedAt}</time>.</>}
       </p>
     </section>
