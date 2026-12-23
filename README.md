@@ -32,7 +32,7 @@ Astro 7 runs one preview server per project. Stop it with `pnpm exec astro previ
 - **A source:** add a `Source` record to the owning protocol's `sources.json` (id prefix `src-<slug>-`), then cite it from a claim. Never copy another protocol's source records; cite their ids.
 - **A claim:** add it to the protocol's `claims.json` with `sources`, `confidence` and, for any number or date, `asOf`. Cite it in MDX with `<Cite ids="clm-<slug>-NNN" />`.
 - **A paper:** add a verified entry to a `research/publications.*.json` file (verified through DataCite, Crossref, DOI negotiation, the arXiv API or the publisher page), then run `pnpm merge`.
-- **A protocol:** research it from primary sources, the spec repositories first, and record the results in `research/protocols/<slug>.claims.json` and `<slug>.sources.json`. Write `index.mdx`, `ste.mdx` and the JSON sidecars in `src/content/protocols/<slug>/` from those claims only. Then have someone who did not write the page check its claims, field names and dates against the sources. Add the slug to `PROTOCOL_SLUGS` in `src/lib/schemas.ts`.
+- **A protocol:** research it from primary sources, the spec repositories first, and record the results in `src/content/protocols/<slug>/claims.json` and `sources.json`, the only copy of each. Write `index.mdx`, `ste.mdx` and the other JSON sidecars in the same folder from those claims only. Then have someone who did not write the page check its claims, field names and dates against the sources. Add the slug to `PROTOCOL_SLUGS` in `src/lib/schemas.ts`.
 
 ## Quality gates
 

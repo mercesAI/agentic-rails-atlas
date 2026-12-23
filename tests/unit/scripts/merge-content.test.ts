@@ -97,7 +97,7 @@ describe('merge-content', () => {
   describe('with research files and writer sidecars', () => {
     beforeEach(() => {
       write('research/ste.sources.json', { generatedAt: '2026-10-10', sources: [source('src-r-one', 'https://example.com/one/')] });
-      write('research/protocols/x402.sources.json', [
+      write('research/x402.sources.json', [
         source('src-x402-spec', 'https://example.com/spec'),
         source('src-x402-dup', 'https://www.example.com/one'),
         { id: 'bad id', url: 'nope' },

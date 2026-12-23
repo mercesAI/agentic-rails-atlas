@@ -5,8 +5,7 @@
  * rebuilt from their inputs on every run and written only when bytes change.
  *
  * Inputs (all optional; missing files and folders are fine):
- *   research/protocols/<slug>.sources.json, research/orbit.*.sources.json,
- *   research/orbit.*.json, research/ste.sources.json, research/policy.json,
+ *   research/*.sources.json, research/orbit.*.json, research/ste.sources.json, research/policy.json,
  *   research/market.json, research/fees.json, research/prehistory.json,
  *   research/glossary.draft.json, research/publications.*.json,
  *   src/content/protocols/<slug>/{sources,compare-cells,publication-tags,
@@ -192,10 +191,9 @@ export function mergeContent(options: MergeOptions = {}): MergeSummary {
     }
   };
 
+  // A protocol's sources live only in its sidecar (src/content/protocols/<slug>/sources.json): the research-stage
+  // copies under research/protocols/ were removed on 2026-12-22, so each record has one home.
   const researchSourceFiles: string[] = [];
-  for (const f of listDir(join(research, 'protocols')).filter((f) => f.endsWith('.sources.json'))) {
-    researchSourceFiles.push(join(research, 'protocols', f));
-  }
   for (const f of researchFiles) {
     if (
       /^orbit\..+\.json$/.test(f) ||
