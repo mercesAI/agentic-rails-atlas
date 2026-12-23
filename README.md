@@ -6,7 +6,7 @@ Every factual statement on the site is a claim with a source and a confidence (`
 
 ## Run it
 
-Requirements: Node 22.12 or later, pnpm 10 or later.
+Requirements: Node 22.23.4 or later, pnpm 10 or later. pnpm fetches the exact Node and pnpm versions that `package.json` names for this project only; the ones on your machine stay as they are.
 
 ```
 pnpm install
