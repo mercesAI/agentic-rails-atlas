@@ -61,7 +61,7 @@ export function roleSteps(personaId: string, file: PersonasLike | null | undefin
 
 const SCORE: Record<Relevance, number> = { high: 3, medium: 2, low: 1, none: 0, unknown: 0 };
 
-/** Sum of relevance scores across protocols; used to order the heatmap rows and persona cards. */
+/** Sum of relevance scores across protocols; used to order the heatmap rows and the persona list. */
 export function relevanceScore(levels: Relevance[]): number {
   return levels.reduce((s, l) => s + SCORE[l], 0);
 }

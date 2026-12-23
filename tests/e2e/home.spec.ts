@@ -33,7 +33,7 @@ async function shortcutsReady(page: Page) {
 test.describe('home universe (desktop)', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 710, 'desktop canvas only');
 
-  test('renders one bubble per protocol and the card list', async ({ page }) => {
+  test('renders one bubble per protocol and the list of protocols', async ({ page }) => {
     await page.goto('/');
     const slugs = await protocolSlugs(page);
     expect(slugs.length).toBeGreaterThan(0);
@@ -496,26 +496,33 @@ test.describe('command palette', () => {
 });
 
 test.describe('protocol lanes', () => {
-  test('every lane fills its rows with cards, and a lane of one protocol shows one wide card', async ({ page }) => {
+  test('every protocol is a row as wide as its lane: name, intro and facts side by side, one under the other on a phone', async ({ page }) => {
     await page.goto('/');
-    const lanes = await page.locator('.lane__cards').evaluateAll((lists) =>
-      lists.map((ol) => {
-        const width = ol.getBoundingClientRect().width;
-        const rows = new Map<number, { left: number; right: number }>();
-        for (const card of ol.children) {
-          const r = card.getBoundingClientRect();
-          const key = Math.round(r.top);
-          const row = rows.get(key) ?? { left: Infinity, right: -Infinity };
-          rows.set(key, { left: Math.min(row.left, r.left), right: Math.max(row.right, r.right) });
-        }
-        return { count: Number(ol.getAttribute('data-count')), cards: ol.children.length, width, filled: [...rows.values()].map((row) => row.right - row.left) };
-      }),
-    );
-    expect(lanes.length).toBeGreaterThan(0);
+    const lanes = await page.locator('.lane__rows').evaluateAll((lists) => {
+      const box = (el: Element) => {
+        const { left, right, top, bottom, width } = el.getBoundingClientRect();
+        return { left, right, top, bottom, width };
+      };
+      return lists.map((ol) => ({
+        width: box(ol).width,
+        rows: [...ol.children].map((li) => ({ ...box(li), parts: ['.row__head', '.row__text', '.row__facts'].map((q) => box(li.querySelector(q)!)) })),
+      }));
+    });
+    expect(lanes.reduce((n, l) => n + l.rows.length, 0)).toBe((await protocolSlugs(page)).length);
+    const wide = (page.viewportSize()?.width ?? 0) >= 1100;
     for (const lane of lanes) {
-      // The count the grid is sized by is the number of cards, and no row of a lane leaves a free cell at its end.
-      expect(lane.count).toBe(lane.cards);
-      for (const filled of lane.filled) expect(filled).toBeGreaterThan(lane.width - 2);
+      lane.rows.forEach((row, i) => {
+        expect(row.width).toBeGreaterThan(lane.width - 2);
+        if (i > 0) expect(row.top).toBeGreaterThanOrEqual(lane.rows[i - 1]!.bottom - 1);
+        const [head, text, facts] = row.parts;
+        if (wide) {
+          expect(text!.left).toBeGreaterThan(head!.right);
+          expect(facts!.left).toBeGreaterThan(text!.right);
+        } else {
+          expect(text!.top).toBeGreaterThanOrEqual(head!.bottom);
+          expect(facts!.top).toBeGreaterThanOrEqual(text!.bottom);
+        }
+      });
     }
   });
 });

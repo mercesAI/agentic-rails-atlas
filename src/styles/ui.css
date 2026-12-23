@@ -152,6 +152,44 @@ kbd {
 .card--link:hover .card__title { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; }
 .card__text { font-size: var(--text-sm); line-height: 1.55; color: var(--fg-muted); }
 
+/* ---------------------------------------------------------------- rows */
+/* A list of things is a stack of rows, not a grid of cards. Each row sits under a hairline and one more line closes the
+   list. A row holds a head (the name, with its mark where the list has one), a text and its facts: side by side on a
+   wide screen; from 640 px the head over the text with the facts beside them; on a phone one under the other. A list
+   sets its own columns with --row-cols (wide) and --row-cols-md, and its padding with --row-pad. */
+.rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--border); }
+.row {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: baseline; gap: var(--space-3) var(--space-8);
+  padding-block: var(--row-pad, var(--space-6)); border-top: 1px solid var(--border);
+}
+.row > * { min-width: 0; }
+@media (min-width: 640px) {
+  .row { grid-template-columns: var(--row-cols-md, minmax(0, 3fr) minmax(0, 2fr)); grid-template-rows: auto 1fr; }
+  .row__facts { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (min-width: 1100px) {
+  .row { grid-template-columns: var(--row-cols, minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr)); grid-template-rows: auto; }
+  .row__facts { grid-column: 3; grid-row: 1; }
+}
+/* The name's first line is the row's baseline: the mark, the text and the facts sit on it. */
+.row__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1) var(--space-4); align-items: baseline; }
+.row__head:has(> .row__mark) { grid-template-columns: auto minmax(0, 1fr); }
+.row__name { font-family: var(--font-heading); font-size: var(--text-lg); font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; }
+.row__text { font-size: var(--text-base); line-height: var(--leading-normal); color: var(--fg-muted); text-wrap: pretty; }
+/* The facts: a definition list keeps its labels in one column, so they line up down the page. */
+.row__facts { font-size: var(--text-sm); }
+.row__list { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); align-items: baseline; gap: var(--space-2) var(--space-4); margin: 0; }
+.row__list > div { display: contents; }
+.row__list dt { font-size: var(--text-xs); font-weight: 500; line-height: 1.4; color: var(--fg-subtle); white-space: nowrap; }
+.row__list dd { margin: 0; min-width: 0; line-height: 1.5; color: var(--fg); }
+.row__list time { font-variant-numeric: tabular-nums; }
+/* The name is the row's link and says so with its underline. Its target is the whole row; the row's other links and its
+   disclosures sit above it. */
+.row__link { color: var(--fg); text-decoration-line: underline; transition: text-decoration-color var(--dur-fast) var(--ease-out); }
+.row__link::after { content: ''; position: absolute; inset: 0; }
+.row :where(a:not(.row__link), button, summary, input, label) { position: relative; z-index: 1; }
+@media print { .row { break-inside: avoid; } }
+
 /* ---------------------------------------------------------------- disclosure */
 .disclosure > summary {
   display: flex; align-items: center; gap: 0.55rem; min-height: 2rem; cursor: pointer; list-style: none;

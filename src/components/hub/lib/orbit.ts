@@ -110,7 +110,7 @@ export interface RelationGroup<R> {
 
 /**
  * Relations grouped by type, in the order the relation labels list the types (unknown types last), each group
- * in the order of `rank` (the protocols' own order), so every card lists the eight the same way.
+ * in the order of `rank` (the protocols' own order), so every item lists the eight the same way.
  */
 export function groupRelations<R extends { to: string; type: string }>(relations: R[], rank: (slug: string) => number = () => 0): RelationGroup<R>[] {
   const types = Object.keys(RELATION_LABELS);

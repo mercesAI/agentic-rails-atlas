@@ -1,8 +1,8 @@
 ---
 /**
- * /scenarios/: one linked card per scenario in the collection, ordered by `order`. Each card carries a coordinate
- * badge, the summary (clamped on the card; the scenario page shows it whole) and a footer computed from the flow: a
- * strip with one segment per step in the owning protocol's family hue, and the protocol chips with their step counts.
+ * /scenarios/: one row per scenario in the collection, ordered by `order`. Each row carries the scenario's number and
+ * its title (the link), the summary (clamped in the row; the scenario page shows it whole) and facts computed from the
+ * flow: a strip with one segment per step in the owning protocol's family hue, and the protocol chips with their step counts.
  */
 import Page from '../../layouts/Page.astro';
 import { breadcrumbLd } from '../../lib/seo';
@@ -19,14 +19,14 @@ import '../../components/hub/hub.css';
 const entries = (await getScenarioEntries()).sort((a, b) => a.data.order - b.data.order);
 const protocols = await getProtocols();
 const bySlug = new Map<string, (typeof protocols)[number]>(protocols.map((p) => [p.slug, p]));
-const cards = await Promise.all(
+const items = await Promise.all(
   entries.map(async (e) => {
     const flow = await flowById(e.data.flow).catch(() => null);
     return { meta: e.data, strip: stepStrip(flow?.steps ?? [], (slug) => bySlug.get(slug)?.family) };
   }),
 );
-const totalSteps = cards.reduce((n, c) => n + c.strip.steps.length, 0);
-const covered = new Set(cards.flatMap((c) => [...c.meta.protocols, ...c.strip.owners.map((o) => o.slug)]));
+const totalSteps = items.reduce((n, c) => n + c.strip.steps.length, 0);
+const covered = new Set(items.flatMap((c) => [...c.meta.protocols, ...c.strip.owners.map((o) => o.slug)]));
 const verified = dateSpan(entries.map((e) => e.data.lastVerified));
 ---
 <Page
@@ -56,45 +56,47 @@ const verified = dateSpan(entries.map((e) => e.data.lastVerified));
     {entries.length === 0 ? (
       <p class="hub-empty">Scenarios are being written.</p>
     ) : (
-      <ol class="scn-grid" data-no-copy-link>
-        {cards.map(({ meta, strip }) => (
-          <li data-reveal>
-            <article class="card card--link hub-card scn-card" aria-labelledby={`scn-${meta.slug}-h`}>
-              <div class="scn-card__head">
-                <span class="scn-badge" aria-hidden="true">{meta.order}</span>
-                <h2 class="card__title scn-card__title" id={`scn-${meta.slug}-h`}>
-                  <a class="card__link" href={`/scenarios/${meta.slug}/`}><span class="sr-only">Scenario {meta.order}: </span>{meta.title}</a>
+      <ol class="rows scn-rows" data-no-copy-link>
+        {items.map(({ meta, strip }) => (
+          <li>
+            <article class="row scn-row" aria-labelledby={`scn-${meta.slug}-h`}>
+              <div class="row__head scn-row__head">
+                <span class="scn-row__n" aria-hidden="true">{meta.order}</span>
+                <h2 class="row__name" id={`scn-${meta.slug}-h`}>
+                  <a class="row__link" href={`/scenarios/${meta.slug}/`}><span class="sr-only">Scenario {meta.order}: </span>{meta.title}</a>
                 </h2>
               </div>
-              <p class="card__text scn-card__summary"><DatedText text={meta.summary} breaks /></p>
-              <div class="scn-card__foot">
+              <p class="row__text scn-row__summary"><DatedText text={meta.summary} breaks /></p>
+              <div class="row__facts scn-row__facts">
                 {strip.steps.length > 0 && (
                   <div class="scn-strip-wrap">
                     <ol class="scn-strip" aria-hidden="true">
                       {strip.steps.map((s) => <li data-family={s.family}></li>)}
                     </ol>
-                    <p class="scn-card__steps">
+                    <p class="scn-row__steps">
                       {strip.steps.length} steps{strip.unowned > 0 && <span class="hub-muted-inline">, {strip.unowned} not protocol-specific</span>}
                     </p>
                   </div>
                 )}
-                <ul class="scn-card__chips" aria-label="Protocols in this scenario">
-                  {meta.protocols.map((slug) => {
-                    const p = bySlug.get(slug);
-                    const owned = strip.owners.find((o) => o.slug === slug)?.count ?? 0;
-                    const short = p?.bubbleLabel ?? slug;
-                    const suffix = p ? chipSuffix(short, p.name) : '';
-                    return (
-                      <li>
-                        <Chip href={`/p/${slug}/`} family={p?.family}>
-                          {short}{suffix && <span class="sr-only">{suffix}</span>}
-                          {owned > 0 && <span class="scn-chip__n"><span class="sr-only">, </span>{owned}<span class="sr-only"> {owned === 1 ? 'step' : 'steps'}</span></span>}
-                        </Chip>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p class="scn-card__meta">Verified <time datetime={meta.lastVerified}>{meta.lastVerified}</time></p>
+                <div class="scn-row__foot">
+                  <ul class="scn-row__chips" aria-label="Protocols in this scenario">
+                    {meta.protocols.map((slug) => {
+                      const p = bySlug.get(slug);
+                      const owned = strip.owners.find((o) => o.slug === slug)?.count ?? 0;
+                      const short = p?.bubbleLabel ?? slug;
+                      const suffix = p ? chipSuffix(short, p.name) : '';
+                      return (
+                        <li>
+                          <Chip href={`/p/${slug}/`} family={p?.family}>
+                            {short}{suffix && <span class="sr-only">{suffix}</span>}
+                            {owned > 0 && <span class="scn-chip__n"><span class="sr-only">, </span>{owned}<span class="sr-only"> {owned === 1 ? 'step' : 'steps'}</span></span>}
+                          </Chip>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p class="scn-row__meta">Verified <time datetime={meta.lastVerified}>{meta.lastVerified}</time></p>
+                </div>
               </div>
             </article>
           </li>

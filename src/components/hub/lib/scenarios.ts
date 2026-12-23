@@ -1,5 +1,5 @@
 /**
- * Scenario summaries computed from a flow (pure, unit tested): the step strip of the scenario cards and pages, one
+ * Scenario summaries computed from a flow (pure, unit tested): the step strip of the scenario rows and pages, one
  * segment per step in the owning protocol's family, with the step count of each owning protocol.
  */
 export interface StripStep {

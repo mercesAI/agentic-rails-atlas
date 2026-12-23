@@ -109,21 +109,31 @@ test('a persona page jumps to each seat from its seat strip, collapsed seats inc
   await expect(page.locator('.seat-none li')).toHaveCount(8);
 });
 
-test('scenario cards are one link each, and their protocol chips stay clickable above it', async ({ page }) => {
+test('a scenario row opens its page from anywhere on it, and its protocol chips stay clickable above it', async ({ page }) => {
   await page.goto('/scenarios/');
-  const card = page.locator('.scn-card').first();
-  await expect(card.locator('.card__link')).toHaveAttribute('href', /^\/scenarios\/[a-z0-9-]+\/$/);
-  const chip = card.locator('.scn-card__chips a').first();
+  const row = page.locator('.scn-row').first();
+  const link = row.locator('.row__link');
+  await expect(link).toHaveAttribute('href', /^\/scenarios\/[a-z0-9-]+\/$/);
+  const chip = row.locator('.scn-row__chips a').first();
   const href = await chip.getAttribute('href');
   await chip.click();
   await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await page.goto('/scenarios/');
+  // The summary is under the link's target, so the pointer goes to its place, not to the element.
+  const target = await link.getAttribute('href');
+  await row.locator('.row__text').scrollIntoViewIfNeeded();
+  const box = (await row.locator('.row__text').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(new RegExp(`${target}$`));
 });
 
-test('orbit cards link to mini pages or external primary sources', async ({ page }) => {
+test('orbit rows link to mini pages or external primary sources', async ({ page }) => {
   await page.goto('/orbit/');
-  // A card with a page is one link (its title) that covers the card.
-  await expect(page.locator('.orbit-card.card--link .card__link[href="/orbit/erc-3643/"]')).toHaveCount(1);
-  const external = page.locator('.orbit-card__link a.ext');
+  // The name of an item with a page is a link; any other name is plain text.
+  await expect(page.locator('.orbit-row[data-starred] .row__link[href="/orbit/erc-3643/"]')).toHaveCount(1);
+  expect(await page.locator('.orbit-row[data-starred]').count()).toBe(await page.locator('.orbit-row .row__link').count());
+  await expect(page.locator('.orbit-row:not([data-starred]) .row__name a')).toHaveCount(0);
+  const external = page.locator('.orbit-row__link a.ext');
   expect(await external.count()).toBeGreaterThan(0);
   await expect(external.first()).toHaveAttribute('rel', /external/);
   await page.goto('/orbit/erc-3643/');
@@ -148,14 +158,14 @@ const splitDates = (page: Page) =>
     return out;
   });
 
-test('dates stay whole in orbit notes and relation tables, persona seats and scenario cards on a narrow phone', async ({ page }) => {
+test('dates stay whole in orbit notes and relation tables, persona seats and scenario rows on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   for (const path of ['/orbit/web-bot-auth/', '/orbit/mcp/', '/orbit/chatgpt-wallet/', '/personas/network/', '/personas/ai-platform/', '/scenarios/']) {
     await page.goto(path);
     expect(await splitDates(page), path).toEqual([]);
   }
   // A clamped scenario summary never ends inside a date: every date in one is a <time>, laid out as one box.
-  const loose = await page.locator('.scn-card__summary').evaluateAll((ps) => {
+  const loose = await page.locator('.scn-row__summary').evaluateAll((ps) => {
     let n = 0;
     for (const p of ps) {
       const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
@@ -164,20 +174,20 @@ test('dates stay whole in orbit notes and relation tables, persona seats and sce
     return n;
   });
   expect(loose).toBe(0);
-  expect(await page.locator('.scn-card__summary time').evaluateAll((ts) => ts.every((t) => getComputedStyle(t).display === 'inline-block'))).toBe(true);
+  expect(await page.locator('.scn-row__summary time').evaluateAll((ts) => ts.every((t) => getComputedStyle(t).display === 'inline-block'))).toBe(true);
 });
 
 test('orbit notes start folded, open in place and carry no copy-link buttons', async ({ page }) => {
   await page.goto('/orbit/');
-  const note = page.locator('details.orbit-card__more').first();
+  const note = page.locator('details.orbit-row__note').first();
   await expect(note).not.toHaveAttribute('open', '');
   await expect(note.locator('summary')).toHaveText(/Read the note .*\(\d+ words\)/);
   await note.locator('summary').click();
   await expect(note).toHaveAttribute('open', '');
-  await expect(note.locator('.orbit-card__body')).toBeVisible();
-  await expect(page.locator('.orbit-grid .copy-link')).toHaveCount(0);
+  await expect(note.locator('.orbit-row__body')).toBeVisible();
+  await expect(page.locator('.orbit-rows .copy-link')).toHaveCount(0);
   // Relation chips show short names and carry the full name for assistive technology.
-  const chip = page.locator('.orbit-card .hub-rel a[href="/p/visa-tap/"]').first();
+  const chip = page.locator('.orbit-row__rel a[href="/p/visa-tap/"]').first();
   await expect(chip).toHaveAccessibleName(/^Visa TAP \(Visa Trusted Agent Protocol\)$/);
 });
 

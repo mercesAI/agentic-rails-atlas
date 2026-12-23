@@ -1,7 +1,7 @@
 ---
 /**
- * /personas/: the personas as linked cards (each with a signature of the eight protocols, filled where the persona
- * is a main one), then a persona by protocol dot matrix. Every cell carries its level as text, so the matrix never
+ * /personas/: the personas as a stack of rows (each name a link, with a signature of the eight protocols, filled where
+ * the persona is a main one), then a persona by protocol dot matrix. Every cell carries its level as text, so the matrix never
  * relies on color or shape alone, and the legend lists only the levels the data contains.
  */
 import Page from '../../layouts/Page.astro';
@@ -52,18 +52,18 @@ const rows = [...personas].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.
         <h2 id="personas-h">The personas</h2>
         <p class="hub-group__count">Dots: the {protocols.length} protocols, filled where a persona has its own card</p>
       </header>
-      <ul class="persona-grid" data-no-copy-link>
+      <ul class="rows persona-rows" data-no-copy-link>
         {personas.map((p) => {
           const on = mainOn(p.id);
           return (
-            <li data-reveal>
-              <article class="card card--link hub-card persona-card" aria-labelledby={`persona-${p.id}-h`}>
-                <div class="persona-card__head">
-                  <span class="persona-mono" aria-hidden="true">{personaMonogram(p.id, p.name)}</span>
-                  <h3 class="card__title persona-card__name" id={`persona-${p.id}-h`}><a class="card__link" href={`/personas/${p.id}/`}>{p.name}</a></h3>
+            <li>
+              <article class="row" aria-labelledby={`persona-${p.id}-h`}>
+                <div class="row__head persona-row__head">
+                  <span class="row__mark persona-mono" aria-hidden="true">{personaMonogram(p.id, p.name)}</span>
+                  <h3 class="row__name" id={`persona-${p.id}-h`}><a class="row__link" href={`/personas/${p.id}/`}>{p.name}</a></h3>
                 </div>
-                <p class="card__text persona-card__line">{p.oneLine}</p>
-                <p class="persona-card__seats">
+                <p class="row__text">{p.oneLine}</p>
+                <p class="row__facts persona-row__seats">
                   <span class="seat-sig" aria-hidden="true">
                     {protocols.map((q) => <span class="seat-sig__dot" data-family={q.family} data-on={on.includes(q) || undefined}></span>)}
                   </span>

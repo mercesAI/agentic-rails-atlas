@@ -1,5 +1,5 @@
 /**
- * Folded detail on hub pages (the notes of orbit cards, a scenario's step table): a link to anything inside a closed
+ * Folded detail on hub pages (the notes of orbit rows, a scenario's step table): a link to anything inside a closed
  * disclosure opens it first, without the open transition, then lands the target below the header; printing opens
  * every fold and closes the ones it opened afterwards. Browser-only; a page calls initFolds with the selector of its
  * folds on each page load. The selectors add up, so pages reached through the router keep each other's folds working.

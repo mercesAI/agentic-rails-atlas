@@ -2,7 +2,7 @@
 /**
  * Home: a hero with an at-a-glance panel computed from the content (a dial of the four families and the
  * eight protocols, the figures, the confidence bar, the newest changes), the bubble universe island, the
- * eight protocols as cards in four family lanes (stack order; also the screen-reader path), the "Changed
+ * eight protocols as rows in four family lanes (stack order; also the screen-reader path), the "Changed
  * in the last 60 days" list and the "Start here" band with the progress ring. Works with any subset of
  * protocol pages.
  */
@@ -106,7 +106,7 @@ for (const e of changed) {
   else changedDays.push({ date: e.date, items: [e] });
 }
 
-// Lanes: the eight in stack order, each card with a 24-month activity strip from its own timeline
+// Lanes: the eight in stack order, each row with a 24-month activity strip from its own timeline
 // (the same window and wording as the activity tile on each protocol page).
 const ACTIVITY_MONTHS = 24;
 const groups = groupByFamily(protocols);
@@ -257,7 +257,6 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
         <div class="protocol-list lanes">
           {groups.map((g) => (
             <section class="lane" data-family={g.family}>
-              {/* A header line on the lane's top edge: the number, the family, and what the lane holds. */}
               <div class="lane__head">
                 <h3 class="lane__name" id={`lane-${g.family}`}>{g.label}</h3>
                 <p class="lane__meta">
@@ -265,25 +264,23 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
                   <span class="lane__stat">{events24(g.items.reduce((n, p) => n + (activity.get(p.slug)?.total ?? 0), 0))}</span>
                 </p>
               </div>
-              {/* The grid follows the lane's card count (data-count): a lane of one shows one wide card. */}
-              <ol class="lane__cards" data-count={g.items.length}>
+              <ol class="rows lane__rows">
                 {g.items.map((p) => {
                   const v = versionParts(p.latestVersion.label, p.latestVersion.date);
                   const a = activity.get(p.slug)!;
                   return (
-                    <li class="pcard card card--link" data-family={p.family} data-reveal>
-                      <div class="pcard__plate">
-                        <Monogram label={p.monogram} family={p.family} shape="disc" size="md" rails={p.rails} />
-                        <StatusDot status={p.status} />
-                        <span class="pcard__go" aria-hidden="true">&rarr;</span>
+                    <li class="row prow" data-family={p.family}>
+                      <div class="row__head prow__head">
+                        <Monogram class="row__mark" label={p.monogram} family={p.family} shape="disc" size="sm" rails={p.rails} />
+                        <div class="prow__id">
+                          <h4 class="row__name"><a class="row__link protocol-list__link" href={`/p/${p.slug}/`}>{shortName(p.name)}</a></h4>
+                          <p class="prow__role">{p.tagline}</p>
+                          <StatusDot status={p.status} />
+                        </div>
                       </div>
-                      <div class="pcard__body">
-                        <h4 class="pcard__name"><a class="card__link protocol-list__link" href={`/p/${p.slug}/`}>{shortName(p.name)}</a></h4>
-                        <p class="pcard__role">{p.tagline}</p>
-                        <p class="pcard__summary"><KeepIds text={p.intro} /></p>
-                      </div>
-                      <div class="pcard__foot">
-                        <dl class="pcard__facts">
+                      <p class="row__text prow__summary"><KeepIds text={p.intro} /></p>
+                      <div class="row__facts prow__facts">
+                        <dl class="row__list">
                           <div><dt>Latest</dt><dd><DatedText text={v.head} /></dd></div>
                           <div><dt>First announced</dt><dd><time datetime={p.firstAnnounced}>{p.firstAnnounced}</time></dd></div>
                         </dl>
@@ -490,155 +487,27 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   #protocols-h:focus { outline: none; }
 
   /* ---------------------------------------------------------- lanes */
-  /* Four lanes in stack order. Each opens with a header line on its top edge (the family, what it holds) over a
-     hairline, and its cards fill their row: the grid follows the lane's card
-     count (data-count on the list), so no lane leaves an empty slot. A lane of one shows one wide card (the plate on the
-     left, the whole summary and the facts beside it, the activity strip along its foot); two or three cards share the
-     row, and three that do not fit side by side put the third under the other two as a wide card. The lanes respond
-     to their own width (a container), not the window's. */
-  .lanes { container: lanes / inline-size; display: grid; gap: var(--space-8); }
-  .lane { display: grid; gap: var(--space-4); }
-  .lane__head {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4);
-    padding-top: var(--space-3); border-top: 1px solid var(--border);
-  }
-  .lane__name { flex: 1 1 12rem; min-width: 0; font-size: var(--text-xl); line-height: 1.2; letter-spacing: var(--tracking-tight); color: var(--fg); }
-  .lane__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin-left: auto; font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+  /* Four lanes in stack order, each a head (the family, what it holds) over a stack of rows, one per protocol (ui.css):
+     the disc, the name, its role and status; the intro; the latest version, the first date and the activity strip. */
+  .lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-9); margin-top: var(--space-7); }
+  .lane__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-5); padding-bottom: var(--space-3); }
+  .lane__name { font-size: var(--text-xl); line-height: 1.2; letter-spacing: var(--tracking-tight); color: var(--fg); }
+  .lane__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); font-size: var(--text-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
   .lane__meta > * + *::before { content: '\00B7'; content: '\00B7' / ''; margin-right: var(--space-3); color: var(--fg-subtle); }
-  /* Phones: the family name leads, and the counts take the line under it. */
-  @container lanes (max-width: 34.99rem) {
-    .lane__meta { flex-basis: 100%; margin-left: 0; }
-    .lane__name { font-size: var(--text-lg); }
-  }
-
-  .lane__cards { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
-  @container lanes (min-width: 40rem) {
-    .lane__cards:not([data-count='1']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @container lanes (min-width: 62rem) {
-    .lane__cards[data-count='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  /* Three narrow cards side by side (a 62rem to 75rem lane): a smaller name and tighter sides, so names keep to two lines. */
-  @container lanes (62rem <= width < 75rem) {
-    .lane__cards[data-count='3'] .pcard__name { font-size: var(--text-lg); }
-    .lane__cards[data-count='3'] :is(.pcard__plate, .pcard__body, .pcard__foot) { padding-inline: var(--space-4); }
-  }
-
-  /* A protocol card: a plate on top (the monogram and the status) over a hairline, then name, role, summary and a footer. */
-  /* No size container on the card: containment would stop it from being a subgrid of its lane (below). */
-  .card.pcard { padding: 0; gap: 0; overflow: hidden; }
-  .pcard__plate {
-    position: relative; isolation: isolate;
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    background: var(--bg); border-bottom: 1px solid var(--border);
-    transition: background-color var(--dur-fast) var(--ease-out);
-  }
-  .pcard__plate .monogram { background: var(--bg); }
-  .pcard__plate .status { grid-column: 2; }
-  .pcard__go {
-    grid-column: 3; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
-    font-size: 1.1rem; color: var(--fg); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border-strong);
-    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-  }
-  .pcard__body { display: grid; gap: var(--space-2); padding: var(--space-5) var(--space-5) var(--space-4); }
-  .pcard__name { font-size: var(--text-xl); line-height: 1.15; letter-spacing: var(--tracking-tight); }
-  .pcard__name a { transition: color var(--dur-fast) var(--ease-out); }
-  .pcard__role { font-size: var(--text-base); font-weight: 500; color: var(--fg-muted); }
-  .pcard__summary {
-    margin-top: var(--space-1); font-size: 0.9375rem; line-height: 1.6; color: var(--fg-muted);
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-  }
-  .pcard__foot {
-    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: end;
-    margin-top: auto; padding: var(--space-4) var(--space-5) var(--space-5); border-top: 1px dashed var(--border);
-  }
-  /* Latest and First announced in two fixed columns (a long value wraps in its own cell), so the labels and values of
-     the cards in a lane line up. */
-  .pcard__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-5); font-size: var(--text-sm); }
-  .pcard__facts div { display: grid; align-content: start; gap: 0.1rem; min-width: 0; }
-  .pcard__facts dt { font-size: var(--text-xs); color: var(--fg-muted); }
-  .pcard__facts dd { font-weight: 600; color: var(--fg); }
-  .pcard__facts time { font-variant-numeric: tabular-nums; font-size: 0.875rem; font-weight: 500; }
-  .pcard .activity { width: 100%; }
-  .card.pcard { display: flex; flex-direction: column; }
-  /* Cards that share a row share its row tracks (plate, text, facts, activity strip) through subgrid, so the dashed
-     dividers, the fact labels and the activity strips of a lane line up whatever wraps in one card. A card alone in
-     its row (phones, the wide card) keeps its own height. */
-  @container lanes (min-width: 40rem) {
-    .lane__cards:not([data-count='1']) > .card.pcard { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; }
-    /* The text keeps its own line heights in a taller row (the summary stays clamped to its lines). */
-    .lane__cards:not([data-count='1']) > .card.pcard > .pcard__body { align-content: start; }
-    .lane__cards:not([data-count='1']) > .card.pcard > .pcard__foot { grid-row: span 2; grid-template-rows: subgrid; align-content: normal; margin-top: 0; }
-  }
-  /* Two cards in a lane of 75rem or more are wide enough to set the facts and the activity strip side by side in one
-     row of the foot, so the card is a row shorter; the row tracks stay shared, so both cards still line up. */
-  @container lanes (min-width: 75rem) {
-    .lane__cards[data-count='2'] > .card.pcard { grid-row: span 3; }
-    .lane__cards[data-count='2'] > .card.pcard > .pcard__foot {
-      grid-row: auto; grid-template-rows: none; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-      align-items: end; column-gap: var(--space-6);
-    }
-  }
-  /* The wide card: the plate as a column on the left, the name, role, whole summary and facts beside it, and the
-     activity strip along the foot. From a 70rem lane the facts take a column of their own on the right. */
-  @container lanes (min-width: 40rem) {
-    .lane__cards[data-count='1'] > .card.pcard {
-      display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
-      grid-template-areas: 'plate body' 'plate facts' 'strip strip';
-    }
-    .lane__cards[data-count='1'] > .pcard > .pcard__plate {
-      grid-area: plate; border-bottom: 0; border-right: 1px solid var(--border); grid-template-columns: auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: start; justify-items: start;
-      row-gap: var(--space-3); padding: var(--space-5);
-    }
-    .lane__cards[data-count='1'] > .pcard .pcard__plate .status, .lane__cards[data-count='1'] > .pcard .pcard__go { grid-column: auto; }
-    .lane__cards[data-count='1'] > .pcard .pcard__go { align-self: end; }
-    .lane__cards[data-count='1'] > .pcard > .pcard__body { grid-area: body; align-content: start; padding: var(--space-5) var(--space-6) var(--space-4); }
-    .lane__cards[data-count='1'] > .pcard .pcard__summary { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; max-width: 48em; }
-    .lane__cards[data-count='1'] > .pcard > .pcard__foot { display: contents; }
-    .lane__cards[data-count='1'] > .pcard .pcard__facts { grid-area: facts; align-self: end; max-width: 36rem; padding: 0 var(--space-6) var(--space-5); }
-    .lane__cards[data-count='1'] > .pcard .activity { grid-area: strip; padding: var(--space-4) var(--space-6) var(--space-5); border-top: 1px dashed var(--border); }
-    /* The month bars keep the shape they have in a shared row: they stop at 28rem and the caption sits beside them,
-       instead of stretching ten times across the wide card into what reads as a dashed rule. */
-    .lane__cards[data-count='1'] > .pcard .activity { grid-template-columns: minmax(0, 28rem) auto; align-items: end; justify-content: start; column-gap: var(--space-4); }
-  }
-  @container lanes (min-width: 70rem) {
-    .lane__cards[data-count='1'] > .card.pcard {
-      grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) minmax(15rem, 19rem);
-      grid-template-areas: 'plate body facts' 'strip strip strip';
-    }
-    .lane__cards[data-count='1'] > .pcard .pcard__facts {
-      grid-template-columns: minmax(0, 1fr); align-self: stretch; align-content: start; gap: var(--space-4);
-      padding: var(--space-6) var(--space-6) var(--space-5); border-left: 1px dashed var(--border);
-    }
-  }
-  /* Three cards in a lane too narrow for three side by side: the third goes under the other two, wide. */
-  @container lanes (40rem <= width < 62rem) {
-    .lane__cards[data-count='3'] > .card.pcard:nth-child(3) {
-      grid-column: 1 / -1; grid-row: auto; grid-template-rows: none; row-gap: 0;
-      grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
-      grid-template-areas: 'plate body' 'plate facts' 'strip strip';
-    }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__plate {
-      grid-area: plate; border-bottom: 0; border-right: 1px solid var(--border); grid-template-columns: auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: start; justify-items: start;
-      row-gap: var(--space-3); padding: var(--space-5);
-    }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__plate .status, .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__go { grid-column: auto; }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__go { align-self: end; }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__body { grid-area: body; align-content: start; padding: var(--space-5) var(--space-6) var(--space-4); }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__summary { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; max-width: 48em; }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) > .pcard__foot { display: contents; }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) .pcard__facts { grid-area: facts; align-self: end; max-width: 36rem; padding: 0 var(--space-6) var(--space-5); }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) .activity { grid-area: strip; padding: var(--space-4) var(--space-6) var(--space-5); border-top: 1px dashed var(--border); }
-    .lane__cards[data-count='3'] > .pcard:nth-child(3) .activity { grid-template-columns: minmax(0, 28rem) auto; align-items: end; justify-content: start; column-gap: var(--space-4); }
-  }
-  /* Under the pointer: a 1 px edge in the text color (ui.css), the plate on the surface and the arrow filled. */
-  .pcard:hover .pcard__plate { background: var(--surface-hover); }
-  .pcard:hover .pcard__go { color: var(--accent-fg); background: var(--accent); box-shadow: none; }
+  .lane__rows { --row-cols: minmax(0, 3.4fr) minmax(0, 4.9fr) minmax(0, 3.7fr); }
+  /* The disc stands beside the name and the role, a little larger than its small size. */
+  .prow__head .monogram--disc[data-family] { width: 3rem; align-self: start; }
+  .prow__id { display: grid; justify-items: start; gap: 0.1rem; }
+  .prow__role { font-size: var(--text-sm); line-height: 1.5; color: var(--fg-muted); }
+  .prow__id .status { font-weight: 600; }
+  .prow__summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+  .prow__facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  /* The month bars, with their caption at the end of the same line. */
+  .prow .activity { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--space-4); }
 
   /* ---------------------------------------------------------- changed */
   .changes { display: grid; gap: var(--space-7); }
-  .changes__day { display: grid; gap: var(--space-3); }
+  .changes__day { display: grid; }
   .changes__date { display: flex; align-items: baseline; gap: var(--space-4); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
   .changes__date time { font-variant-numeric: tabular-nums; font-size: var(--text-base); font-weight: 600; color: var(--fg); }
   .changes__date span { font-size: var(--text-sm); color: var(--fg-muted); }
@@ -646,10 +515,8 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   @media (min-width: 900px) { .changes__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .changes__item {
     display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--space-4); align-items: baseline;
-    padding: var(--space-3) var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-    transition: background-color var(--dur-fast) var(--ease-out);
+    padding-block: var(--space-3); border-bottom: 1px solid var(--border);
   }
-  .changes__item:hover:not([data-plain]) { background: var(--surface-hover); }
   .changes__lane { display: inline-flex; align-items: baseline; gap: 0.5rem; min-width: 0; font-size: var(--text-sm); font-weight: 600; color: var(--fg); }
   .changes__title { font-size: 0.9375rem; line-height: 1.5; color: var(--fg-muted); }
   a.changes__title { color: var(--fg); text-decoration: underline 1px var(--fg-subtle); text-underline-offset: 0.22em; }
@@ -695,20 +562,16 @@ const dialTicks = Array.from({ length: 60 }, (_, i) => {
   }
 
   /* ---------------------------------------------------------- phones */
-  /* A shorter page: full-width hero actions, two-line card summaries, and the cards' activity strips folded away
+  /* A shorter page: full-width hero actions, three-line summaries, and the rows' activity strips folded away
      (each protocol page shows its own). */
   @media (max-width: 559px) {
     .home { gap: var(--space-9); }
     .home__head, .start__intro { margin-bottom: var(--space-4); }
     .hero__actions .btn { flex: 1 1 100%; }
-    .lanes { gap: var(--space-7); }
-    .lane__cards { gap: var(--space-4); }
-    .pcard__plate { padding-block: var(--space-3); }
-    .pcard .pcard__plate .monogram--disc[data-family] { width: 2.75rem; font-size: 0.8125rem; }
-    .pcard__body { padding: var(--space-4) var(--space-5) var(--space-3); }
-    .pcard__summary { -webkit-line-clamp: 2; line-clamp: 2; }
-    .pcard .activity { display: none; }
-    .pcard__foot { padding: var(--space-3) var(--space-5) var(--space-4); }
+    .lanes { gap: var(--space-8); margin-top: var(--space-6); }
+    .lane__rows { --row-pad: var(--space-5); }
+    .prow__summary { -webkit-line-clamp: 3; line-clamp: 3; }
+    .prow .activity { display: none; }
     .changes__item { padding-block: var(--space-2); }
     /* Start here: one column of rows, the glyph beside the title and its line. */
     .start__grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
