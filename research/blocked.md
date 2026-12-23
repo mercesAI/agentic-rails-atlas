@@ -188,3 +188,8 @@
 - 2026-11-28, www.americanbanker.com and Wells Fargo's Online Access Agreement page: American Banker's article body is paywalled and only the summary was readable, and the Wells Fargo page renders its text with scripts and was not readable. The Wells Fargo terms rest on Tech Times, attributed and labeled reported.
 - 2026-11-28, techcrunch.com and www.agilebrandguide.com: 403 with a browser user agent string and 200 with plain curl; the pages were read with plain curl and no archive was used.
 - 2026-11-28, www.occ.gov: the PDF of Corporate Decision 1392 downloaded but its text could not be decoded, so no event rests on it, and the OCC conditional approval of Catena Trust Bank (2026-09-18) rests on Catena's own post.
+- 2026-12-22, www.ropesgray.com and usercentrics.com: 403 or a bot wall to curl for their AI Act pages. Usercentrics was read through WebFetch; Ropes & Gray was not read. The end of the Article 50(2) grace period (2026-12-02) was not re-read from a source, so the compliance rows state it as reported.
+- 2026-12-22, eur-lex.europa.eu: an empty response to curl for the Digital Omnibus regulation, so that source was not re-read on this date and its note says so.
+- 2026-12-22, newsroom.mastercard.com: 403. The Krungthai item rests on an Open Banking Expo reprint, labeled reported.
+- 2026-12-22, mppscan.com: client-rendered, no numbers in the HTML; its metrics were not re-read.
+- 2026-12-22, stripe.com/pricing: redirects to the Canadian pricing page, so US pricing could not be re-confirmed and the pages that depend on it keep their earlier verification dates.

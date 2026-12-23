@@ -14,4 +14,7 @@ flowchart TB
   subgraph AC["auth-capture (2026-05-13)"]
     ac1["Authorize: hold before the handler"] --> ac2["Capture or void after"] --> ac3["Refund until refundDeadline, reclaim after captureDeadline"]
   end
-  EX ~~~ UT ~~~ BS ~~~ AC
+  subgraph CL["clearing (2026-12-11, initial draft)"]
+    cl1["Client signs a payment state from a pre-funded balance"] --> cl2["Operator countersigns, then the handler runs"] --> cl3["Netted closes anchored on the ledger later"]
+  end
+  EX ~~~ UT ~~~ BS ~~~ AC ~~~ CL

@@ -567,7 +567,7 @@
       "date": "2026-11-24",
       "lane": "x402",
       "title": "V1 paywall bypass fixed on main; no V1 release",
-      "detail": "PR #3857 makes the legacy middleware match the raw path as well, and issue #3850 closed. npm x402, x402-express and x402-hono were still 1.2.0 as read on 2026-11-28, so the fix is not in a release.",
+      "detail": "PR #3857 makes the legacy middleware match the raw path as well, and issue #3850 closed. npm x402, x402-express and x402-hono were still 1.2.0 as read on 2026-11-28, so the fix is not in a release. As read on 2026-12-22 npm x402 was still 1.2.0, last modified 2026-04-16.",
       "kind": "security",
       "sources": [
         "src-x402-gh-pr-3857",
@@ -580,12 +580,13 @@
       "date": "2026-11-24",
       "lane": "x402",
       "title": "Solana multi-payee splits reach the SDKs on main",
-      "detail": "PR #3968 implemented the exact scheme's splits extension, specified on 2026-10-26, in the TypeScript, Go and Python SDKs, and reworded the client rule: validate the split terms and screen recipients through before-payment hooks. No release carries it as read on 2026-11-28.",
+      "detail": "PR #3968 implemented the exact scheme's splits extension, specified on 2026-10-26, in the TypeScript, Go and Python SDKs, and reworded the client rule: validate the split terms and screen recipients through before-payment hooks. No release carries it as read on 2026-11-28. It shipped on 2026-12-01 in @x402/svm 2.33.0, and the Python and Go changelogs list it too.",
       "kind": "release",
       "sources": [
         "src-x402-gh-pr-3968",
         "src-x402-spec-exact-bf518aa",
-        "src-x402-spec-exact-svm-bf518aa"
+        "src-x402-spec-exact-svm-bf518aa",
+        "src-x402-svm-changelog-main"
       ],
       "confidence": "verified"
     },
@@ -629,13 +630,14 @@
       "date": "2026-11-25",
       "lane": "x402",
       "title": "Batch-settlement facilitators on main stop signing unsigned refunds",
-      "detail": "Go (2026-11-24), TypeScript and Python (2026-11-25) facilitators now reject a refund request without a refund-authorizer signature instead of signing it with their own key. The 2026-11-20 releases still sign it, and no advisory exists.",
+      "detail": "Go (2026-11-24), TypeScript and Python (2026-11-25) facilitators now reject a refund request without a refund-authorizer signature instead of signing it with their own key. The 2026-11-20 releases still sign it, and no advisory exists. The change shipped on 2026-12-01 in @x402/evm 2.33.0; the Python changelog lists it in 2.30.0 and the Go changelog in v2.33.0.",
       "kind": "security",
       "sources": [
         "src-x402-gh-pr-4394",
         "src-x402-gh-pr-4417",
         "src-x402-gh-pr-4416",
-        "src-x402-gh-issue-4415"
+        "src-x402-gh-issue-4415",
+        "src-x402-evm-changelog-main"
       ],
       "confidence": "verified"
     },
@@ -643,13 +645,76 @@
       "date": "2026-11-26",
       "lane": "x402",
       "title": "Middleware fixes on main for failed settlements and null-body responses",
-      "detail": "Express, Fastify and Go adapters stop returning handler headers on a failed settlement, Express stops settling after a writeHead error, and Hono stops answering 402 after a settled 204. None is in a release as read on 2026-11-28.",
+      "detail": "Express, Fastify and Go adapters stop returning handler headers on a failed settlement, Express stops settling after a writeHead error, and Hono stops answering 402 after a settled 204. None is in a release as read on 2026-11-28. They shipped on 2026-12-01 in 2.33.0 of @x402/express, @x402/hono and @x402/fastify and in Go v2.33.0.",
       "kind": "security",
       "sources": [
         "src-x402-gh-pr-4420",
         "src-x402-gh-pr-4463",
         "src-x402-gh-pr-4374",
-        "src-x402-gh-pr-4375"
+        "src-x402-gh-pr-4375",
+        "src-x402-express-changelog-main",
+        "src-x402-go-changelog-main"
+      ],
+      "confidence": "verified"
+    },
+    {
+      "date": "2026-12-01",
+      "lane": "x402",
+      "title": "@x402 2.33.0 and Go v2.33.0 ship the fixes that sat on main",
+      "detail": "@x402/evm 2.33.0 rejects a batch-settlement refund that has no refund-authorizer signature, @x402/svm 2.33.0 adds Solana splits and rejects a transaction that lists the facilitator fee payer in a protocol instruction, and the Express, Hono and Fastify adapters carry their failed-settlement fixes. @x402/core 2.33.0 resolves a scheme registered for a pattern such as eip155:* next to a network-specific one. Go v2.33.0 follows the same day; the Python changelog lists the fixes in x402 2.30.0 (PyPI upload 2026-12-02). No advisory covers them, and the V1 packages stayed at 1.2.0.",
+      "kind": "release",
+      "sources": [
+        "src-x402-npm-core",
+        "src-x402-evm-changelog-main",
+        "src-x402-svm-changelog-main",
+        "src-x402-express-changelog-main",
+        "src-x402-core-changelog-e12",
+        "src-x402-go-changelog-main",
+        "src-x402-py-changelog-main"
+      ],
+      "confidence": "verified"
+    },
+    {
+      "date": "2026-12-10",
+      "lane": "x402",
+      "title": "@x402 2.34.0 adds caller-identity binding and pending-withdrawal checks",
+      "detail": "@x402/evm and @x402/svm 2.34.0 add caller-identity binding checks for delegated batch-settlement and Solana upto, and unauthorized callers fail closed with the wire format unchanged. @x402/evm also rejects batch-settlement vouchers and deposits while a timed withdrawal is pending (refunds stay allowed) and adds default USDC assets for Injective and three testnets. @x402/express strips the internal settlement overrides header when a handler throws. PyPI x402 2.31.0 and Go v2.34.0 followed the same day. No advisory covers these changes.",
+      "kind": "release",
+      "sources": [
+        "src-x402-npm-core",
+        "src-x402-evm-changelog-main",
+        "src-x402-svm-changelog-main",
+        "src-x402-express-changelog-main",
+        "src-x402-go-changelog-main",
+        "src-x402-py-changelog-main"
+      ],
+      "confidence": "verified"
+    },
+    {
+      "date": "2026-12-11",
+      "lane": "x402",
+      "title": "Clearing payment scheme specification added",
+      "detail": "The specification gained scheme_clearing.md (v1.0, an initial draft, commit 557f5664, #4619). An offchain operator countersigns payments drawn from pre-funded client balances and nets them offchain; the scheme uses the upfront payment flow, a facilitator returns success for a payment digest once, and an operator receipt is a preconfirmation, not ledger finality. It names a Base binding. The package @x402/base reached npm on 2026-12-14 (2.34.0). The core specification stays v2.",
+      "kind": "release",
+      "sources": [
+        "src-x402-clearing-spec",
+        "src-x402-npm-base"
+      ],
+      "confidence": "verified"
+    },
+    {
+      "date": "2026-12-21",
+      "lane": "x402",
+      "title": "@x402 2.35.0, PyPI x402 2.32.0 and Go v2.35.0",
+      "detail": "The npm packages except @x402/paywall (2.34.0) reach 2.35.0. SVM exact split amounts accept prices and percents, payment-creation failure contexts carry the failed payload, and EVM exact settlement reports invalid_exact_evm_facilitator_insufficient_balance when the facilitator cannot pay for gas. The specification stays v2.",
+      "kind": "release",
+      "sources": [
+        "src-x402-npm-core",
+        "src-x402-core-changelog-e12",
+        "src-x402-pypi",
+        "src-x402-py-changelog-main",
+        "src-x402-go-changelog-main",
+        "src-x402-svm-changelog-main"
       ],
       "confidence": "verified"
     }

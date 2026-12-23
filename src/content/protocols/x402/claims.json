@@ -916,7 +916,7 @@
     },
     {
       "id": "clm-x402-092",
-      "text": "x402 V2 defines four schemes: exact, upto, batch-settlement and auth-capture.",
+      "text": "When read on 2026-10-10, x402 V2 defined four schemes: exact, upto, batch-settlement and auth-capture.",
       "sources": [
         "src-x402-spec-v2"
       ],
@@ -3391,6 +3391,181 @@
       "confidence": "reported",
       "asOf": "2026-11-18",
       "topic": "relations"
+    },
+    {
+      "id": "clm-x402-322",
+      "text": "As read on 2026-12-22 the latest npm version of @x402/core, @x402/evm, @x402/svm, @x402/express and the other @x402 packages that this page lists is 2.35.0, except @x402/paywall, which is at 2.34.0 (2026-12-10). For @x402/core, 2.33.0 was published on 2026-12-01, 2.34.0 on 2026-12-10 and 2.35.0 on 2026-12-21 (21:49Z); the specification version is unchanged at v2.",
+      "sources": [
+        "src-x402-npm-core",
+        "src-x402-core-changelog-e12"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "versions"
+    },
+    {
+      "id": "clm-x402-323",
+      "text": "As read on 2026-12-22 the latest PyPI release of x402 is 2.32.0 (uploaded 2026-12-21, 22:47Z); 2.30.0 was uploaded on 2026-12-02 (its changelog entry is dated 2026-12-01) and 2.31.0 on 2026-12-10.",
+      "sources": [
+        "src-x402-pypi",
+        "src-x402-py-changelog-main"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "versions"
+    },
+    {
+      "id": "clm-x402-324",
+      "text": "The Go module has git tags go-x402@v2.33.0 (2026-12-01), v2.34.0 (2026-12-10) and v2.35.0 (2026-12-21), and its changelog lists the same three releases, so v2.35.0 is the latest as read on 2026-12-22.",
+      "sources": [
+        "src-x402-go-changelog-main"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "versions"
+    },
+    {
+      "id": "clm-x402-325",
+      "text": "As read on 2026-12-22 the legacy V1 npm package x402 still has 1.2.0 as its latest version, last modified on 2026-04-16, so the fix for the V1 paywall bypass (PR #3857, merged to main on 2026-11-24) is in no V1 release.",
+      "sources": [
+        "src-x402-npm-legacy",
+        "src-x402-ghsa-list-e12"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-326",
+      "text": "Fixes that the 2026-11-28 reading found on main now ship. @x402/evm 2.33.0 (2026-12-01) rejects a batch-settlement refund that has no refundAuthorizerSignature, with the reason invalid_batch_settlement_evm_refund_authorizer_signature (commit 8cb749e, #4417); the Python changelog lists the same rejection in x402 2.30.0 and the Go changelog in v2.33.0. @x402/svm 2.33.0 adds multi-payee splits for the exact scheme (5f1a2ac) and rejects an exact transaction that lists the facilitator fee payer in a ComputeBudget, TransferChecked or Memo instruction, with invalid_exact_svm_payload_transaction_fee_payer_transferring_funds (57ac79b, #4550); the Python and Go changelogs list both. No changelog calls these security fixes, and no advisory covers them.",
+      "sources": [
+        "src-x402-evm-changelog-main",
+        "src-x402-svm-changelog-main",
+        "src-x402-py-changelog-main",
+        "src-x402-go-changelog-main"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-327",
+      "text": "Middleware fixes that sat on main on 2026-11-28 shipped on 2026-12-01 in 2.33.0 of the TypeScript packages: @x402/express no longer settles after a handler sets an error status with res.writeHead (6b8a11b, #4374), @x402/hono keeps the status and settlement headers of a settled 204, 205 or 304 response (17f6f4f, #4375), and @x402/fastify drops handler headers such as Set-Cookie from the response to a failed settlement (e9e14a0, #4444). Go v2.33.0 drops those headers in its net/http, Gin and Echo middleware. @x402/express 2.34.0 (2026-12-10) strips the internal settlement overrides header from error responses when a handler throws (d56ff1c, #4614).",
+      "sources": [
+        "src-x402-express-changelog-main",
+        "src-x402-go-changelog-main"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-328",
+      "text": "@x402/evm and @x402/svm 2.34.0 (2026-12-10) add caller-identity binding checks for delegated batch-settlement and for Solana upto channels (commit 66483ed, #4636): conflicting bindings and unbound delegated channels fail closed, with reasons such as invalid_batch_settlement_evm_delegated_settle_unauthenticated, invalid_batch_settlement_svm_delegated_unauthenticated and invalid_upto_svm_delegated_settle_unauthenticated, and the wire format is unchanged. The changelogs describe the change as binding and enforcement, call no flaw exploited, and no advisory covers it; the Go changelog lists the same checks in v2.34.0 and the Python changelog in 2.31.0.",
+      "sources": [
+        "src-x402-evm-changelog-main",
+        "src-x402-svm-changelog-main",
+        "src-x402-go-changelog-main",
+        "src-x402-py-changelog-main"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-329",
+      "text": "As read on 2026-12-22 the x402 repository lists exactly three security advisories, the newest GHSA-5cgh-j82v-jvrj of 2026-11-18 (medium, no CVE id), and none was published between 2026-11-18 and 2026-12-22. The fix for CVE-2026-113603 was not merged: a search found no merged fix, and the sign-in-with-x pull requests #3840, #4184, #4325, #4328 and #4348 were open.",
+      "sources": [
+        "src-x402-ghsa-list-e12"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-330",
+      "text": "@x402/core 2.33.0 (2026-12-01) resolves a scheme registered for a network pattern such as eip155:* in the client and the resource server when the same network also has a different scheme registered (e014e31, #4372); Go v2.33.0 does the same for wildcard registrations.",
+      "sources": [
+        "src-x402-core-changelog-e12",
+        "src-x402-go-changelog-main"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "versions"
+    },
+    {
+      "id": "clm-x402-331",
+      "text": "@x402/evm and @x402/core 2.34.0 (2026-12-10) reject batch-settlement voucher and deposit payloads while the channel has a pending timed withdrawal, with the reason invalid_batch_settlement_evm_withdrawal_pending; refund payloads stay allowed, a failed deposit settle carries the channel snapshot in extra.channelState, and EVM channel managers always claim outstanding vouchers on such channels so a voucher that paid for delivered service lands before the withdrawal finalizes. The auth-capture client also rejects a captureDeadline further out than maxCaptureWindowSeconds, which defaults to 7 days.",
+      "sources": [
+        "src-x402-evm-changelog-main",
+        "src-x402-core-changelog-e12"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "versions"
+    },
+    {
+      "id": "clm-x402-332",
+      "text": "@x402/evm 2.34.0 (2026-12-10) added USDC as the default asset on Injective EVM mainnet (eip155:1776) and testnet (eip155:1439), and Circle USDC as the default on Ethereum Sepolia, OP Sepolia and Polygon Amoy, so a money price such as \"$0.01\" resolves without naming the asset.",
+      "sources": [
+        "src-x402-evm-changelog-main"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "versions"
+    },
+    {
+      "id": "clm-x402-333",
+      "text": "@x402/svm 2.35.0 (2026-12-21) accepts prices and percents such as \"10%\" for exact split receiver amounts, @x402/core 2.35.0 adds the failed payment payload to the payment-creation failure context and a delivered flag to the payment response context, and @x402/evm 2.35.0 reports invalid_exact_evm_facilitator_insufficient_balance when the facilitator's own native balance cannot pay for gas.",
+      "sources": [
+        "src-x402-svm-changelog-main",
+        "src-x402-core-changelog-e12",
+        "src-x402-evm-changelog-main"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "versions"
+    },
+    {
+      "id": "clm-x402-334",
+      "text": "A clearing payment scheme specification, version v1.0 marked as the initial draft, was added to the x402 specifications on 2026-12-11 (commit 557f5664, #4619). An offchain clearing operator countersigns payment states drawn from pre-funded client balances, nets obligations across counterparties offchain and periodically anchors netted closes on a backing ledger. The scheme uses the upfront payment flow, so servers must advertise extra.paymentFlow upfront. The specification names a Base binding (eip155:8453 and eip155:84532); the core specification stays v2.",
+      "sources": [
+        "src-x402-clearing-spec"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "objects"
+    },
+    {
+      "id": "clm-x402-335",
+      "text": "The clearing scheme requires a unique deployment identity that every client and operator signature binds, and a facilitator may return success for one payment digest at most once (a replay gets duplicate_settlement). When the outcome is unclear it returns settlement_pending with transaction set to the offchain payment digest, which is not an onchain transaction hash. A verified operator receipt is a preconfirmation, not ledger finality, and clients must pin trusted deployment parameters out of band and refuse an unpinned operator endpoint.",
+      "sources": [
+        "src-x402-clearing-spec"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "security"
+    },
+    {
+      "id": "clm-x402-336",
+      "text": "The npm package @x402/base exists: version 2.34.0 was published on 2026-12-14 and 2.35.0 on 2026-12-21 (latest as read on 2026-12-22). The clearing specification and a TypeScript package exist; no source read shows a Python or Go package for the scheme, and the scheme is a draft, so this page does not call it final or widely deployed.",
+      "sources": [
+        "src-x402-npm-base",
+        "src-x402-clearing-spec"
+      ],
+      "confidence": "verified",
+      "asOf": "2026-12-22",
+      "topic": "versions"
+    },
+    {
+      "id": "clm-x402-337",
+      "text": "As read on 2026-12-22 the Coinbase Developer Platform facilitator page says the first 1,000 onchain facilitator transactions each month are free and each further one costs $0.001, and payment verification is always free. For batch-settlement, facilitator-managed mode costs $0.0001 per voucher with claims and payouts included and $0.001 each for deposits, top-ups and refunds; self-managed mode has no per-voucher fee, charges $0.001 per onchain claim transaction plus the seller's own hosting, and charges $0.001 each for deposits, top-ups and refunds. The page carries no date.",
+      "sources": [
+        "src-x402-fee-cdp"
+      ],
+      "confidence": "reported",
+      "asOf": "2026-12-22",
+      "topic": "metrics"
     }
   ]
 }

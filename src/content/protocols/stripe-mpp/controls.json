@@ -286,8 +286,8 @@
       ]
     },
     {
-      "item": "Run the latest mppx (0.22.1 as of 2026-11-28) with a shared store in production; 0.8.2 fixed the last published mppx advisory. Run Rust mpp 0.12.0 or later and pympp 0.10.1 or later.",
-      "why": "Earlier versions have published advisories, including payment bypasses, and mppx fixed further flaws without an advisory: replay bugs in 0.8.7 and 0.13.2, then session metering and payer binding in 0.20.0, replay, payer, header and Zone flaws in 0.21.0, and high-s signature verification, signed identity requests, replay stores and the CLI key in 0.21.2 to 0.22.1. The releases 0.20.0 and 0.21.0 need migration, 0.21.4 makes the Node and Express adapters answer 421 to signed identity requests until a host is configured, and 0.22.0 needs replay stores with owner-aware cleanup. Since 0.18.0 the Tempo server methods refuse to start in production without a store, because per-instance memory lets a credential accepted by one instance be accepted again by another.",
+      "item": "Run the latest mppx (0.23.9 as of 2026-12-22) with a shared store in production; 0.8.2 fixed the last published mppx advisory. Run Rust mpp 0.12.0 or later and pympp 0.10.1 or later.",
+      "why": "Earlier versions have published advisories, including payment bypasses, and mppx fixed further flaws without an advisory: replay bugs in 0.8.7 and 0.13.2, then session metering and payer binding in 0.20.0, replay, payer, header and Zone flaws in 0.21.0, and high-s signature verification, signed identity requests, replay stores and the CLI key in 0.21.2 to 0.22.1, and, per its changelog, session credential binding, root key signatures, proxy limits and a path that could pay twice in 0.22.11 and 0.23.5. The releases 0.20.0 and 0.21.0 need migration, 0.21.4 makes the Node and Express adapters answer 421 to signed identity requests until a host is configured, and 0.22.0 needs replay stores with owner-aware cleanup. Since 0.18.0 the Tempo server methods refuse to start in production without a store, because per-instance memory lets a credential accepted by one instance be accepted again by another.",
       "sources": [
         "src-stripe-mpp-ghsa-other",
         "src-stripe-mpp-ghsa-rs",
@@ -305,7 +305,7 @@
       ]
     },
     {
-      "item": "Before Tempo's T14 upgrade reaches mainnet (scheduled for 2026-12-08; active on the Moderato testnet since 2026-11-24), revoke admin access keys that agents no longer need, and close channels that need more funds before a payer moves to a configurable account.",
+      "item": "Because Tempo's T14 upgrade was scheduled for mainnet on 2026-12-08 (a Tempo repository commit of 2026-12-14 marks it Mainnet, with the 2026-12-08 activation time; active on the Moderato testnet since 2026-11-24), revoke admin access keys that agents no longer need, and close channels that need more funds before a payer moves to a configurable account.",
       "why": "T14 stops new admin access keys, but admin keys granted earlier keep spending without limit until revoked; after an account upgrade, deposits made earlier still settle but cannot be topped up.",
       "sources": [
         "src-stripe-mpp-tempo-t14"

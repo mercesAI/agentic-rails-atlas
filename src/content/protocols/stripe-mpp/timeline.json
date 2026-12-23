@@ -583,7 +583,7 @@
         "src-stripe-mpp-tempo-t15"
       ],
       "confidence": "verified",
-      "detail": "T14 is scheduled for 2026-11-24 on testnet and 2026-12-08 on mainnet, at 15:00 UTC, and its scope may still change. For payers that upgrade to configurable accounts, older channel deposits cannot be topped up and vouchers need a separate single-key authorizedSigner until TIP-1166 in T15."
+      "detail": "T14 was scheduled for 2026-11-24 on testnet and 2026-12-08 on mainnet, at 15:00 UTC, and its scope could still change; the mainnet date has passed, and the Tempo repository marked the T14 TIPs Mainnet on 2026-12-14 (see that entry). For payers that upgrade to configurable accounts, older channel deposits cannot be topped up and vouchers need a separate single-key authorizedSigner until TIP-1166 in T15."
     },
     {
       "date": "2026-11-20",
@@ -722,7 +722,7 @@
         "src-stripe-mpp-tempo-t15"
       ],
       "confidence": "verified",
-      "detail": "Mainnet is scheduled for 2026-12-08 at 15:00 UTC. T15, which carries TIP-1166 voucher signers, has target dates of 2026-12-08 on the testnet and 2026-12-15 on mainnet. Tempo's docs say it; the chain was not queried."
+      "detail": "Mainnet was scheduled for 2026-12-08 at 15:00 UTC. T15, which carries TIP-1166 voucher signers, had target dates of 2026-12-08 on the testnet and 2026-12-15 on mainnet as read on 2026-11-28; on 2026-12-22 the atlas could not re-confirm them and found no T15 date. Tempo's docs say it; the chain was not queried."
     },
     {
       "date": "2026-11-25",
@@ -736,6 +736,65 @@
       ],
       "confidence": "verified",
       "detail": "No advisory. The CLI's macOS account storage sends the keychain command on stdin instead of passing the private key as an argument, and proxies strip client-IP and identity headers."
+    },
+    {
+      "date": "2026-11-30",
+      "lane": "Stripe MPP",
+      "title": "The MPP core draft's repository text is edited in place again, with a 404 or 410 rule",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-specs-commit-5dbfa3e",
+        "src-stripe-mpp-ietf-current"
+      ],
+      "confidence": "verified",
+      "detail": "Commit 5dbfa3e (#422) defines the answer when a valid credential arrives for a resource that no longer exists. The same day #414 tagged requirements, and on 2026-12-03 #429 added an optional methodDetails.livemode field to the Stripe charge method. The Datatracker still shows -00 and -01."
+    },
+    {
+      "date": "2026-12-11",
+      "lane": "Stripe MPP",
+      "title": "mppx 0.22.11 fixes session credential binding, root key signatures and proxy limits",
+      "kind": "security",
+      "sources": [
+        "src-stripe-mpp-mppx-changelog-d48ff72",
+        "src-stripe-mpp-npm-mppx-20261222"
+      ],
+      "confidence": "verified",
+      "detail": "No advisory. The changelog says the release stopped accepting root key signatures from accounts with a TIP-1166 configuration, rejected topUp and close credentials whose source is not the channel payer, capped proxy request bodies and matched proxy routes on decoded paths. It also limits sponsored transactions to 10 per payer per UTC day by default."
+    },
+    {
+      "date": "2026-12-14",
+      "lane": "Stripe MPP",
+      "title": "The Tempo repository marks the T14 TIPs Mainnet",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-tempo-commit-04089cf",
+        "src-stripe-mpp-tempo-network-upgrades"
+      ],
+      "confidence": "reported",
+      "detail": "Commit 04089cf (#9648) changes the status of the T14 TIPs from Testnet to Mainnet. Tempo's upgrades page lists the 2026-12-08 mainnet date and node release v1.19.4 of 2026-12-15. No source read gives a T15 date, and the atlas did not query the chain."
+    },
+    {
+      "date": "2026-12-15",
+      "lane": "Stripe MPP",
+      "title": "mppx 0.23.0 is a minor release",
+      "kind": "release",
+      "sources": [
+        "src-stripe-mpp-mppx-changelog-d48ff72",
+        "src-stripe-mpp-npm-mppx-20261222"
+      ],
+      "confidence": "verified",
+      "detail": "The changelog says it matched slash-terminated routes consistently, checked split transaction transfers and required an API-specific audience for Tempo ID verification. Version 0.23.1 added stable error codes in Problem Details. By 2026-12-22 the latest release is 0.23.9."
+    },
+    {
+      "date": "2026-12-16",
+      "lane": "Stripe MPP",
+      "title": "mppx 0.23.5 stops clients from paying a fresh challenge after a payment-expired answer",
+      "kind": "security",
+      "sources": [
+        "src-stripe-mpp-mppx-changelog-d48ff72"
+      ],
+      "confidence": "verified",
+      "detail": "No advisory. The changelog says the old behavior could pay twice. The same release added recovery for Stripe charges with an unknown outcome."
     }
-  ]
+]
 }
