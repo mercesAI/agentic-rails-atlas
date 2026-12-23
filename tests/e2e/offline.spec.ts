@@ -114,6 +114,19 @@ test('without a connection, an opened page works whole, and any other page says 
   await expect(page.getByRole('heading', { level: 1, name: 'You are offline' })).toBeVisible();
   await expect(page).toHaveURL(`${edge.url}/glossary/`);
 
+  // A connection that comes back while the reader is on the way to a saved page does not take them back.
+  await expect(links).toHaveText(['Home', /AP2/]);
+  await links.last().evaluate((link: HTMLElement) => {
+    link.click();
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(page.locator('h1').first()).toContainText('AP2');
+  await page.goto(`${edge.url}/stack/`);
+  await page.goto(`${edge.url}/p/ap2/`);
+  await expect(page.locator('h1').first()).toContainText('AP2');
+  await page.goto(`${edge.url}/glossary/`);
+  await expect(page.getByRole('heading', { level: 1, name: 'You are offline' })).toBeVisible();
+
   // Back online, the page the reader asked for comes by itself.
   await context.setOffline(false);
   await expect(page.getByRole('heading', { level: 1, name: 'Glossary' })).toBeVisible();

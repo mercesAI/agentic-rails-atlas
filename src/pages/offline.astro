@@ -32,7 +32,16 @@ import Page from '../layouts/Page.astro';
     return text.endsWith(` | ${SITE_NAME}`) ? text.slice(0, -` | ${SITE_NAME}`.length) : text;
   };
 
+  /** The reader is on the way to another page, through the router or without it. */
+  let leaving = false;
+  const leave = () => {
+    leaving = true;
+  };
+  document.addEventListener('astro:before-preparation', leave);
+  window.addEventListener('beforeunload', leave);
+
   document.addEventListener('astro:page-load', () => {
+    leaving = false;
     const list = saved()?.querySelector('[data-offline-list]');
     if (!list || !('serviceWorker' in navigator)) return;
     askWorker<{ pages: { path: string; title: string }[] }>({ type: 'pages' }, 10_000).then(
@@ -57,7 +66,8 @@ import Page from '../layouts/Page.astro';
   document.addEventListener('click', (event) => {
     if ((event.target as Element | null)?.closest('[data-offline-retry]')) location.reload();
   });
+  // Back online, the page the reader asked for comes by itself, unless they have already chosen another one.
   window.addEventListener('online', () => {
-    if (saved()) location.reload();
+    if (saved() && !leaving) location.reload();
   });
 </script>
