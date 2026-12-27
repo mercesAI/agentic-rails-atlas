@@ -95,6 +95,14 @@ What makes a pull request easy to merge:
 
 If you are unsure where something belongs, open an issue with the source link and a sentence on what is wrong or missing; that alone is useful.
 
+## License
+
+- **Code:** MIT, see `LICENSE`. This covers the site's source code, scripts, tests, playgrounds and configuration.
+- **Texts, diagrams and research data:** Creative Commons Attribution 4.0 International (CC BY 4.0), see `LICENSE-CONTENT`. This covers the words and diagrams of the site, `src/content/`, `research/`, `docs/` and the other documents in this repository. You may share and adapt them, also commercially, if you give credit, link to the license and say what you changed. For example: "Agentic Rails Atlas by merces.ai, https://atlas.merces.ai, CC BY 4.0".
+- **Not covered:** material that belongs to others keeps its own terms. That includes quotations, linked specifications and papers, code examples taken from the documentation of a protocol or SDK (each names its source), and dependencies. Neither license grants rights to the names or marks of merces.ai or of the protocols and products described here.
+
+A contribution is accepted under the same licenses.
+
 ## Project records
 
 `SOURCES.md` (source policy), `ATLAS_ERRATA.md` (corrections to the seed facts the research started from), `research/blocked.md` (blocked sources) and `research/conflicts.md` (source conflicts). The site's methodology page shows the last three. Internal working records, such as plans, research briefs, fact-check reports, audits and session logs, are kept outside the public repository.
